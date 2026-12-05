@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05T05:34:51Z'
-updated_date: '2026-12-05 18:35'
+updated_date: '2026-12-05 18:47'
 labels:
   - sun
 dependencies:
@@ -202,4 +202,18 @@ changed:
 - kind: wording · else: code review · seat: investigator · card description's key rule fixed to one key per reviewed body
 became: nothing (the mechanism above is a test in this card)
 counsel paid: <written at Done>
+
+2026-12-05 14:40 (UI / nisource-interview-92): built at f85d6e0. (The 14:05 on my first note was a wrong time; it was 13:29.)
+**Guards proven by deletion** (each in a copy, restored after; `npx vitest run src/pages/requests src/requests -t "guard (x)"`, Node 22.23):
+- (a) delete `if (inFlight.current) return;` → "guard (a)" fails: `expected [ {…}, {…} ] to have a length of 1 but got 2`. The first version of this test PASSED with the guard deleted (fireEvent re-renders between clicks, so the disabled button hid the gap). Both clicks now go inside one act().
+- (b) mint on every call (no reuse for the same body) → "guard (b)" fails (RETRY after a 503 sends a new key).
+- (c) never mint for a changed body → "guard (c)" fails (an edit after a 422 reuses the key).
+- (e) wrap the step in `<form>` → "guard (e)" fails.
+- (f) delete the pin (`if (outcome === 'unknown') this.pinned = true;`) → "guard (f)" fails (an edit after a network error gets a new key).
+- (d) the 409 reset: an ordinary test, per the counsel.
+**Suites:** portal `npx vitest run`: 14 files, 126 tests passed. `tsc -b` clean; `npm run build` OK (contract lint plus gen).
+**Driven** (throwaway Keycloak 26.8 on 127.0.0.1:17101, realm demo, PKCE client portal, user jordan; portal on ui.localhost:5184 with VITE_API_MOCKS=true): sign-in through Keycloak lands on /requests/new; Move, with the address read-only (42 Elm Street), dates typed, 118 Lakeview Drive checked inline ("Address found in our service area · gas service available"); the review matches the design; authorized; SUBMIT. Network: exactly ONE `POST /api/service-requests` [202], `idempotency-key: 77f40c53-f39d-4337-9e84-87ac47670382`, body `{"type":"MOVE","stop":{"serviceAddressId":"SA-0001","date":"2026-12-19"},"start":{"address":{"line1":"118 Lakeview Drive","city":"New Albany","state":"OH","postalCode":"43054"},"date":"2026-12-19"},"notifyEmail":true}`, with no account id. Navigated to /requests/SR-10482 (NIS-11's placeholder). Screenshots are in docs/evidence/NIS-10/.
+**Size:** 696 code / 60 comment / 419 test (L, planned ~800).
+**Deviations from the plan, both small:** CONTINUE TO REVIEW stays enabled and shows the reasons on click, rather than sitting disabled with no reason given (the plan's own way-out rule). Submit is a plain async call with an in-flight ref, not a useMutation (less code, same behaviour). The select for several service addresses is built (~15 lines), pending John's answer on the VALUE split.
+Next: PR, then independent review.
 <!-- SECTION:NOTES:END -->
