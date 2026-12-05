@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05T05:34:49Z'
-updated_date: '2026-12-05 19:24'
+updated_date: '2026-12-05 19:33'
 labels:
   - sat
   - contract
@@ -263,4 +263,14 @@ counsel paid: yes. F1 would have produced a run record counting a payment twice 
 - CodeQL: no analysis on refs/pull/12/merge at 7ef1143 (because of the conflict); to be read at the round-2 head.
 - examined: all 17 files in the range; cis-internal.openapi.yaml 144-265; account-api.openapi.yaml 569-606 and 799-820; V1__cis_schema.sql; R__seed.sql; database.md:92; lanes.md:12-13; ci.yml; codeql.yml; the card. Commands: git diff, mvn suite (73/0), scratch-clone regeneration, prove-guards.sh, git merge-tree, gh pr view/checks, the code-scanning API, a regex comparison, PII and secret greps, /code-review high.
 - Suite at 08c6813: 73 run, 0 failed.
+
+## Review dispositions — round 2 (7ef1143..08c6813)
+- No FIX NOW; the findings converge. All of round 1's FIXED items hold. The reviewer re-ran the guards at 08c6813: 8/8 PROVEN by named assertion. Suite 73/0. CI green (portal, services, tools, analyze x2, CodeQL). CodeQL: 0 open alerts on refs/pull/12/merge (analyses on merge 89db829, a child of 08c6813).
+- F1 The 1900 bound (and NIS-16's other whole-batch 422 rules) live in NIS-16's code, not in the ratified cis-internal.openapi.yaml: ROUTED to Services for NIS-16 (mock CIS batch), to write its whole-batch 422 rules into the CIS contract (a gated contract change). If we do nothing: payment-file.md stays the only written home of the 1900 bound; NIS-7's stage-1 check is safe either way.
+- F2 SampleFilesTest's `from < 0` check runs after the substring that would already throw: DROPPED, for the reviewer's reason (the test still fails loudly).
+- F3 prove-guards.sh's comment promises more than the code checks (a compile failure reads NOT CAUGHT, not INCONCLUSIVE): DROPPED, for the reviewer's reason (it can never give a false PROVEN).
+- F4 prove-guards.sh has no trap to undo a plant on Ctrl-C: DROPPED, for the reviewer's reason (plants show in git status).
+- F5 The merge put the NIS-7 KB bullet under the NIS-10 heading, the journal lacks a blank line, and the journal has no line for the review rounds: DROPPED as a separate fix. The journal entry for the review rounds and the KB placement ride the final main merge before the squash, with a round-3 review of that delta.
+- examined: the card; code-review.md, card-review.md, reviewer.md; payment-file.md; SampleFilesTest.java 60-219; prove-guards.sh; guards-proven.txt; architecture.md:158; cis-internal.openapi.yaml 225-250; account-api.openapi.yaml 582-614 and 799-807; NIS-16 PaymentBatchService.java 55-110; the journal and KB merge resolution. Commands: gh pr view/checks, git diff/show, the merge-side diffs, mvn (73/0), prove-guards.sh in a scratch clone (8/8), jshell, the code-scanning API, PII and secret greps, /code-review high.
+- WAITING on John: AC #4, the row-117 demo-account payment (128.47) in PAY-20261204. Asked 14:03, again 14:24. Merge after his answer: merge main, add the journal and KB lines, run a round-3 review of that delta, then squash with --match-head-commit.
 <!-- SECTION:NOTES:END -->
