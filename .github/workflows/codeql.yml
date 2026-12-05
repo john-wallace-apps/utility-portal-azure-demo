@@ -28,7 +28,7 @@ jobs:
     permissions:
       contents: read
       actions: read
-      security-events: write   # upload results to code scanning; this job only
+      # security-events: write   # PROBE: removed to prove the guard
     strategy:
       fail-fast: false
       matrix:
