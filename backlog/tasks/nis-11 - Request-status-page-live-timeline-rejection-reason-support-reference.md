@@ -5,6 +5,7 @@ status: UI
 assignee:
   - ui
 created_date: '2026-12-05T05:34:51Z'
+updated_date: '2026-12-05 17:58'
 labels:
   - sun
 dependencies:
@@ -29,3 +30,11 @@ The status timeline from the design, driven by `GET /api/service-requests/{id}`:
 - [ ] #3 Rejected requests show the reason text
 - [ ] #4 Screenshot in the PR
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+## Note (2026-12-05, UI / nisource-interview-2d): from NIS-5, ratified as a353805
+Rejections that reach the Status page always carry the standard text for their reasonCode. John: no free text from clerks. Read docs/contracts/ (events) for the code-to-text list before planning.
+For this card: show the rejection text as received; do not map codes to text in the portal.
+<!-- SECTION:NOTES:END -->
