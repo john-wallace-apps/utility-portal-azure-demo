@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:46Z'
-updated_date: '2026-12-05 06:33'
+updated_date: '2026-12-05 06:38'
 labels:
   - sat
   - foundation
@@ -131,4 +131,14 @@ Reviewer: general-purpose standing in for .claude/agents/reviewer.md (John's ins
 - Inner nits (CLAUDE.md loop without tee; third rejection ends without a final push): DROPPED — pre-existing; the new check now ends loudly in NOT PUSHED.
 - CodeQL: not configured. Convergence: yes (reviewer).
 - examined: card, code-review.md, reviewer.md, full diff (3 files, +15/−6), nis-implement 30-55/140-160/205-225, nis-wrapup 50-75, lanes.md, card-lock header; greps of every commit/push/rebase site; four suites green; scratch-clone runs; CodeQL API; gh pr checks; /code-review high.
+
+## Review dispositions — round 3 (6f87d9b..f5b6b17)
+- F1 the file-equals-origin check still prints PUSHED when card-lock timed out (nothing edited, nothing to commit) or a rebase stopped before replaying the card commit; the skill text claims both are caught (CONFIRMED, FIX NOW): ESCALATED — round 4 would fix it. Proposed smaller design: one check for every site, "my commit's subject is on origin/main and the file is clean" (`git log -30 --format=%s origin/main | grep -qxF "<subject>"` plus empty `git status --porcelain -- <file>`), applied also to step 9 Done and the dispositions commit (covers F3).
+- F2 a mistyped or placeholder path prints PUSHED (CONFIRMED, DEFER): ESCALATED with F1 — the subject check removes it at no extra cost.
+- F3 step 9's Done commit, the dispositions commit and lanes.md:25 never run the check (CONFIRMED by grep, DEFER): ESCALATED with F1 (one phrase each).
+- Inner 5 (push from a half-rebased HEAD): DROPPED — pre-existing; the subject check surfaces it. Inner 6: round 2 F3 GAP, not re-raised. Inner 7 (false NOT PUSHED after John moves a card): DROPPED — fails safe.
+- CodeQL: not configured. Suites at f5b6b17: lanes 75 OK, ready 6 OK, card-lock PASS, card-size 20 pass.
+- Convergence: no, on this one mechanism (each fix to the PUSHED check opened the next hole); reviewer: a content-on-origin check removes F1, F2 and inner 7.
+- examined: reviewer.md, code-review.md, the card, full diff (3 files, +9/−6), nis-implement 30-56/145-230, nis-wrapup 55-70; greps of push/commit/PUSHED sites; four suites; scratch-clone repros (held lock, normal, stub add, path typo, local-only commit, placeholder, nothing to commit, stopped rebase, content check); CodeQL API; gh pr checks; /code-review high.
+Asked of John: round 4 to fix F1 (with F2, F3 folded in), or drop the check and record a GAP? Deferred: round 2 F3 (autostash outside card-lock, GAP).
 <!-- SECTION:NOTES:END -->
