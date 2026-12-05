@@ -28,7 +28,7 @@ jobs:
     permissions:
       contents: read
       actions: read
-      security-events: write   # upload results to code scanning; this job only
+      security-events: write   # upload results; needed on push and schedule runs (PR runs upload without it: docs/evidence/NIS-3/probe.md)
     strategy:
       fail-fast: false
       matrix:

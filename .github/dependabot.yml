@@ -1,7 +1,8 @@
-# Dependabot (NIS-3). Quiet until after the demo (Tue 2026-12-08): weekly on Wednesday, one open PR
-# per ecosystem, minor and patch only (majors, e.g. temurin 21 -> 25 or Spring Boot 4, are ignored:
-# the pom enforces JDK 21). Owner: the Platform lane merges green minor/patch PRs after review and
-# closes the rest; none merged Mon-Tue of demo week unless it fixes a security alert.
+# Dependabot (NIS-3). GitHub runs one check as soon as this file lands on main (up to four grouped
+# PRs then); after that weekly on Wednesday, one open PR per ecosystem, minor and patch only. Majors
+# (e.g. temurin 21 -> 25, Spring Boot 4) are ignored: the pom enforces JDK 21. Owner: the Platform
+# lane merges green minor/patch PRs after review and closes the rest; none merged Mon-Tue of demo
+# week unless it fixes a security alert.
 version: 2
 updates:
   - package-ecosystem: maven

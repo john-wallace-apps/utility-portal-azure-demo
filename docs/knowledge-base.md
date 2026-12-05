@@ -65,3 +65,6 @@ during implementation; group by topic.
   Dependabot and outsiders, not agents: the process is their gate (`docs/process/ruleset.md`).
 - CI (NIS-3): the process tools run in a `macos-latest` job (BSD shlock, `sed -i ''`, `ps` formats);
   services and portal on ubuntu. Required check names are the job names: renaming one blocks merges.
+- CodeQL (NIS-3): `pull_request` runs upload SARIF without `security-events: write`. Push and schedule
+  runs need it, and fail with "Resource not accessible by integration" otherwise. To prove that guard,
+  use a push run, not a PR. `build-mode: none` for Java still catches `java/sql-injection`.

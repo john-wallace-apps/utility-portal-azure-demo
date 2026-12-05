@@ -19,11 +19,15 @@ never blocks them, and they bypass `main-merge-gate` through the admin role.
 
 ## What they do NOT stop (say this, never "main is protected")
 
-- **An admin pushing code straight to main.** Every agent pushes as the one admin account, so the merge
-  gate binds Dependabot and outsiders, not us. For agents the gate is the process: `/nis-implement`
-  step 8 (review, green checks, CodeQL read) and **never `gh pr merge --admin`**.
-- **A PR that edits a workflow can change its own checks** (a PR runs its own `ci.yml`). Review of
-  `.github/workflows/**`, a flagged path (`docs/process/card-review.md` §1), is the guard.
+- **An admin pushing code straight to main, or merging over red checks.** Every agent pushes as the
+  one admin account, and the bypass mode is `always`, so neither a direct push nor a plain
+  `gh pr merge --squash` over failing checks is refused. The merge gate binds Dependabot and outsiders,
+  not us. For agents the gate is the process: `/nis-implement` step 8 (review; checks read and `red`
+  means stop and fix; CodeQL read).
+- **A PR that edits a workflow can change its own checks** (a PR runs its own `ci.yml`): deleting a
+  test step or renaming a job makes the required check hollow or missing. Only workflow
+  *permissions* are a flagged path (`docs/process/card-review.md` §1); any other workflow edit gets
+  ordinary review, which reads it.
 - **Rewriting public history does not un-leak a secret.** Rotate first. Rewriting `main` means John
   disables `main-history` for the duration (gated), then re-enables it.
 

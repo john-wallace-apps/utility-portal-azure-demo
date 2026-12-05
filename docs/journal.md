@@ -51,3 +51,7 @@ discoveries. Summary level. Newest at the bottom.
 - Found: secret scanning and push protection were already on; the plan's ask was dropped.
   Path-scoped exemptions do not exist in branch rulesets, so "board paths bypass the PR rule" was not
   an option.
+- 03:20-03:30 Throwaway PR #4 (closed unmerged): the planted SQL concatenation raised `java/sql-injection` (high)
+  under `build-mode: none`, and a failing test turned CI red. Surprise: on a `pull_request` run the
+  CodeQL upload succeeds without `security-events: write`, so that guard was proven on a push run
+  instead (`docs/evidence/NIS-3/probe.md`).
