@@ -3,11 +3,11 @@ id: NIS-16
 title: >-
   Mock CIS: accounts and billing internal API, address check, idempotent
   payments batch API
-status: Services
+status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:54Z'
-updated_date: '2026-12-05 17:04'
+updated_date: '2026-12-05 18:29'
 labels:
   - sat
 dependencies:
