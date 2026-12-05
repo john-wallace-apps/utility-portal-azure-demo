@@ -3,11 +3,11 @@ id: NIS-16
 title: >-
   Mock CIS: accounts and billing internal API, address check, idempotent
   payments batch API
-status: In Progress
+status: Done
 assignee:
   - services
 created_date: '2026-12-05T05:34:54Z'
-updated_date: '2026-12-05 19:30'
+updated_date: '2026-12-05 19:33'
 labels:
   - sat
 dependencies:
@@ -27,14 +27,14 @@ The legacy system of record stand-in. Internal endpoints only (client-credential
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The same batch posted twice posts each payment once; the second call reports DUPLICATE for every row (test, guard proven by dropping the key)
-- [ ] #2 Partial failure in a batch leaves no half-posted row (transaction test)
-- [ ] #3 Internal endpoints reject a customer token
-- [ ] #4 Balance (amountDue) = sum of all statements minus sum of all posted payments (running ledger; 128.47 for the demo account). Test with the seed.
-- [ ] #5 Batch results per NIS-4's cis-internal.openapi.yaml: exactly one result per row, POSTED | DUPLICATE (with original runId/postedOn) | ACCOUNT_NOT_FOUND; >500 rows is 422 for the whole batch
-- [ ] #6 Internal endpoints accept only audience cis-internal + role cis.internal; a user token on /internal/** is 403 and an internal token on /api/** is 403 (guards proven by deletion)
-- [ ] #7 Batch: a non-positive amount, or the same paymentId twice in one request, is 422 for the whole batch, with nothing posted (NIS-4 review F1/F2)
-- [ ] #8 A non-uuid runId in a batch is 422 and a non-uuid run id in a path is 404, never 500; every postedOn (payments, lastPayment, a DUPLICATE's original) is the America/New_York business date (NIS-4 review R2-F4/F7)
+- [x] #1 The same batch posted twice posts each payment once; the second call reports DUPLICATE for every row (test, guard proven by dropping the key)
+- [x] #2 Partial failure in a batch leaves no half-posted row (transaction test)
+- [x] #3 Internal endpoints reject a customer token
+- [x] #4 Balance (amountDue) = sum of all statements minus sum of all posted payments (running ledger; 128.47 for the demo account). Test with the seed.
+- [x] #5 Batch results per NIS-4's cis-internal.openapi.yaml: exactly one result per row, POSTED | DUPLICATE (with original runId/postedOn) | ACCOUNT_NOT_FOUND; >500 rows is 422 for the whole batch
+- [x] #6 Internal endpoints accept only audience cis-internal + role cis.internal; a user token on /internal/** is 403 and an internal token on /api/** is 403 (guards proven by deletion)
+- [x] #7 Batch: a non-positive amount, or the same paymentId twice in one request, is 422 for the whole batch, with nothing posted (NIS-4 review F1/F2)
+- [x] #8 A non-uuid runId in a batch is 422 and a non-uuid run id in a path is 404, never 500; every postedOn (payments, lastPayment, a DUPLICATE's original) is the America/New_York business date (NIS-4 review R2-F4/F7)
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -272,4 +272,34 @@ Re-drive after the F1 fix (bd3f758, docs/evidence/NIS-16/drive.md): an over-prec
 - CodeQL: 0 open alerts on refs/pull/13/merge (#7 dismissed in round 1). CI on bd3f758 green.
 - examined: range 2deabfa..bd3f758 (4 files); PaymentBatch, PaymentBatchService, PaymentBatchTest, V1 payment DDL, cis-internal batch schema, Money, payment-file.md, drive.md, journal; mvn verify (47/0); /code-review high; three probe runs in a scratch clone.
 Round 3 next: the one-line journal delta only.
+
+## Review dispositions — round 3 (bd3f758..fd20c49)
+- Correction to round 2's note: the journal line was FIXED in fd20c49 (that note named a placeholder instead of the commit).
+- Inner nit 1 (the journal says "Round 2 was clean" although it deferred R2-1): DROPPED (a summary; the card records R2-1 in full).
+- Inner nit 2 (R2-1 raised again): DROPPED (already dispositioned, no new evidence).
+- R2-1 update: Data confirms NIS-7 (PR #12, commit 08c6813) already caps amounts at 10 integer digits and makes paid_on before 1900 or after today's NY date BAD_DATE in stage 1. The fileName bound is on NIS-19's card. The processor side is covered. The later contract-wording card still carries "opaque runId vs uuid" and "/contact Notification Worker only".
+- CodeQL: 0 open on refs/pull/13/merge. CI green at fd20c49.
+- examined: range bd3f758..fd20c49 (1 file, 1 line); reviewer docs, the card, journal; mvn verify (47/0); /code-review high; CodeQL alerts; gh pr checks.
+## Done — PR #13 squash-merged as 4833afc (2026-12-05)
+Shipped:
+- services/service-security: shared JWT rules (issuer, audience AND role from one claim path, problem+json 401/403, fail fast on blank settings).
+- services/test-support: Postgres bootstrapped as Azure; a local IdP with JWKS, so tests run the production decoder; the OpenAPI response oracle.
+- services/mock-cis: the six cis-internal reads and the address check, and POST /internal/payments:batch.
+  - The ledger's constraints decide POSTED / DUPLICATE / ACCOUNT_NOT_FOUND.
+  - A bad batch, or any row the ledger can't hold, is a whole-batch 422 with nothing posted.
+  - Each row commits on its own.
+  - Flyway as cis_svc with the SEED switch.
+- Dockerfile lines, README, .env.example, journal, knowledge base, counsel and drive evidence.
+AC #1–#8 checked. AC #8's path half moved to NIS-17.
+Checks: CI green, CodeQL 0 open (#7 dismissed as a false positive).
+Local: 47 tests, 0 failures at fd20c49. Driven on the Services lane stack with real Keycloak tokens, plus a re-drive after F1.
+Size: planned L (est. 600, revised 750–950) -> actual 1,016 code / 152 comment / 561 test / 23 prose (about 366 of the code is test helpers in test-support/src/main). Over the band's 1,000, under the 1,200 re-plan trigger.
+Review: 3 rounds. R1 F1 FIXED (class 3), F2 dismissed, F3–F5 GAPs routed. R2 clean (one DEFER, covered by NIS-7). R3 clean.
+Gaps on record (each with its "if we do nothing" above):
+- /contact is readable by any cis-internal client;
+- SEED must stay true once a database is seeded;
+- runId case;
+- the ServiceDatabase first-error masking (NIS-40);
+- the contract-wording card (opaque runId, /contact), not yet created: Services owes it, and it is gated for John.
+Left for John: the throwaway Keycloak realm drive-nis16 in the Services lane stack, and its two secret files in the session scratchpad (removal was blocked by the auto-mode check).
 <!-- SECTION:NOTES:END -->
