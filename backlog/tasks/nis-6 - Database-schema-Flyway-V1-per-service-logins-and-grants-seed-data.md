@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05T05:34:48Z'
-updated_date: '2026-12-05 08:17'
+updated_date: '2026-12-05 16:41'
 labels:
   - sat
   - contract
@@ -197,4 +197,9 @@ Guards 2–8 are each proven by deletion, with the command and failure recorded 
 changed: balance rule; seed form; bootstrap shape; cross grant narrowed; columns reconciled with NIS-4; three class-3 holes closed; Azure role step given a home
 became: plan v2 (after John's answers)
 counsel paid: yes. Three class-3 holes and a broken image build found before code.
+
+2026-12-05 (John, verbatim answers to the counsel questions): "1. yes 2. yes 3. yes"
+1 = balance is the running ledger (sum of statements minus sum of posted payments; 128.47 for the demo); NIS-16 AC #4 changes with it (Services told).
+2 = a new Platform card at high creates the Azure roles, schemas and grants, running this card's shared bootstrap SQL.
+3 = seed the past payment runs from the Admin design (PAY-20261201 REJECTED bad header, PAY-20261202 and PAY-20261203 POSTED).
 <!-- SECTION:NOTES:END -->
