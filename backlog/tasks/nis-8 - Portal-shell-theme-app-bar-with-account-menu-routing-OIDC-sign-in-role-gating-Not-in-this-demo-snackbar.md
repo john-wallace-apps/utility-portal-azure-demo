@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05T05:34:50Z'
-updated_date: '2026-12-05 17:27'
+updated_date: '2026-12-05 17:32'
 labels:
   - sat
 dependencies:
@@ -281,4 +281,21 @@ John: "1a / 2. done / 3. yes / 4. yes".
 - **3:** NIS-8 owns the designed sign-in screen; NIS-9's description is updated.
 - **4:** if NIS-21 has not landed when NIS-8 merges, AC #1's live check against the seeded jordan and ops users moves to NIS-9; until then, the throwaway realm drives the OIDC code.
 - **2 (restart the debug Chrome):** still listening on 9513 (`pgrep` shows `--remote-debugging-port=9513` on every process with that profile), while the MCP and `tools/dev/chrome-debug.command` use 9515. Asked John again.
+
+## Driven (2026-12-05 12:30, UI / nisource-interview-2d)
+Setup:
+- the portal dev server at head 1e43b92 on http://ui.localhost:5184, with `VITE_API_MOCKS=true`, so /api/me is the generated `customer` example;
+- a throwaway Keycloak 26.8 (container `nis8-keycloak-throwaway` on 127.0.0.1:17101, realm `demo`, public client `portal` with S256 PKCE, users jordan and ops; never committed; dropped after the card);
+- the debug Chrome on :9515, isolated context `ui`.
+
+What I saw:
+1. Signed out, `/overview` → `/sign-in`: the designed page, with the button reading "SIGN IN WITH KEYCLOAK".
+2. Sign in → `127.0.0.1:17101/realms/demo/protocol/openid-connect/auth?client_id=portal&redirect_uri=http://ui.localhost:5184/auth/callback&response_type=code&scope=openid profile email&state=…&code_challenge=…&code_challenge_method=S256`.
+3. Signed in as jordan → `/auth/callback?state=…&code=…` → `/overview`, with the code gone from the address bar. The customer app bar shows Overview, Service requests and Billing; the avatar "JR" opens a menu with Jordan Rivera, j.rivera@example.com, Profile & settings and Sign out.
+4. A full page load on `/ops/work-queue` kept the session (sessionStorage) and showed "You don't have access to this page", with Back to your home page (→ /overview) and Sign out.
+5. Sign out → Keycloak end-session with id_token_hint (no confirmation prompt) → `/sign-in`. The Keycloak admin API shows jordan with **0 sessions** afterwards.
+
+Screenshots: `docs/evidence/NIS-8/customer-shell.png` and `sign-in.png`, held in the worktree until after review.
+
+Not driven: the ops shell in a browser. The dev mock always answers /me as `customer`, so the ops path rests on the guard tests (ops-admin sees the ops screen; others are refused). The live check with the seeded users moves to NIS-9 if NIS-21 is late (John, "4. yes").
 <!-- SECTION:NOTES:END -->
