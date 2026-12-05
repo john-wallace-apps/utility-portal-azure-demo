@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05T05:34:56Z'
-updated_date: '2026-12-05 22:08'
+updated_date: '2026-12-05 22:16'
 labels:
   - sat
 dependencies:
@@ -278,4 +278,13 @@ counsel paid: yes. The changed-file resume (Risk F1) and the stranded-chunk bran
 - CodeQL: #9 open (F5), awaiting John.
 - examined: every main source file in the range; PaymentRunTest, RelayAndLogsTest, Harness; StubCis and the parser test skimmed; the compose diff, module README, journal/KB, prove-guards.py, guards-proven.txt, payment-file.md, cis-internal paidOn, the V1 schema, ServiceTokens, EventIds, the Dockerfile and .dockerignore, the nginx template, lane-stack.sh, the CI stack job; reviewer.md, code-review.md, card-review.md, nis-implement §3, and the card. Commands: git diff, gh pr view/checks, the CodeQL API, the worktree suite, a clean clone suite (50/50), a compose --wait probe, a RestClient paidOn probe, a guarded-finish plant, /code-review high.
 - Re-driven at 08957e6 on a wiped Data stack: PAY-20261204 NEEDS_REVIEW 1842/3, exit 0; Jordan 0.00; 1842 ledger rows.
+
+## Review dispositions — round 2 (aba389b..08957e6)
+- No FIX NOW; converged (3 FIX NOW, then 0). The suite is 51/0 in the worktree. The reviewer planted the F2 date fix in a scratch clone and the test went red. CI passes except CodeQL (alert #9, round-1 F5).
+- F1 The quiet ProducerListener has no test and no plant: GAP. If we do nothing: deleting the bean would bring back Spring's key and payload logging on a failed Kafka send unnoticed (ids and an amount, not class 4).
+- F2 The README's `--profile job run` has no `--build`, so after a code change it can run a stale image: GAP. Fold it into the next README touch. Its `lane-stack down` half: DROPPED, for the reviewer's reason.
+- Inner items 2 to 6 (KafkaTemplate's DEBUG log, the stub's fixed pointer, the NUL test checking counts only, os.utime after a failed move, the docstring wording): DROPPED, for the reviewer's reasons.
+- CodeQL: #9 still open; WAITING on John (dismiss as a false positive, or tell me to).
+- examined: all 10 files in the range; CisPaymentsClient, CisPayments, ProcessorConfig in full; PaymentRunService 60-240; FileRow; parser detail and pattern lines; OutboxRelay logging; PaymentProcessorApplicationTest; Harness; the compose block and resolved config; the nginx template; lane-stack.sh profile and down lines; the card; the reviewer and process docs. Commands: gh pr view, git diff, the worktree suite (51/0), the F2 plant in a scratch clone, compose config --services, javap on KafkaAutoConfiguration, the CodeQL API, gh pr checks, /code-review high, git status.
+- Merge waits on: CodeQL #9 (John). Also asked John to confirm the 422 choice (the counsel's VALUE split); non-blocking.
 <!-- SECTION:NOTES:END -->
