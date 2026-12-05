@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:46Z'
-updated_date: '2026-12-05 06:55'
+updated_date: '2026-12-05 07:50'
 labels:
   - sat
   - foundation
@@ -155,4 +155,14 @@ Reviewer: John's four cases (card-lock timeout, rebase stop, mistyped path, reje
 - CodeQL: not configured. Convergence: mostly; F1-F3 share one rare trigger (origin changes a card uncommitted in root).
 - examined: reviewer.md, card, diff f5b6b17..6e51f62 (9 files, +239/−29), card-lock, NIS-3 notes, site greps, four suites, CodeQL API, gh pr checks, scratch-clone repros (autostash conflict → markers pushed; stuck rebase freezing a second lane; false STOPPED; backlog rename on title edit), /code-review high (10 findings).
 Asked of John: fold the F1 fix (with F2, F3) in without a review round, run a round 5, or record a gap and merge?
+
+John's word on round 4 (2026-12-05): "(a), with one change: fold in F1 (refuse when git diff --name-only --diff-filter=U is non-empty, plus a test that reproduces the autostash-conflict case and proves the refusal by deletion), F2 and F3 as proposed, then have the reviewer check only that diff and the new tests, not a full round 5. If it's clean, merge PR #1, refresh the shared root, and continue with the post-merge steps."
+Resulting dispositions (e84f71f): r4 F1 FIXED (refuses on unresolved conflicts; test 12 reproduces the autostash conflict; proven by deletion: markers pushed without the guard). r4 F2 FIXED (stopped rebase names conflicted files and every local commit; test 13). r4 F3 FIXED with one change from the proposal, told to John: still a refusal, not "already on origin", because it is indistinguishable from an edit that never ran (his card-lock-timeout case); the message says both possibilities and to check origin (test 14). Skill text: "not PROVEN on origin".
+## Narrow check (6e51f62..e84f71f), per John's word, not a round 5
+- Diff does what r4 F1-F3 asked; skill text exactly true of the script; earlier cases intact (14 ok). Each guard proven by deletion by the checker.
+- Test 12's card-C leg: sed pattern does not match (status Data), so that leg proves nothing (CONFIRMED, DEFER): GAP — one word (`s/Data/Done/`) on the next touch of test-board-commit.sh; if we do nothing: a future change narrowing the guard to the named file would pass silently. The B leg (the real F1 case) is proven.
+- Second F3 branch ("differs from origin") has no test of its own (DEFER): GAP — fails safe.
+- No FIX NOW. Clean.
+Checks: none configured (before NIS-3; origin/main has 0 workflow files); local at e84f71f: lanes 75 OK, ready 6 OK, card-lock PASS, board-commit 14 PASS, card-size 20 pass (Python 3.14.6, node v26.5.1). CodeQL: not configured.
+Size: planned L -> actual 804 code / 208 comment / 1,235 test / 719 prose.
 <!-- SECTION:NOTES:END -->
