@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:53Z'
-updated_date: '2026-12-05 20:24'
+updated_date: '2026-12-05 21:11'
 labels:
   - sat
 dependencies:
@@ -212,4 +212,31 @@ changed:
 - kind: wording · else: nobody · seat: investigator · seed switch note added to NIS-14
 became: nothing
 counsel paid: <written at Done>
+
+2026-12-05 17:35 ET (Services, nisource-interview-45): built; PR #16 at 035a45d, in review.
+
+Deletion proofs. Each mutation was applied alone, the named test was run, and the change was reverted with `git checkout`. Script: `prove.sh <name> <file> <perl> <test>` runs `tools/dev/mvn -B -pl account-service [-am] verify -Dtest=<test>`. Every one went RED:
+- chain account guard (hasAccount removed from allOf) → SecurityTest.theChainRefusesACustomerWithoutAnAccountBeforeAnyEndpoint:93 (got 404, not 403)
+- customer role (AudienceAndRole removed) → SecurityTest.anOpsAdminWithAnAccountIs403:77, theInternalAudienceIs403OnApi…:70
+- decoder audiences [account-api] only → SecurityTest.theInternalAudienceIs403OnApi…:70 (got 401)
+- claim pattern removed → SecurityTest.aMalformedAccountClaimIs403WithNoCisCall:103 ("expected 0 requests, received 6")
+- claim read from `sub` → BillingReadsTest.eachCustomerReadsOnlyTheirOwnAccount:42
+- constant account in CurrentAccount.of → BillingReadsTest.eachCustomerReadsOnlyTheirOwnAccount:44
+- OpenRequests `account_id = ?` predicate removed → BillingReadsTest.theSummaryCountsOnlyTheAccountsOwnOpenRequests:100
+- open statuses (CONFIRMED counted as open) → the same test:100
+- ServiceTokens fixed principal removed → ServiceTokenTest.oneTokenServesEveryCustomer:29 ("expected 1 token request, received 3")
+- ServiceTokens failure handler removed → CisFailureTest.aCis401Is503AndTheNextCallRecoversWithAFreshToken:78
+- relayed-problem `instance` strip removed → AddressCheckTest.theCisValidationProblemIsRelayedAsA422Problem:56
+
+Driven against the real chain: docs/evidence/NIS-15/drive.md (in the PR). The drive found two defects, both FIXED with tests:
+- the relayed 422 leaked the CIS's internal `instance` route;
+- a wrong client secret logged only an exception class (it now logs the token endpoint's status).
+The throwaway realm was deleted after the drive (204).
+
+Cross-lane:
+- Platform agreed the CIS_* env names. NIS-21 is merged, and this PR wires account-service into compose.
+- Data (NIS-19) will reuse ServiceTokens once this merges; I promised to message them when it is on main. Their question (does the token refresh before expiry?) is answered: yes, within 60 s of expiry, and a 401 drops it.
+- Data's NIS-19 outbox relay: lift it into a shared module when NIS-14 needs a second copy (agreed; to note on NIS-14).
+
+Next: independent review round 1.
 <!-- SECTION:NOTES:END -->
