@@ -7,6 +7,7 @@ status: Platform
 assignee:
   - platform
 created_date: '2026-12-05T05:35:02Z'
+updated_date: '2026-12-05 18:48'
 labels:
   - mon
 dependencies:
@@ -40,3 +41,9 @@ Prove it on Azure with evidence, not a green pipeline: sign in with Entra on the
 - [ ] #2 One trace visible in Application Insights across the services
 - [ ] #3 The 6 PM decision is recorded on the card with John's word
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 13:48 ET, gap routed from NIS-7 counsel (Data, nisource-interview-3a), recorded by Platform: payment_run.file_name is UNIQUE, so PAY-20261204.csv drops once per database. A Monday rehearsal on Azure would make Tuesday's live drop show 'duplicate run', with jordan's balance already 0.00. This card (or NIS-31's runbook) needs a reset step before the live demo: delete that run's payment_run, quarantined_row, outbox and cis.payment rows, or recreate the database. If we do nothing: the second drop on the same database fails visibly.
+<!-- SECTION:NOTES:END -->
