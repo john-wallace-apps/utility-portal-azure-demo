@@ -240,6 +240,19 @@ class PaymentRunTest {
         assertConsistent(DEMO);
     }
 
+    /** Review F6: a NUL byte in a row is quarantined like any bad row; the run finishes. */
+    @Test
+    void aNulByteInARowIsQuarantinedAndTheRunFinishes() {
+        String text = PaymentFileParser.HEADER + "\n"
+                + "BANK-20261205-000001,0000\u0000-1234-56,10.00,2026-12-04,ACH\n"
+                + "BANK-20261205-000002,0000-5005-05,20.00,2026-12-04,ACH\n";
+        RunResult r = h.service(3).process(Harness.file("PAY-20261205.csv", text));
+        assertThat(r.kind()).isEqualTo(RunResult.Kind.FINISHED);
+        assertThat(r.posted()).isOne();
+        assertThat(r.quarantined()).isOne();
+        assertConsistent("PAY-20261205.csv");
+    }
+
     @Test
     void theRunIdIsTheFilesNameAndContent() throws Exception {
         h.service(3).process(Harness.sample(DEMO));

@@ -229,6 +229,12 @@ public class PaymentRunService {
         jdbc.update("""
                 INSERT INTO quarantined_row (run_id, row_number, raw, account_id, amount_raw, reason_code, reason_text, detail)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING""",
-                runId, r.number(), r.raw(), r.accountIdRaw(), r.amountRaw(), reason.name(), reason.text(), detail);
+                runId, r.number(), text(r.raw()), text(r.accountIdRaw()), text(r.amountRaw()), reason.name(),
+                reason.text(), detail);
+    }
+
+    /** Postgres text refuses U+0000: a NUL in a bank row would fail every re-run (review F6). */
+    static String text(String s) {
+        return s == null ? null : s.replace('\u0000', '\uFFFD');
     }
 }

@@ -38,12 +38,27 @@ public class CisPaymentsClient {
         this.backoff = backoff;
     }
 
+    /**
+     * The client's JSON: dates as ISO strings ("2026-12-01"), as cis-internal's `format: date` says.
+     * RestClient.builder()'s default mapper writes LocalDate as an array [2026,12,1] (review F2).
+     */
+    public static RestClient.Builder json(RestClient.Builder b) {
+        com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper()
+                .registerModule(new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule())
+                .disable(com.fasterxml.jackson.databind.SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+                .disable(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
+        return b.messageConverters(c -> {
+            c.removeIf(x -> x instanceof org.springframework.http.converter.json.MappingJackson2HttpMessageConverter);
+            c.add(0, new org.springframework.http.converter.json.MappingJackson2HttpMessageConverter(mapper));
+        });
+    }
+
     /** One result per payment sent, keyed by paymentId. */
     public Map<String, Result> post(Batch batch) {
         for (int attempt = 1; ; attempt++) {
             try {
                 BatchResult result = http.post().uri("/internal/payments:batch")
-                        .body(batch).retrieve().body(BatchResult.class);
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON).body(batch).retrieve().body(BatchResult.class);
                 return matched(batch, result);
             } catch (HttpServerErrorException | ResourceAccessException e) {
                 String what = e instanceof HttpServerErrorException h ? "status " + h.getStatusCode().value() : "I/O";

@@ -231,12 +231,15 @@ services:
       SERVICEBUS_LISTEN_CONNECTION: ${SERVICEBUS_LISTEN_CONNECTION:-}
 
   # NIS-19: a JOB, not a server. It runs once and exits (0 = nothing left undone, 1 = re-run the same
-  # file); services/payment-processor/README.md. Locally:
-  #   docker compose run --rm -e PAYMENT_FILE=/samples/PAY-20261204.csv payment-processor
+  # file); services/payment-processor/README.md. Its own profile, so `up --wait` never starts it (it
+  # would exit and fail the wait). With the stack up:
+  #   docker compose --profile job run --rm -e PAYMENT_FILE=/samples/PAY-20261204.csv payment-processor
   payment-processor:
     <<: *service
+    profiles: [job]
     build: { context: ./services, args: { MODULE: payment-processor } }
     restart: "no"
+    healthcheck: { disable: true }   # no web server: the image's actuator check does not apply
     volumes: [./local/sample-files:/samples:ro]
     environment:
       <<: *service-env

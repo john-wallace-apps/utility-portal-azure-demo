@@ -4,7 +4,7 @@
 Run from the worktree root. Each plant edits one source file (from a backup, restored after), runs
 the named test method alone, and is PROVEN only if the named method fails by assertion. Errors are INCONCLUSIVE.
 """
-import pathlib, re, shutil, subprocess, sys
+import os, pathlib, re, shutil, subprocess, sys
 
 ROOT = pathlib.Path(subprocess.check_output(["git", "rev-parse", "--show-toplevel"], text=True).strip())
 SRC = ROOT / "services/payment-processor/src/main/java/com/demoutility/payments"
@@ -47,6 +47,12 @@ PLANTS = [
      "        this.http = http;",
      '        this.http = http.mutate().requestInterceptor((q, b, x) -> { var r = x.execute(q, b); log.info("headers {}", q.getHeaders()); return r; }).build();',
      "RelayAndLogsTest", "logsNeverCarryTheSecretTheTokenOrARawRow"),
+    ("dates go to the CIS as ISO strings (review F2)", SRC / "cis/CisPaymentsClient.java",
+     ".disable(com.fasterxml.jackson.databind.SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)", "",
+     "PaymentRunTest", "theDemoFilePosts1842AndQuarantinesThree"),
+    ("a NUL byte is replaced before the quarantine insert (review F6)", RUN,
+     "return s == null ? null : s.replace('\\u0000', '\\uFFFD');", "return s;",
+     "PaymentRunTest", "aNulByteInARowIsQuarantinedAndTheRunFinishes"),
 ]
 LOGGED = '\n    private static String logged(String h) { log.info("auth {}", h); return h; }\n}\n'
 
@@ -85,5 +91,6 @@ for name, path, old, new, cls, method in PLANTS:
             print(f"NOT CAUGHT   {name} (expected {cls}.{method} to fail)"); failed += 1
     finally:
         shutil.move(backup, path)
+        os.utime(path)  # newer than the planted .class, so the next build recompiles (review F3)
 print("git status:", subprocess.run(["git", "status", "--porcelain", "services"], cwd=ROOT, capture_output=True, text=True).stdout.strip() or "clean")
 sys.exit(1 if failed else 0)

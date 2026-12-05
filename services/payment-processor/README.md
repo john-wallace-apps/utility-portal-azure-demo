@@ -7,8 +7,8 @@ posts through the Mock CIS batch API (contracts/cis-internal.openapi.yaml) and p
 ## Run it
 
 ```bash
-docker compose --profile all up -d          # postgres, kafka, keycloak, mock-cis (and the rest)
-docker compose run --rm -e PAYMENT_FILE=/samples/PAY-20261204.csv payment-processor
+docker compose --profile all up -d --wait   # postgres, kafka, keycloak, mock-cis (and the rest)
+docker compose --profile job run --rm -e PAYMENT_FILE=/samples/PAY-20261204.csv payment-processor
 ```
 
 `local/sample-files/` is mounted at `/samples`. Each start does three things:
@@ -33,8 +33,8 @@ It then logs one summary line, `payment job: result=… run=… status=… rows=
   - Rows already quarantined in the run are final and never resent.
 - **Resends after a crash.** A row posted before a crash comes back from the CIS as DUPLICATE with this run's id. It counts as POSTED once, and its event insert is `ON CONFLICT (id) DO NOTHING`.
 - **Counts.** They are written once, at finish (`WHERE status = 'RUNNING'`). The `payment_run_counts` CHECK holds posted + quarantined = total.
-- **CIS failures.** A 4xx from the CIS, or a 200 without exactly one result per payment sent, fails the run (exit 1, still RUNNING). It is never turned into quarantined rows. A 5xx or timeout is retried 3 times with the same body.
-- **Logs.** They carry the run id, file name, row numbers and counts only. They never carry a raw row, an account, an amount, the client secret or the token.
+- **CIS failures.** A 4xx from the CIS, or a 200 without exactly one result per payment sent, fails the run (exit 1, still RUNNING). It is never turned into quarantined rows. A 5xx or timeout is resent with the same body, 3 attempts in all.
+- **Logs.** They carry the run id, file name, row numbers and counts only. They never carry a raw row, an account, an amount, the client secret or the token. Kafka send failures are logged by topic and exception class (a quiet ProducerListener), not by key or payload.
 
 ## Configuration (environment only; the same image locally and in Azure)
 
@@ -47,7 +47,7 @@ It then logs one summary line, `payment job: result=… run=… status=… rows=
 | `PAYMENT_FILE` | a path inside the container |
 | `CIS_TIMEOUT`, `CIS_BACKOFF`, `KAFKA_SEND_TIMEOUT`, `KAFKA_*_MS` | short defaults; see `application.yml` |
 
-Tokens come from an interim client-credentials fetch (`cis/ClientCredentialsTokens`). It is replaced by service-security's `ServiceTokens` once NIS-15 lands (one holder for the CIS callers).
+Tokens come from service-security's `ServiceTokens` (client credentials, cached and renewed; one holder for every CIS caller).
 
 ## Not here
 

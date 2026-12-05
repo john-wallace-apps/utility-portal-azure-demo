@@ -43,7 +43,7 @@ public class ProcessorConfig {
             @Value("${payments.cis.timeout}") Duration timeout,
             @Value("${payments.cis.attempts}") int attempts,
             @Value("${payments.cis.backoff}") Duration backoff) {
-        return new CisPaymentsClient(http(timeout).baseUrl(baseUrl)
+        return new CisPaymentsClient(CisPaymentsClient.json(http(timeout)).baseUrl(baseUrl)
                 .requestInterceptor(ServiceTokens.clientCredentials(tokenUri, clientId, secret, scope, timeout)).build(),
                 attempts, backoff);
     }
@@ -52,6 +52,19 @@ public class ProcessorConfig {
     PaymentRunService paymentRunService(JdbcTemplate jdbc, TransactionTemplate tx, CisPaymentsClient cis, Clock clock,
             @Value("${payments.chunk-size}") int chunkSize) {
         return new PaymentRunService(jdbc, tx, cis, clock, chunkSize);
+    }
+
+    /** Spring Kafka's default listener logs the record key (an account id) and payload on a failure. */
+    @Bean
+    org.springframework.kafka.support.ProducerListener<Object, Object> kafkaProducerListener() {
+        return new org.springframework.kafka.support.ProducerListener<>() {
+            @Override
+            public void onError(org.apache.kafka.clients.producer.ProducerRecord<Object, Object> record,
+                    org.apache.kafka.clients.producer.RecordMetadata metadata, Exception e) {
+                org.slf4j.LoggerFactory.getLogger(OutboxRelay.class)
+                        .warn("send to {} failed ({})", record.topic(), e.getClass().getSimpleName());
+            }
+        };
     }
 
     @Bean

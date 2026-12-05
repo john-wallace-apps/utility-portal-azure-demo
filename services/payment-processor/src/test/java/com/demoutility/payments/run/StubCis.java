@@ -83,6 +83,13 @@ final class StubCis implements AutoCloseable {
             return;
         }
         JsonNode body = JSON.readTree(ex.getRequestBody());
+        for (JsonNode p : body.get("payments")) {
+            // The contract's paidOn is a `format: date` STRING; an array or number is a 422 (review F2).
+            if (!p.get("paidOn").isTextual() || !p.get("amount").isTextual()) {
+                send(ex, 422, "{\"type\":\"about:blank\",\"status\":422,\"errors\":[{\"pointer\":\"/payments/0/paidOn\",\"message\":\"must be a date string\"}]}");
+                return;
+            }
+        }
         String runId = body.get("runId").asText();
         ArrayNode results = JSON.createArrayNode();
         int row = 0;

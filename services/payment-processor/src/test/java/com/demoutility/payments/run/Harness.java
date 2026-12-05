@@ -84,7 +84,7 @@ final class Harness {
     }
 
     PaymentRunService service(int attempts, int chunk) {
-        CisPaymentsClient client = new CisPaymentsClient(RestClient.builder().baseUrl(cis.baseUrl())
+        CisPaymentsClient client = new CisPaymentsClient(CisPaymentsClient.json(RestClient.builder()).baseUrl(cis.baseUrl())
                 .requestInterceptor(ServiceTokens.clientCredentials(cis.baseUrl() + "/token", "payment-processor",
                         "local-only-secret-9c1e", "", Duration.ofSeconds(5)))
                 .build(), attempts, Duration.ofMillis(10));
