@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05T05:34:48Z'
-updated_date: '2026-12-05 08:09'
+updated_date: '2026-12-05 08:17'
 labels:
   - sat
   - contract
@@ -125,4 +125,76 @@ Guards 2–8 are each proven by deletion, with the command and failure recorded 
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-05 03:40 (Data, nisource-interview-d4): plan v1 on the card (9c4820d). Counsel convened: Investigator running, then the core four + Security + Operator. Next: synthesis, then John's word on the balance rule and statement.issued_on (plan "Conflicts"), then build in ../wt/NIS-6.
+
+## Senior Counsel — plan (2026-12-05)
+
+**Seats:** Investigator; User advocate, Risk steward, Architect, Pragmatist; Compliance and security (logins, passwords, customer data); Operator (the same roles and migrations on Azure Flexible Server). All typed agents. Reports: docs/evidence/NIS-6/counsel/ in ../wt/NIS-6 (ride in the PR).
+
+**Facts that changed the plan (Investigator, probed on PG 16.16 + Flyway 11.7.2):**
+- No card creates the Azure roles, schemas or grants: NIS-25 lists only the server.
+- `local/` is a Platform path; only `local/sample-files/` is Data's.
+- ADR-007 sets no on/off default for auto_confirm.
+- `services/Dockerfile` copies module poms one by one, so a new module breaks every image build.
+- PG16 already denies CREATE on public, so that revoke does nothing.
+- A versioned V1000 seed makes every later V2 fail validation.
+- The existing main-stack volume means the init script never runs there.
+- NIS-16 AC #4 also holds the balance rule.
+- NIS-4 (account API) asks for columns this schema lacks: statementMonth, postedOn, run startedAt/statusReason, quarantine detail, nullable counts. It also asks that activity hold data, not display strings (D4).
+
+**Agreement:**
+- Seed as an idempotent `R__seed.sql` in `db/seed`.
+- Pin every seeded payment_id, because PAY-20261202.csv vs the seeded $96.20 is a double posting or a false quarantine (class 3).
+- Ledger balance rule, with NIS-16 AC #4 changed in the same step.
+- Reconcile the columns with NIS-4 before RATIFIED.
+- Dockerfile COPY line.
+- Drop the no-op revoke.
+- Passwords as psql variables, never echoed, empty fails.
+- The Azure role step needs a home.
+
+**Splits:**
+- (VALUE, John) Balance: the ledger (sum of statements minus sum of payments = 128.47, matches the design) vs the contract's rule (32.27).
+- (VALUE, John) Azure roles: Security says card it at high priority, Risk says medium, Pragmatist says a stub or a NIS-25 scope note. No seat calls it never-exempt; the failure mode is services connecting as the admin, which breaks ADR-005.
+- (VALUE) How PAY-20261202 ends: User advocate seeds past runs matching the Admin design (a re-drop shows a duplicate run); Risk would have NIS-7 drop the row or reword the contract. I take the User advocate's: it also matches the design and gives seeded payments a run_id.
+
+**Slope:** clean once these are folded in. Two changes delete things (the subfolders, ALL TABLES plus default privileges).
+
+**Recommendation (plan v2), ranked:**
+1. Class 3 fixes before ratification:
+   - Pinned payment ids, asserted by a seed test.
+   - Run checks: `(status='RUNNING') = (finished_at IS NULL)`, plus counts NOT NULL and adding up unless REJECTED.
+   - A contract sentence: an unfinished run is resumed under its run_id, and only a finished one makes a re-drop a duplicate (NIS-19).
+   - An FK from `cis.payment.account_id`.
+2. Bootstrap split:
+   - `local/postgres/` (Platform path, through this seam card) gets a per-env role step: a local wrapper with passwords from env.
+   - A shared idempotent `bootstrap.sql` with the schemas, CONNECT and revokes.
+   - The test runs it as a non-superuser CREATEROLE role, as on Azure.
+   - The contract says migrations always run as the owning login.
+3. `payment_ops` grants SELECT on `payment_run` and `quarantined_row` only. That drops ALL TABLES and default privileges, so cis_svc no longer reads the outbox or the Flyway history.
+4. Columns to NIS-4:
+   - activity as data (D4);
+   - `statement.statement_month` and `issued_on`;
+   - `payment.posted_at` (postedOn = posted_at::date) and `paid_on`;
+   - run `started_at` and `status_reason`;
+   - quarantine `detail`.
+5. Seed:
+   - past runs PAY-20261201 (REJECTED, bad header), 1202 and 1203 (POSTED), per the Admin design;
+   - SR-10311 and no SR-10482;
+   - the request id sequence starts at 10482;
+   - `auto_confirm=false` (the clerk confirms live; cited to the demo, not ADR-007);
+   - visibly synthetic names;
+   - a test that every account id in the account seed exists in cis.
+6. Tests: the full 3×3×{SELECT, INSERT, CREATE} matrix, plus role attributes (NOSUPERUSER etc.), plus a fourth role refused CONNECT.
+7. Default `db/migration` folders (architecture.md). Re-plan trigger lowered to ~800 code lines.
+
+**Dropped:**
+- Moving schema creation into Flyway: needs CREATE on the database, wider than ADR-005 (Architect's own probe).
+- Guards on cis_svc reading flyway history: moot after item 3.
+- A guard on runtime logins owning their tables: one contract line instead (DEFER).
+- Hikari pool cap and post-deploy schema check: routed to the Services seam note and NIS-30, not this card.
+
+**Mechanism:** a contract card checks the other DRAFT contracts it is ratified against (here NIS-4, payment-file). The Investigator caught it, so nothing new is needed.
+
+changed: balance rule; seed form; bootstrap shape; cross grant narrowed; columns reconciled with NIS-4; three class-3 holes closed; Azure role step given a home
+became: plan v2 (after John's answers)
+counsel paid: yes. Three class-3 holes and a broken image build found before code.
 <!-- SECTION:NOTES:END -->
