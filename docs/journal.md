@@ -114,3 +114,18 @@ discoveries. Summary level. Newest at the bottom.
   Case 9 retired and case 11 replaced (John: "2. yes"). Stocker has the same window (carded as
   Stocker TASK-1299); Shoebox runs no card-lock.
 - Times on my first card notes were guessed, not read from `date`; corrected on the card.
+
+## 2026-12-05 (NIS-10, UI)
+
+- 13:22 UI lane picked up by nisource-interview-92 from nisource-interview-2d (HANDOFF-2026-12-05-ui-2d).
+  The Coordinator's reorder put NIS-10 above NIS-9; John said "yes" to taking NIS-10 first.
+- Counsel (Investigator plus five seats) changed the plan: STOP's required `finalReading` was missing
+  (four seats); the Idempotency-Key is pinned after an unknown outcome (risk); no `<form>`, so Enter
+  can't put an address in the URL (security); field limits are generated from the yaml (architect).
+- Built the wizard on the generated mocks. Five guards proven by deletion. The double-click guard
+  first passed with the guard deleted: `fireEvent` flushes a re-render, so the disabled button hid
+  the missing ref. Both clicks now go inside one `act()`.
+- Local Node 22.12 can't run vitest (undici needs zlib zstd, from Node 22.15). Used Node 22.23 (`nvm
+  install 22`), which matches CI's `.nvmrc`.
+- Driven against a throwaway Keycloak with mocks: one POST, a UUID key, the contract body, and a 202
+  to `/requests/SR-10482`.

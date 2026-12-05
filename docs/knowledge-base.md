@@ -118,3 +118,19 @@ during implementation; group by topic.
   missing `testResource` directory is skipped, so the image build (`-DskipTests package`) still works.
 - Deterministic event ids: UUID v5 (SHA-1 of namespace bytes + name). Java has no built-in v5; Python's
   `uuid.uuid5` gives the same value, a cheap second implementation to pin fixtures with.
+
+## Portal: tests and driving (NIS-10)
+
+- **Local Node must be 22.15 or later.** Undici (via MSW and jsdom) calls `zlib.createZstdDecompress`, so
+  vitest fails to start on Node 22.12 ("Cannot read properties of undefined (reading 'bind')"). CI reads
+  `.nvmrc` (22, the latest). Locally: `nvm install 22`, or prefix `PATH` with its bin directory.
+- **Testing a double-click guard:** `fireEvent.click` twice re-renders between the clicks, so a
+  `disabled` button alone passes the test even with the in-flight ref deleted. Put both
+  `button.click()` calls inside ONE `act()`: React does not re-render between them, so only the ref
+  can stop the second.
+- **Driving a date input with chrome-devtools `fill`:** the DOM value changes but React's onChange
+  does not fire, so the next render clears it. Click the month segment and type `MMDDYYYY` instead.
+  Playwright's `fill` on `type=date` does fire it (NIS-23).
+- **The generated `respondWith`** serves a fixed example and records nothing. To count calls or read
+  a header (Idempotency-Key), add your own `http.post(`${API_BASE}/...`)` handler in the test.
+- **MUI 9** has no `fontWeight` prop on `Typography`; use `sx={{ fontWeight: 500 }}`.
