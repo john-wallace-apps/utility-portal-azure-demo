@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:48Z'
-updated_date: '2026-12-05 17:46'
+updated_date: '2026-12-05 17:53'
 labels:
   - sat
   - contract
@@ -253,4 +253,14 @@ Building now.
 - Inner 9, duplicate fixture ids: DROPPED (reviewer: misleads only a future replay test).
 - CodeQL: #6 dismissed (F3); no other alerts.
 - examined: the reviewer's list, verbatim: "every file in the range: the schemas, all 21 fixtures, topics.json, all 10 main and 6 test Java files, the allowlist, the pom, account-internal.openapi.yaml, redocly.yaml, package.json, the Dockerfile, services/pom.xml, events.md, ADR-008, the architecture, account-api.md and contracts README diffs, lanes.md, the journal and the knowledge base; counsel evidence skimmed. Context: the card, .claude/agents/reviewer.md, docs/process/shared/code-review.md, docs/process/card-review.md, nis-implement §3, the PR body, NIS-4's account-api.openapi.yaml. Commands: git diff --stat/--numstat; tools/dev/mvn -B verify (43 tests); npm run lint:api; npx vitest run (7); Python uuid5 check; gh api code-scanning alerts, gh pr checks 9, gh run view 47549133028 --log-failed; three probes in a scratch clone (record field, free text through the constructor, deleted schema guard); /code-review high on the range."
+
+## Review dispositions — round 2 (09b756b..38137b4)
+- R2-F1 The compact constructor also ran on Jackson reads, so a consumer would refuse (and DLT) a rejection carrying other canned wording, breaking the tolerant-reader rule (CONFIRMED): FIXED in 38f2611 (after the rebase). A `@JsonCreator` read factory rebuilds the text from the code and ignores the arrived text; the refusing check stays on the producer path. Proven: removing the creator fails `aConsumerReadingOtherCannedWordingNeverRefusesTheEvent` (ValueInstantiationException).
+- R2-F2 The PR conflicted with main, so CI and CodeQL never ran on 38137b4: FIXED by rebasing onto c5b3526. journal.md and knowledge-base.md were append-only conflicts, resolved keeping both sides. After the rebase: reactor 47 tests green, portal 81, lint 3 files clean. Force-pushed with lease; CI runs on 38f2611. The PR body's Testing Performed is updated (47 tests, guards 8–10).
+- R2-F3 NIS-4's RejectDecision.reasonText is still "customer-facing" and required: ROUTED to Services, an NIS-17 AC: the clerk's reasonText is stored in cis.work_item for ops only and NEVER passed into the event (use ServiceRequestRejected.of(code)). The wording fix in the ratified yaml is a contract-wording GAP. If we do nothing, the ops UI labels clerk text "customer-facing" though the customer sees the canned text.
+- R2-F4 RecordSchemaParityTest's RECORDS map is hand-kept: GAP. If we do nothing, a fifth event record could skip the parity check (four events are fixed for this demo).
+- R2-F5 The parity test compares component names, not Jackson names, and doesn't descend into List/Optional: GAP. If we do nothing, a future @JsonProperty rename or list-typed field could slip past (none exists today).
+- R2-F6 The javadoc's "fully populated" applies only to Requested: DROPPED (reviewer: Requested is the only NON_NULL record; the round-trip covers the rest).
+- CodeQL: #6 dismissed in round 1; the round-3 head awaits its analysis.
+- examined: the reviewer's list, verbatim: "Range 09b756b..38137b4 (92 lines). Files: ServiceRequestRejected.java and RecordSchemaParityTest.java in full; RecordRoundTripTest.java, CloudEvent.java, ServiceRequestConfirmed.java, PaymentPosted.java, Enums.java callers; service-request.rejected.v1.schema.json and its fixtures; account-api.openapi.yaml (RejectDecision); docs/contracts/events.md:87; the card's plan, counsel synthesis and round-1 dispositions; docs/process/shared/code-review.md; .claude/agents/reviewer.md. Commands: gh pr view (head sha, mergeability, body); git diff --stat / git diff; tools/dev/mvn verify; three scratch-clone probes (guard deletion, nested-field addition, tolerant read of reworded text); gh api code-scanning alerts and analyses, check-runs, the PR, the merge commit's parents; gh run list; git merge-tree against main at c5b3526; /code-review high."
 <!-- SECTION:NOTES:END -->
