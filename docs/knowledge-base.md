@@ -29,6 +29,16 @@ during implementation; group by topic.
 - Health checks without curl: Keycloak's image has only bash (`/dev/tcp` to the management port
   9000, `/health/ready`); Kafka, Azurite, SFTP have `nc`; Jaeger v2 serves `:13133/status`; Mailpit
   has `/mailpit readyz`.
+- apache/kafka writes to `/tmp/kafka-logs` unless `KAFKA_LOG_DIRS` is set: a volume on
+  `/var/lib/kafka/data` alone stays empty and topics vanish on recreate (NIS-2 review).
+- atmoz/sftp: a named volume on the user's upload dir arrives owned by root; a script in
+  `/etc/sftp.d/` runs at start and can `chown` it.
+- Vite reads `.env` from its own root; `envDir: '../..'` points the portal at the repo-root `.env`.
+- Compose: values exported in the shell beat `--env-file`; `lane-stack.sh` unsets the stack's
+  variables before calling compose.
+- Installing a newer JDK on macOS moves the global default (`java_home` picks the newest when
+  `JAVA_HOME` is unset). To keep an older default: `export JAVA_HOME=$(/usr/libexec/java_home -v 11)`
+  in the shell profile.
 - Homebrew's `temurin@21` cask needs sudo (a pkg installer), so an agent cannot install it; John runs
   it. Until then `docker run eclipse-temurin:21-jdk ./mvnw verify` proves the build.
 

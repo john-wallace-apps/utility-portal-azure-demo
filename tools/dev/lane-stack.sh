@@ -23,7 +23,7 @@
 # Exit: 0 ok · 1 refused or failed (the line says why) · 2 usage.
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 . "$ROOT/tools/dev/ports.sh"
 STATE_BASE="${LANE_STACK_STATE_DIR:-$HOME/.utility-portal/stacks}"
 
@@ -51,6 +51,9 @@ env_file() {  # <stack> → writes and prints the path of the stack's env file (
 
 compose() {  # <stack> <args...>
   local s="$1"; shift
+  # Shell-exported values beat --env-file in compose, so drop every stack variable first (a sourced
+  # `env <other stack>` would otherwise bind another block's ports).
+  local v; for v in $(stack_env "$s" | cut -d= -f1) COMPOSE_PROFILES COMPOSE_PROJECT_NAME VITE_API_BASE_URL; do unset "$v"; done
   docker compose -p "$(project "$s")" -f "$ROOT/docker-compose.yml" \
     --env-file "$ROOT/.env" --env-file "$(env_file "$s")" "$@"
 }
@@ -127,8 +130,21 @@ cmd_down() {
     if ours "$pid"; then kill -- "-$pid" 2>/dev/null || kill "$pid" 2>/dev/null || true; echo "lane-stack: $s: portal stopped"; fi
     rm -f "$pf"
   fi
+  # The portal port is this stack's by contract, so a Vite left on it from ANOTHER checkout (worktrees
+  # are per card) is stopped too. Anything that is not a Vite is never killed: it is named instead.
+  need_lsof; local port lpid
+  port=$(stack_env "$s" | sed -n 's/^PORTAL_PORT=//p')
+  lpid=$(lsof -nP -iTCP:"$port" -sTCP:LISTEN -t 2>/dev/null | head -1) || true
+  if [ -n "$lpid" ]; then
+    if ps -o command= -p "$lpid" | grep -q 'vite'; then
+      kill -- "-$(ps -o pgid= -p "$lpid" | tr -d ' ')" 2>/dev/null || kill "$lpid" 2>/dev/null || true
+      echo "lane-stack: $s: portal on :$port stopped (pid $lpid)"
+    else
+      echo "lane-stack: $s: port $port is held by something that is not a Vite, left running: $(listener "$port")" >&2
+    fi
+  fi
   if has_containers "$s"; then
-    if [ "$wipe" = --wipe ]; then compose "$s" --profile all down -v; else compose "$s" --profile all down; fi
+    if [ "$wipe" = --wipe ]; then compose "$s" --profile all --profile servicebus-emulator down -v; else compose "$s" --profile all --profile servicebus-emulator down; fi
   fi
   echo "lane-stack: $s is down"
 }

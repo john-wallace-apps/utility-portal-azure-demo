@@ -56,6 +56,7 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
       KAFKA_HEAP_OPTS: -Xms256m -Xmx512m
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
     ports: ["127.0.0.1:${KAFKA_PORT:?}:9094"]
     volumes: [kafka-data:/var/lib/kafka/data]
     healthcheck:
@@ -83,7 +84,9 @@ services:
     mem_limit: 64m
     command: "demo:${SFTP_PASSWORD:?set in .env}:1001::inbox"
     ports: ["127.0.0.1:${SFTP_PORT:?}:22"]
-    volumes: [sftp-inbox:/home/demo/inbox]
+    volumes:
+      - sftp-inbox:/home/demo/inbox
+      - ./local/sftp/chown-inbox.sh:/etc/sftp.d/chown-inbox.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "nc -z 127.0.0.1 22"]
       interval: 5s
@@ -185,6 +188,7 @@ services:
   servicebus-emulator:
     image: mcr.microsoft.com/azure-messaging/servicebus-emulator:latest
     profiles: [servicebus-emulator]
+    mem_limit: 1g
     environment:
       SQL_SERVER: servicebus-sql
       MSSQL_SA_PASSWORD: ${SERVICEBUS_EMULATOR_SQL_PASSWORD:?set in .env}
@@ -197,6 +201,7 @@ services:
     image: mcr.microsoft.com/mssql/server:2022-latest
     platform: linux/amd64
     profiles: [servicebus-emulator]
+    mem_limit: 2g
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_SA_PASSWORD: ${SERVICEBUS_EMULATOR_SQL_PASSWORD:?set in .env}

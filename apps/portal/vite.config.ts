@@ -8,6 +8,8 @@ const port = Number(process.env.PORTAL_PORT ?? 5183);
 
 export default defineConfig({
   plugins: [react()],
+  // The repo-root .env (VITE_API_BASE_URL) is the one env file; a lane's exported env still wins.
+  envDir: '../..',
   server: { port, strictPort: true, host: '127.0.0.1', allowedHosts: ['.localhost'] },
   preview: { port, strictPort: true },
   test: {

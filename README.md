@@ -36,6 +36,8 @@ npm --prefix apps/portal test          # the portal's tests
 Health through the gateway: `curl http://localhost:17000/account-service/actuator/health` (also
 `mock-cis`, `notification-worker`, `payment-processor`). The gateway exposes health only; the API
 routes come with NIS-21. Stop with `docker compose down` (`-v` also deletes the data).
+Run bare `docker compose` only in the root checkout: a worktree's `.env` also names `upd-main`, so
+in a worktree use `tools/dev/lane-stack.sh` instead.
 
 ### Lane stacks
 
