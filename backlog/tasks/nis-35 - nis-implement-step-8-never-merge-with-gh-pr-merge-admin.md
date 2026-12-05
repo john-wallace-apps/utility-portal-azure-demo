@@ -5,7 +5,7 @@ status: Later
 assignee:
   - platform
 created_date: '2026-12-05 16:43'
-updated_date: '2026-12-05 16:43'
+updated_date: '2026-12-05 17:20'
 labels: []
 dependencies: []
 priority: low
@@ -29,3 +29,9 @@ From NIS-3 review round 2, finding F2 (John: "ok", 2026-12-05). Once the main ru
 - [ ] #1 Step 8 of nis-implement forbids --admin and API merges over red checks
 - [ ] #2 ruleset.md points at it and states gh's observed behaviour on a red PR
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 from the NIS-3 ruleset apply: the live main-merge-gate (id 28823711) adds two GitHub defaults to the pull_request rule: require_extra_approval_for_unattributed_changes=true and required_reviewers=[]. Copy both into .github/rulesets/main-merge-gate.json so ruleset.md's verify step 4 compares exactly. Plain `gh pr merge` on a red PR has not been observed yet; observe it on the first red PR.
+<!-- SECTION:NOTES:END -->
