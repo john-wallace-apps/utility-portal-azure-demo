@@ -217,3 +217,12 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
   0 portal sessions after each sign-out.
 - Found: the worktree's `.env` predated the merge and lacked three `VITE_*` keys.
 
+
+## 2026-12-05 16:20 ET · NIS-33 · dev Service Bus Basic namespace (Platform, nisource-interview-6a)
+- Plan, then counsel (core four + Operator + Security). It changed: env refuses a non-gitignored target;
+  a stub-az test proves no key is printed; queue rules are a module parameter (NIS-17's dead-letter
+  reader); CI step in the macOS `tools` job, not a new required check; live check cut to az read-back
+  plus one SDK send/receive.
+- Found: the Azure CLI was not installed on the Mac. `chmod +x tools/dev/*.sh` flipped two other files'
+  modes in the worktree (caught in `git status`, reverted).
+- Guard proofs: docs/evidence/NIS-33/guard-proofs.md. mode 600 is two layers (mktemp, then chmod).

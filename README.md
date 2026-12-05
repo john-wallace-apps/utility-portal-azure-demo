@@ -68,7 +68,29 @@ it. Run it from the lane's own worktree: it builds and serves that checkout.
 **Service Bus.** Locally the Notification Worker uses a real Azure Service Bus Basic namespace (NIS-33):
 its queue-scoped connection strings go in `.env` (`SERVICEBUS_SEND_CONNECTION`,
 `SERVICEBUS_LISTEN_CONNECTION`), never in a commit. The emulator profile stays for anyone with the
-memory to spare.
+memory to spare. The namespace is `infra/dev-servicebus.bicep` (resource group `rg-upd-dev`, eastus2),
+built on `infra/modules/servicebus.bicep`, the one home of the `email-outbound` queue's settings (NIS-25
+reuses it in Azure). Basic bills per operation (about $0.05 per million), with no hourly charge.
+
+- **Once:** `brew install azure-cli`, `az login`, and `AZURE_SUBSCRIPTION_ID=<id>` in `.env`
+  (`az account list -o table`). Every command prints the subscription it uses first. A first deploy
+  that fails with `MissingSubscriptionRegistration`: `az provider register -n Microsoft.ServiceBus`.
+- **Create** (costs money: John's word first): `tools/dev/servicebus-dev.sh up`.
+- **Configure:** `tools/dev/servicebus-dev.sh env [path/to/.env]` writes both connection strings into
+  that `.env` (default: this checkout's; it refuses a file git does not ignore) and prints no key. Run
+  it once in each worktree that runs the worker. Check a line is there with `grep -c`, never by reading it.
+- **Check:** `tools/dev/servicebus-dev.sh show` reads back the tier, TLS, queue settings, counts and
+  rule names (no keys).
+- **One worker at a time** on the queue: two stacks with the `listen` string compete for messages.
+- **Before a rehearsal:** messages live one hour, then dead-letter; `show` gives the dead-letter count.
+  Empty it in the Azure portal's Service Bus Explorer (queue `email-outbound`, dead-letter sub-queue).
+- **A leaked key** (in a commit, a log, a transcript): rotate first, then rewrite `.env`:
+  `az servicebus queue authorization-rule keys renew -g rg-upd-dev --namespace-name <name>
+  --queue-name email-outbound -n send --key PrimaryKey --query keyName -o tsv` (and `-n listen`), then
+  `servicebus-dev.sh env`. Removing the commit does not un-leak it; the repo is public.
+- **Delete** after 2026-12-09, not before (the tunnel fallback, ADR-006, uses it): `tools/dev/servicebus-dev.sh
+  down`. It refuses a group without the tag `purpose=upd-dev-delete-after-2026-12-09` and waits until
+  the group is gone.
 
 **Port map** (the one home is `tools/dev/ports.sh`; this table and `.env.example` are copies, and
 `tools/dev/test-ports.sh` checks `.env.example`). Stack N: main 0, ui 1, services 2, data 3,

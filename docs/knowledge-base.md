@@ -67,6 +67,19 @@ during implementation; group by topic.
 - **A guard-deletion test that mutates state** (here: a user's attribute) must restore it, or one
   failed run taints every later one.
 
+## Service Bus dev namespace (NIS-33)
+
+- The CI `tools` job (the required check that runs `tools/dev/test-*.sh`) runs on **macos-latest**,
+  with bash 3.2 and BSD tools. Test shell scripts with `/bin/bash`. A new CI job is a new required
+  check only if the ruleset names it; adding one is a gated ruleset change, so add a step instead.
+- `mktemp` always creates mode 0600, so a `.env` written through `mktemp` then `mv` is 0600 without
+  `umask`. A guard proof that removes only `chmod 600` passes for that reason.
+- The `az` CLI cannot send or receive Service Bus messages; use an SDK or the portal's Service Bus
+  Explorer. `az servicebus queue authorization-rule keys list` prints keys: always `--query
+  primaryConnectionString -o tsv` into a variable, never to the terminal.
+- A Service Bus namespace always has `RootManageSharedAccessKey`; fetch keys by queue rule name only.
+  `disableLocalAuth: true` turns all SAS off (the Azure path, managed identity).
+
 ## Process
 
 - John: messages follow `.claude/rules/messages-to-john.md`; card ids always with a parenthetical
