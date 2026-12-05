@@ -1,10 +1,11 @@
 ---
 id: NIS-5
 title: 'Event contracts: ratify CloudEvents schemas, topics, keys and delivery rules'
-status: Services
+status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:48Z'
+updated_date: '2026-12-05 17:18'
 labels:
   - sat
   - contract
@@ -35,3 +36,9 @@ Turn `docs/contracts/events.md` (DRAFT) into JSON Schemas under `contracts/event
 - [ ] #5 No customer name, address or email field in any event (never-exempt class 4)
 - [ ] #6 docs/contracts/events.md marked RATIFIED
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 Taken by Services (nisource-interview-58) on John's word: "1. yes" (take NIS-5 next). John on the class-4 question, verbatim "2. agreed": service-request.requested.v1 carries no address or phone. It carries a reference, and the Mock CIS looks the details up through an internal API.
+<!-- SECTION:NOTES:END -->
