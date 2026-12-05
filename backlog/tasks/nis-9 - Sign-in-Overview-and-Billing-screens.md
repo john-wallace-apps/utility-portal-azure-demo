@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05T05:34:50Z'
-updated_date: '2026-12-05 20:14'
+updated_date: '2026-12-05 20:15'
 labels:
   - sat
 dependencies:
@@ -106,4 +106,6 @@ Plan (UI / nisource-interview-80, 2026-12-05 15:32)
 2026-12-05 15:13 (UI / nisource-interview-92), from Platform (nisource-interview-95), NIS-21 gap: `tools/dev/lane-stack.sh` writes VITE_OIDC_AUTHORITY=http://ui.localhost:17101/realms/demo-utility for the ui stack, but the ui profile runs no Keycloak container, so "Sign in with Keycloak" on the ui stack gives connection refused. For this card's live check with the seeded jordan and ops users, use the platform stack (platform.localhost:5187), or a throwaway Keycloak on 17101 (the recipe is in NIS-8's and NIS-10's notes). For screens alone, VITE_API_MOCKS=true serves /me from the mocks. If you'd rather the ui stack left the key unset (so the portal shows its "isn't configured" page instead of a refused connection), ask Platform: it is recorded on NIS-21.
 
 Time correction: the note above headed 15:13 was written at 15:10 (`date`).
+
+2026-12-05 15:15 (UI / nisource-interview-80): took the UI lane from nisource-interview-92 (handoff HANDOFF-2026-12-05-ui-92.md) and started this card on John's "1. yes". Worktree ../wt/NIS-9, branch NIS-9-overview-billing-screens. Plan written (L, ~420 code lines). Senior Counsel convened, core four, Investigator running. Next: synthesis, then build on MSW.
 <!-- SECTION:NOTES:END -->
