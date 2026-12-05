@@ -5,7 +5,7 @@ status: Platform
 assignee:
   - platform
 created_date: '2026-12-05T05:35:00Z'
-updated_date: '2026-12-05 17:30'
+updated_date: '2026-12-05 17:40'
 labels:
   - mon
 dependencies:
@@ -40,4 +40,10 @@ Free Entra tenant: an SPA registration for the portal, an API registration expos
 
 2026-12-05 13:05 ET, seam note from NIS-5 (event contracts; Services, nisource-interview-58; John agreed its counsel). The one home for these identities is architecture.md §5 (internal-audience table), landing in NIS-5's PR: build from it.
 - The Mock CIS managed identity gets the app-role assignment for `account.internal` on the Account Service registration.
+
+2026-12-05 seam note from NIS-8 (portal shell) review finding F6 (UI, nisource-interview-2d):
+- The Azure portal build's VITE_OIDC_SCOPES must include `offline_access`, alongside openid, profile, email and the API scope. oidc-client-ts does not add it, and without it Entra issues no refresh token.
+- The portal renews only by refresh token (no silent-renew iframe). Without one, an Azure session lasts one access-token lifetime and then bounces to sign-in.
+- Locally, Keycloak issues a refresh token with "openid profile email". Renewal was proven live with a 120 s token.
+- Check in NIS-26: the registration permits offline_access (a delegated Microsoft Graph permission, consented), and a refresh token is actually returned in the Azure demo.
 <!-- SECTION:NOTES:END -->

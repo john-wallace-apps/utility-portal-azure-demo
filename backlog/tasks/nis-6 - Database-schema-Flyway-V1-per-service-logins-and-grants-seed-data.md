@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05T05:34:48Z'
-updated_date: '2026-12-05 17:31'
+updated_date: '2026-12-05 17:46'
 labels:
   - sat
   - contract
@@ -338,4 +338,27 @@ Reviewer: typed `reviewer` agent.
 - examined: all 29 files in the range; NIS-4's two yaml specs at 6ab072c1; payment-file.md; the card's plan, the synthesis and the restatement; code-review.md, card-review.md, nis-implement §3. Commands: git diff/show, gh pr view/checks, the code-scanning API, CI logs, the worktree suite, two planted-guard runs in a scratch clone, /code-review high.
 - Re-driven after the fixes (fresh lane stack): the 3 migrations and seeds applied as their logins; balance 128.47; contact "Jordan Rivera / Jordan"; SR-10311 "AUTO CIS-771093"; account_svc denied schema cis; cis_svc denied payment_ops.outbox.
 - Suite: 62 run, 0 failed.
+
+## Review dispositions — round 2 (6aa1bd2..2bde242)
+- F1 CI and CodeQL had not run on 2bde242: the PR conflicted with main (journal, knowledge base), so round-1 F3 was unverified. FIXED in 088db87: merged origin/main, kept both sides of the append-only files. I'm reading CI and CodeQL on 088db87 before merge. Round-1 F3's "FIXED" is corrected to "fixed in code, verified on 088db87's checks".
+- F2 No test caught one service login being made a member of another (SET ROLE bypasses has_*_privilege): FIXED in 088db87. GrantsTest#noServiceLoginIsAMemberOfAnyRole asserts that pg_auth_members holds no row whose member is a service login. Proven by planting `GRANT cis_svc TO account_svc WITH INHERIT FALSE, SET TRUE`: "Expecting empty but was: account_svc in cis_svc". The contract line is added to database.md.
+- F3 The catalog test misses column grants and materialized or foreign relations: CARDED NIS-37 (DEFER).
+- F4 work_item lacks the rejection and order-number checks: CARDED NIS-37 (DEFER).
+- F5 The seeded SR-10311 correlation_id breaks the API pattern: CARDED NIS-37 (DEFER).
+- F6 The rejection check's second clause is unproven: CARDED NIS-37 (DEFER).
+- Inner items 4 (reason enums: already NIS-37), 5 (createLogin attributes: test-only, fails loudly), 8 (evidence spliced, disclosed) and 10 (hard-coded test names): DROPPED, for the reviewer's reasons.
+- AC #6: database.md marked RATIFIED in 088db87 (Services restated and agreed the seam).
+- examined: all 11 files in the range plus SchemaDatabase, ConstraintsTest's REQUEST template, 01-roles.sh and database.md; the card, NIS-37, the reviewer and review docs; the account-api and cis-internal specs. Commands: gh pr view, code-scanning, actions runs, the worktree suite (62/0), two planted runs in a scratch clone, /code-review high.
+- Suite on 088db87: 63 run, 0 failed; the full reactor passes.
+
+## Review dispositions — round 3 (2bde242..088db87)
+- No FIX NOW; the findings converge (7, then 6, then 0 defects). Planted guards re-checked by the reviewer: role membership (caught by the new test) and the reverse (caught by anyAgentCannotConnect's sibling anyOtherLoginCannotConnect).
+- F1 docs/contracts/README.md index still shows the database contract without RATIFIED: GAP. If we do nothing: the index understates the seam until the next contract-doc touch (database.md itself says RATIFIED). Not fixed here, because a head change would need a fourth review round (gated). I'll fix it in the next Data PR (NIS-7 touches docs/contracts/).
+- F2 "A member of no role" is checked locally only: ROUTED NIS-34 (note added: run the pg_auth_members query on Azure after the bootstrap).
+- Inner 3 (journal order) and 4 (evidence script robustness): DROPPED, for the reviewer's reasons. Inner 5 (gen-api.mjs example-name collision, from NIS-4): ROUTED to the UI lane, outside this range.
+- Round-1 F3 verified: CodeQL alerts #2-4 are `fixed`, with 0 open on refs/pull/8/merge.
+- CI on 088db87: services, portal, analyze x2 and CodeQL pass. `tools` failed on test-card-lock.sh "main and worktree: notes lost (5 of 6)". The PR touches nothing under tools/ or .github/. Re-run requested; reported to Platform (nisource-interview-fa) for NIS-36.
+- examined: the reviewer's list (GrantsTest, SchemaDatabase, bootstrap.sql, database.md, README.md, the journal and knowledge-base merge hunks, prove-guards, the payment_ops DDL, the account-api QuarantinedRow, NIS-36; git show --cc, two planted runs, /code-review high).
+
+2026-12-05 (Data): all checks green on 088db87, including a `tools` re-run after the NIS-36 flake. The merge was refused: "the merge commit cannot be cleanly created". Main moved again, and only docs/journal.md and docs/knowledge-base.md conflict (both append-only). Resolving creates a new head, and a review of it would be round 4, a gated step. WAITING on John's word.
 <!-- SECTION:NOTES:END -->

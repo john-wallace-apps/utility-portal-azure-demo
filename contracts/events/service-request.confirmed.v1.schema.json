@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://demoutility.example/events/service-request.confirmed.v1.schema.json",
+  "title": "com.demoutility.service-request.confirmed.v1",
+  "description": "The CIS confirmed the request. Topic service-request-results, key accountId. Event id = EventIds v5(type + requestId): one decision per request.",
+  "allOf": [{ "$ref": "envelope.schema.json" }],
+  "properties": {
+    "type": { "const": "com.demoutility.service-request.confirmed.v1" },
+    "source": { "const": "/mock-cis" },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requestId", "accountId", "type", "notifyEmail", "confirmedAt", "confirmedBy", "cisOrderNumber"],
+      "properties": {
+        "requestId": { "$ref": "envelope.schema.json#/$defs/requestId" },
+        "accountId": { "$ref": "envelope.schema.json#/$defs/accountId" },
+        "type": { "$ref": "envelope.schema.json#/$defs/requestType" },
+        "notifyEmail": { "type": "boolean" },
+        "confirmedAt": { "$ref": "envelope.schema.json#/$defs/timestamp" },
+        "confirmedBy": { "enum": ["AUTO", "CLERK"], "description": "Never the clerk's name." },
+        "cisOrderNumber": { "type": "string", "pattern": "^CIS-[0-9]+$" }
+      }
+    }
+  }
+}

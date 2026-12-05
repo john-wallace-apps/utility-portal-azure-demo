@@ -10,7 +10,7 @@ labels:
 dependencies:
   - NIS-8
 priority: medium
-ordinal: 3000
+ordinal: 1500
 ---
 
 ## Description

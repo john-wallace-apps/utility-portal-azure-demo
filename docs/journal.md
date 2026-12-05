@@ -69,6 +69,34 @@ discoveries. Summary level. Newest at the bottom.
 - Found: APIM imports OpenAPI 3.1 only partially and ignores `security` entirely, so roles live in
   `x-required-role` (lint-enforced). `$ref` inside an example value is NOT resolved (examples are
   literal); YAML anchors share nested example data instead.
+## 2026-12-05 · NIS-8 (portal shell), UI lane
+- 03:15 Started. Phase A on John's word (build what doesn't cross the account API contract); Phase B waits for NIS-4.
+- Counsel moved config from a runtime `config.json` to build-time VITE_*. A runtime file would have
+  broken CI's `test-ports.sh` and needed a Static Web Apps step that no card owns. Counsel also made the
+  guard fail closed (loading, error) and gave the no-account user a home, so `/` can't loop.
+- Discovery: proving `safeReturnTo` by deletion showed the `//` and `/\` prefix checks add nothing next
+  to `new URL(v, origin).origin === origin`, so they were dropped and the URL check is the one tested.
+- 12:10 Phase B on the ratified NIS-4 contract: the API client, the session from GET /api/me, and the generated mocks.
+  The cross-user test caught `queryClient.clear()` leaving a mounted screen on user A's data; switched to `resetQueries()`.
+- 12:30 Driven against a throwaway Keycloak realm on the UI ports: PKCE redirect, callback, the not-authorised page on an ops URL,
+  sign-out with id_token_hint (Keycloak: 0 sessions after). The debug Chrome had to be fully quit (Cmd-Q) to move from 9513 to 9515.
+- 12:45 Review round 1, F1: after sign-in the user detoured through /sign-in to their home page. The session had read "signed out"
+  on /auth/callback before the token exchange finished. Reproduced only with a realistic delay in the fake exchange. Fixed by
+  making "signed out" hold only for the path it was read on. Renewal was proven live: with a 120 s token, a new token was issued
+  before expiry and the page stayed put.
+
+## 2026-12-05 (NIS-5, Services)
+
+- 12:15 NIS-5 (Event contracts) taken as a follow-on to NIS-4, on John's word. John agreed the requested
+  event carries no address or phone (claim check, ADR-008). Data restated payment.posted (deterministic
+  ids: accepted and generalised). Counsel (Investigator plus six seats): key every topic by account id
+  (ordering per account was false), six topics in topics.json, an allowlist privacy guard, EventIds and
+  the account guard in contracts-java, lookup failure semantics, the lookup's identity given owners on
+  NIS-14/17/18/21/25/26/27. John: canned rejection text, band ~1,200, no NIS-4 change for postedAt.
+- Built: 5 schemas, 21 fixtures, topics.json, contracts-java (35 tests), account-internal.openapi.yaml,
+  ADR-008. Seven guards proven by deletion.
+- Found: networknt json-schema-validator maps `$id` URIs to the classpath with `mapPrefix`, so schemas
+  can `$ref` each other by relative `$id` without network access.
 
 ## 2026-12-05 (NIS-6, Data)
 

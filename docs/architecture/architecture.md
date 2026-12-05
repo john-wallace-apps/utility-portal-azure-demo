@@ -25,7 +25,7 @@ payments into email commands on a Service Bus queue. Everything carries one corr
 | **Portal** (`apps/portal`) — React + Vite + MUI | UI | Customer screens and the ops console (role-gated) | Gateway only |
 | **Gateway** — nginx locally, APIM in Azure | Platform | Routing, CORS, rate limits; JWT validation in Azure | Account Service, Mock CIS |
 | **Account Service** (`services/account-service`) — Spring Boot | Services | Service requests, request status, activity feed (schema `account`) | Mock CIS (sync REST), Event Hubs/Kafka |
-| **Mock CIS** (`services/mock-cis`) — Spring Boot | Services | Accounts, balances, statements, payments ledger (schema `cis`); the confirmation work queue; payment-run read API | Event Hubs/Kafka; reads schema `payment_ops` |
+| **Mock CIS** (`services/mock-cis`) — Spring Boot | Services | Accounts, balances, statements, payments ledger (schema `cis`); the confirmation work queue; payment-run read API | Event Hubs/Kafka; reads schema `payment_ops`; Account Service internal API (request details by reference, ADR-008) |
 | **Notification Worker** (`services/notification-worker`) — Spring Boot | Services | Turning events into email commands; sending them | Kafka (consume), Service Bus (send and receive), SMTP |
 | **Payment Processor** (`services/payment-processor`) — Spring Boot, run as a job | Data | File parsing, validation, quarantine, run records (schema `payment_ops`) | Blob, Mock CIS batch API, Kafka |
 | **Postgres** | Data | One server, one schema per owning service, one database user per service | — |
@@ -106,7 +106,18 @@ Every endpoint and credential comes from configuration, so the same images run i
   validates in Azure. Customer endpoints take the account from the validated token's account claim
   (default `account_id`, name set by configuration, admin-set and never user-editable), never from
   the URL or body. Ops endpoints require the `ops-admin` role. Internal endpoints accept only service
-  tokens (audience `cis-internal`, role `cis.internal`). Details: `docs/contracts/account-api.md`.
+  tokens (table below). Details: `docs/contracts/account-api.md`.
+- **Internal audiences** (the one home; both internal yaml files and the Keycloak/Entra cards point
+  here). A user token on any `/internal/**` path is 403, and an internal token on `/api/**` is 403.
+
+  | Audience | Role | Served by | The only client(s) holding it |
+  |---|---|---|---|
+  | `account-api` | `customer`, `ops-admin` (user roles) | Account Service, Mock CIS (`/api/**`) | the portal (user sign-in) |
+  | `cis-internal` | `cis.internal` | Mock CIS (`/internal/**`) | Account Service, Notification Worker, Payment Processor |
+  | `account-internal` | `account.internal` | Account Service (`/internal/**`) | Mock CIS only |
+
+  Locally each is a Keycloak client with its secret from `.env` (never the realm export); in Azure a
+  managed identity with an Entra app-role assignment.
 - **No secrets in the repo.** Locally `.env` (gitignored, with `.env.example`); in Azure Key Vault and
   managed identities. Secret scanning with push protection is on.
 - **No customer data in logs:** log ids, never names, addresses or emails.

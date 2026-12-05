@@ -3,11 +3,11 @@ id: NIS-8
 title: >-
   Portal shell: theme, app bar with account menu, routing, OIDC sign-in, role
   gating, Not-in-this-demo snackbar
-status: In Progress
+status: Done
 assignee:
   - ui
 created_date: '2026-12-05T05:34:50Z'
-updated_date: '2026-12-05 17:32'
+updated_date: '2026-12-05 17:45'
 labels:
   - sat
 dependencies:
@@ -34,10 +34,10 @@ The frame every portal screen sits in, matching the design (MUI default Material
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Sign in and sign out work against Keycloak with the seeded users
-- [ ] #2 A customer cannot reach any ops route, by nav or by URL (test, guard proven by deletion)
-- [ ] #3 Account menu and snackbar behave as in the design
-- [ ] #4 Screenshot in the PR
+- [x] #1 Sign in and sign out work against Keycloak with the seeded users
+- [x] #2 A customer cannot reach any ops route, by nav or by URL (test, guard proven by deletion)
+- [x] #3 Account menu and snackbar behave as in the design
+- [x] #4 Screenshot in the PR
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -298,4 +298,87 @@ What I saw:
 Screenshots: `docs/evidence/NIS-8/customer-shell.png` and `sign-in.png`, held in the worktree until after review.
 
 Not driven: the ops shell in a browser. The dev mock always answers /me as `customer`, so the ops path rests on the guard tests (ops-admin sees the ops screen; others are refused). The live check with the seeded users moves to NIS-9 if NIS-21 is late (John, "4. yes").
+
+## Review dispositions — round 1 (4b3cdcb..1e43b92)
+Reviewer type `reviewer` (loaded in this session).
+- **F1 (after sign-in the user detours via /sign-in to home instead of the return path): FIXED in 0c95440.**
+  - Cause: "signed out" now holds only for the path it was read on, decided during render.
+  - Reproduced first by the new `routing/signInLanding.test.tsx` (production composition, with a 30 ms token exchange): it ended on /overview.
+  - Proven by deletion: reverting to `read ? read.user : undefined` makes the test fail.
+  - Driven: signed out, `/billing` → sign in as jordan → lands on `/billing`.
+- **F2 (ACs #1/#4 not verified; PR body stale; screenshots untracked; no Phase B journal): FIXED in 0c95440 and on this card.**
+  - Driven against the throwaway Keycloak (see "Driven").
+  - Plan revision item 7 proven live: with a 120 s access-token lifespan, the token at expires_at 1796492299 was replaced before expiry (1796492423 at now 1796492345), and the page stayed on /billing.
+  - Screenshots, journal and knowledge base committed; PR body refreshed.
+  - AC #1's check with the seeded users moves to NIS-9 only if NIS-21 is late (John, "4. yes").
+- **F3 (an expired reload does not try the refresh token): CARDED NIS-38** (DEFER).
+- **F4 (no single-flight renewal): CARDED NIS-38** (DEFER).
+- **F5 (CodeQL #5, `js/missing-origin-check`, medium, mockServiceWorker.js ships in dist but is never registered): CARDED NIS-38** (DEFER).
+  - Dismissing the alert from this session was refused by the permission settings, so it stays open. It is medium, not high or critical, so the DoD gate is not hit.
+- **F6 (Entra needs `offline_access` for a refresh token): ROUTED Platform, written on NIS-26 (ed81f57).**
+- **F7 (the sign-in footnote is fixed copy): DROPPED.** It is true in both places.
+- **F8 (nits: void sign-in rejections, empty 2xx bodies, authFailed sticky, startDevMocks with no catch, /no-account wording): DROPPED** for the reviewer's reasons.
+- **CodeQL:** #5 above; all checks green at 1e43b92.
+- **Examined:** the reviewer's list, verbatim:
+  - every non-generated source and test file under apps/portal/src; package.json and vite.config.ts; src/test/setup.ts;
+  - the journal and knowledge-base diffs; the card (worktree and origin/main copies);
+  - contracts/account-api.openapi.yaml (servers, /me, Me, 2xx responses);
+  - the .env.example, lane-stack.sh and test-ports.sh VITE_ lines; oidc-client-ts 3.5.0 AccessTokenEvents.load and the silent-renew paths; MSW 3.0.9 option names;
+  - gh pr view and gh pr checks 7; the CodeQL alerts GET; git diff --stat, --numstat and full diffs; npx vitest run (10 files, 86 passed);
+  - a scratch clone at 1e43b92 (baseline; guard mutation with 12 failed; MSW unhandled-request probe; the callback landing probe; vite build);
+  - /code-review high.
+
+## Review dispositions — round 2 (1e43b92..0c95440)
+Clean round: no FIX NOW. The reviewer confirmed the F1 fix by deleting it (the landing test fails) and checked F2's evidence.
+- **R2-1 (no test for the `read.user !== null ||` half; a UX flicker if simplified away): CARDED NIS-38** (DEFER).
+- **Pre-existing (a stale signed-in reading across navigation after expiry; server-enforced): CARDED NIS-38** (DEFER).
+- **Nit (landing test not under StrictMode): CARDED NIS-38** (DEFER).
+- **Pre-existing (a return path of /auth/callback would spin; unreachable): CARDED NIS-38** (DEFER).
+- **Pre-existing (authFailed sticky): DROPPED**, as in round 1, F8. It fails closed.
+- **Nit (a spinner on navigation while signed out): DROPPED.** It fails closed, and sessionStorage reads don't hang.
+- **Nit (React.ReactNode global type): DROPPED.** It resolves, and CI is green.
+- **CodeQL:** only #5 (medium, pre-existing, carded NIS-38). Nothing new. All six checks pass at 0c95440.
+- **Examined:** the reviewer's list, verbatim:
+  - git diff --stat, --numstat and the full non-image diff over 1e43b92..0c95440;
+  - useSession.ts (whole), AuthCallbackPage.tsx, the status uses in SignInPage.tsx and RequireAccess.tsx, both screenshots;
+  - reviewer.md, code-review.md, card-review.md, the card;
+  - gh pr view and gh pr checks 7; the CodeQL alerts GET;
+  - npx vitest run (11 files, 87 passed); two guard mutations in a scratch clone at 0c95440;
+  - /code-review high.
+
+## Closing note (2026-12-05, UI / nisource-interview-2d)
+**Shipped (PR #7, squash fa549f2, reviewed head 0c95440):**
+- build-time config, validated, with a config error page;
+- the theme (#1565C0, self-hosted Roboto);
+- customer and ops layouts over one app bar, with the avatar menu;
+- one route table whose sections are guarded once on the parent route by a fail-closed guard;
+- RequireAccount and the no-account page; `/` sends each user to their own home;
+- the designed sign-in page (owned here, John "3. yes");
+- OIDC code + PKCE: the return path rides in the state (same-origin only), the callback navigates with replace, sign-out runs `removeUser`, then `signoutRedirect` with id_token_hint, and renewal is by refresh token;
+- the API client on NIS-4's generated types (access token, problem details, 401 → renew and retry → sign-in);
+- the session from GET /api/me: "signed out" holds only for the path it was read on, a change of user resets every query, and sign-out clears the cache;
+- the generated MSW handlers in tests and in the dev mock (dev builds only);
+- the "Not in this demo" snackbar; placeholder pages for NIS-9 to NIS-13.
+
+**Acceptance criteria:**
+- **AC #1:** met against a throwaway Keycloak realm with PKCE: sign-in, sign-out (0 Keycloak sessions after) and renewal. NIS-21 has not landed, so per John ("4. yes") the check with the seeded jordan and ops users moves to NIS-9; NIS-9's description says so.
+- **AC #2:** met. The route-table-driven tests and the guard are proven by deletion.
+- **AC #3:** met (tests, plus driven in the browser).
+- **AC #4:** screenshots in the PR (`docs/evidence/NIS-8/`).
+
+**Checks:** CI and CodeQL green at 0c95440 (services, portal, tools, both analyze jobs). Open CodeQL: #5, medium, mockServiceWorker.js, carded NIS-38. `npm test`: 11 files, 87 passed.
+
+**Review:** 2 rounds, using the `reviewer` agent type.
+- Round 1: 2 FIX NOW, both fixed (the callback landing race; the evidence). 4 deferred to NIS-38 and NIS-26; 2 dropped.
+- Round 2: clean; 4 items to NIS-38, 3 dropped.
+
+**Size:** planned L (450-650) -> actual 1185 code / 228 comment / 604 test (card-size).
+- Of the 1185, about 376 are MSW's generated `public/mockServiceWorker.js` (517 non-blank lines, 141 of them comments), which card-size does not exclude. Hand-written code is about 809: inside L, above the estimate, well under the 1,500 re-plan trigger.
+- NIS-38 takes the worker file out of `public/`.
+
+**Promised and routed:**
+- Platform holds the redirect URIs, token lifespan and OIDC lines (NIS-21), the public client, API scope and `offline_access` (NIS-26), and the CSP (NIS-28).
+- I still owe Platform the `.env.example` and `lane-stack.sh` VITE_OIDC_* ask (sent with this close).
+
+**Cleaned up:** the throwaway Keycloak container and the dev server stopped; the worktree removed.
 <!-- SECTION:NOTES:END -->

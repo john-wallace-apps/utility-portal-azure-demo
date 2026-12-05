@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>com.demoutility</groupId>
+    <artifactId>services-parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+  </parent>
+
+  <!-- The event contract in Java (NIS-5): records, topics, deterministic ids, guards. A plain jar
+       (no Boot repackage) that every producer and consumer depends on. The JSON Schemas under
+       contracts/events are the source of truth; the tests check this module against them. -->
+  <artifactId>contracts-java</artifactId>
+  <name>Event contracts (Java)</name>
+
+  <dependencies>
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.fasterxml.jackson.datatype</groupId>
+      <artifactId>jackson-datatype-jsr310</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.networknt</groupId>
+      <artifactId>json-schema-validator</artifactId>
+      <version>1.5.6</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.fasterxml.jackson.dataformat</groupId>
+      <artifactId>jackson-dataformat-yaml</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <!-- The contracts live at the repo root, outside the Docker build context (services/), so they
+         are TEST resources only: a missing directory is skipped in the image build. -->
+    <testResources>
+      <testResource>
+        <directory>src/test/resources</directory>
+      </testResource>
+      <testResource>
+        <directory>${project.basedir}/../../contracts</directory>
+        <targetPath>contracts</targetPath>
+        <includes>
+          <include>events/**</include>
+          <include>account-api.openapi.yaml</include>
+        </includes>
+      </testResource>
+    </testResources>
+  </build>
+</project>

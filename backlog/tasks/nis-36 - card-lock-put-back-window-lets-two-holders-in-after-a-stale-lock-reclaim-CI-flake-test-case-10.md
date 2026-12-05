@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05 17:05'
-updated_date: '2026-12-05 17:36'
+updated_date: '2026-12-05 18:19'
 labels: []
 dependencies: []
 priority: medium
@@ -148,4 +148,43 @@ counsel paid: yes. Without it the build would have shipped a case-13 probe that 
 Next: John's word on AC #3 (change card-lock) and on the case 9/11 split.
 
 2026-12-05 12:36 ET, correction: the times in my earlier notes were guessed, not read from date. From the board commits: plan 12:2x (not 12:58), seam-note batch and prototype note about 12:30 (not 13:05/13:08), counsel synthesis 12:36. Times from `date` only from here on.
+
+2026-12-05 12:45 ET: a second flake, reported by Data (nisource-interview-d4). CI run 47549260301 (17:41:47Z) on PR #8 (NIS-6, which touches nothing under tools/): "FAIL main and worktree: notes lost (5 of 6)", case 13. Data re-ran the job.
+Case 13 starts with NO stale lock, so the put-back window needs a reclaim to begin with. Most likely, then, the liveness check misread a LIVE holder: holder_alive = kill -0 plus a ps|grep for card-lock, a false negative under CI load. card-lock then renames the live lock aside, finds the same pid, and removes it: a steal. Not reproduced; inference from the code. The lockf design has no liveness check and no reclaim, so it removes this path too. AC #2 widens: the whole suite, not only case 10, passes 50 consecutive local runs and in CI.
+
+2026-12-05 12:45 ET, John (verbatim): "1. yes. Does this change need to be reported to the Shoebox (shoebox-11) or to Stocker (kassandra-v2-76)? 2. yes 3. yes, although discuss that first with the Shoebox and Stocker agents listed above"
+- 1 = change card-lock to lockf as amended (AC #3 met).
+- 2 = retire case 9, replace case 11.
+- 3 = the dev-practices.json fork-note line, after discussing it with Shoebox (shoebox-11) and Stocker (kassandra-v2-76). Messaging both now.
+
+2026-12-05 12:53 ET: built; PR #10 at 8afcc06; reviewer round 1 running; CI running; 50-run loop running in the background.
+- AC #1: the new suite FAILS against main's card-lock (case 7 "two holders: C ran 'WHILE' A held") and PASSES on the new one (18 checks). test-board-commit.sh PASS.
+- Guards proven by deletion (outputs in docs/evidence/NIS-36/guard-proofs/): without 9>&- case 15 fails; without the fail-closed branch case 14 fails; with the lock outside the common dir case 13 fails; without lockf 7 cases fail.
+- Driven on the real common dir: probe 75 while held, 0 after; a concurrent editor gets BUSY with 75.
+- Stocker (kassandra-v2-76) confirmed the same window in its card-lock and commit-lock.sh, carded as Stocker TASK-1299; its fork-note wording is used verbatim. Shoebox (shoebox-11) runs no card-lock; nothing to do there. Both said not upstream: card-lock is not a dev-practices tool.
+- Size: S, 39 code / 26 comment / 123 test.
+
+## Review dispositions — round 1 (b30eb01..8afcc06)
+Reviewer: the `reviewer` agent type (loaded in this session).
+- F1 CI and CodeQL never ran: the PR conflicted with main in docs/journal.md: FIXED. Merged main and kept both journal sides (278b5b2); both suites pass locally. CI runs on 278b5b2.
+- F2 SIGTERM to card-lock alone freed the lock while its edit ran (the INT/TERM trap had been dropped): FIXED in 5fa1363. Reproduced first ("second-ran" before "first-done"). New case 16 failed before the fix (rc 143, "TERM freed the lock mid-edit"; that failure is also its deletion proof) and passes after it (exit 130). `trap 'exit 130' INT TERM HUP`. Header and knowledge base: a SIGKILLed wrapper still frees the lock mid-edit, so kill the process group.
+- F3 Rollout: old copies in pre-NIS-36 worktrees use shlock on nis-card.lock and do not exclude the new flock, for hours, not seconds: DEFER, folded into the merge notice. Every lane is told to run card-lock and board-commit only by the refreshed ROOT checkout's path, never a worktree copy, and to rebase open worktrees. If we do nothing: a lost note is possible while any lane edits through an old worktree copy.
+- F4 knowledge-base line 75 still said "BSD shlock": FIXED in 5fa1363 (touched anyway).
+- Inner nit 3 (case 7's dead hook and shim): DROPPED. The reviewer's reason: kept on purpose as the black-box proof that fails on main's card-lock (AC #1), and the comment says so.
+- Inner nits 4 and 5: DROPPED. Nit 4 is covered by F2's doc line; nit 5 is evidence, not executed.
+- Evidence note: the first 50-run loop was tainted (I edited the test file mid-loop and bash reads scripts incrementally). Runs 1-38 passed; 39 and 40 were invalid. Stopped; re-running 50 on a frozen copy of 278b5b2.
+- CodeQL: not run on 8afcc06 (no analysis); read on 278b5b2 before merge.
+- examined (the reviewer's list): the card; code-review.md; card-review.md; reviewer.md; nis-implement §3; card-lock (full and diff); test-card-lock.sh (full); the diffs of the knowledge base, journal, ci.yml and dev-practices.json; repro.sh and bin/ln; guard-proofs/no-fd-close.out; the PR body. Commands: both suites; a 25-run loop (25/0); git grep; gh api (alerts, analyses, check-runs, runs, pull); git merge-tree; man lockf; /code-review high.
+
+## Review dispositions — round 2 (8afcc06..278b5b2)
+Clean round: no FIX NOW. Round 1's fixes verified: F1 (CI run 47551661663 on 278b5b2, all five checks green, MERGEABLE/CLEAN); F2 (trap deletion fails case 16); F4.
+- F3 (round 1, rollout): GAP. If we do nothing: a lost note is possible while any lane edits through a pre-NIS-36 worktree copy. Mitigation: the merge notice tells every lane to use the root checkout's path only and to rebase open worktrees.
+- R2-1 Case 16 uses a fixed 0.4 s sleep before the TERM: GAP. If we do nothing: case 16 may flake on a very slow runner (startup about 10 ms; 25/25 locally, green in CI). Fix then: poll for a "started" marker.
+- R2-2 A TERMed card-lock exits 130 even after a successful edit; the header says "the command's own status": GAP. If we do nothing: a caller that TERMs card-lock alone, stays alive and retries may append a note twice (duplicated, never lost). Fix then: `trap ':' INT TERM HUP` (the reviewer showed the lock still holds and the status passes through), plus flip case 16's rc assertion.
+- R2-3 Case 16 does not assert the second editor ran; INT and HUP are untested: DROPPED. The reviewer's reason: case 15 guards a leaked fd, and INT and HUP share the trap line.
+- R2-4 The knowledge base's "kill the whole process group" swaps risks (a SIGKILLed backlog mid-write): GAP. If we do nothing: an agent that SIGKILLs the group can truncate a card (recoverable from git). Reword with R2-2.
+- R2-5 Case numbering out of order: DROPPED (style).
+- Guard proofs re-run on post-fix code at 278b5b2 (docs: scratch proofs2): no 9>&- fails 4 (incl. the background-child case); fail-open fails case 14; the lock outside the common dir fails case 13; no trap fails case 16.
+- CodeQL: 0 open alerts on refs/pull/10/merge (java-kotlin 0, javascript-typescript 0, merge b5ceea80).
+- examined (the reviewer's list): the card; reviewer.md; code-review.md; card-review.md; nis-implement §3; card-lock and test-card-lock.sh (full); the knowledge-base and journal diffs; the board-commit.sh call site. Commands: gh pr view; git log --graph and diff stats; git grep; both suites; a 25-run loop (25/0); trap-deletion and no-op-trap checks in a scratch clone; gh api (alerts, analyses, run head_sha, merge parents); gh run view --log (tools job); /code-review high.
 <!-- SECTION:NOTES:END -->
