@@ -27,3 +27,7 @@ during implementation; group by topic.
   stderr; empty output means nothing in the lane is unblocked.
 - A session started before `.claude/agents/*` landed does not have those agent types; spawning one
   silently becomes general-purpose. Spawn general-purpose with "follow .claude/agents/<name>.md".
+- Board commits: `tools/board/board-commit.sh "<message>" <file>` from the root checkout, chained after
+  the card edit with `&&`. `PUSHED` means verified on origin; `STOPPED:` means the change is NOT on
+  origin (read the reason). Three hand-written confirmation lines failed review in turn because the
+  flow went on after a failed step (NIS-1 rounds 1-3); one script with `set -euo pipefail` fixed it.

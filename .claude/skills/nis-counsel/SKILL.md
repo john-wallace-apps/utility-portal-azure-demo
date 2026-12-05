@@ -56,7 +56,7 @@ At most a page, appended to the card's notes under `tools/board/card-lock`, head
 - The closing `changed:` / `became:` / `counsel paid:` block of shared §5.
 
 The seat reports are committed with the card's PR (they live in its worktree); the card note is a
-board commit on `main` (`.claude/CLAUDE.md` "Board commits"). **Bring it to John only** when it splits
+board commit on `main` through `tools/board/board-commit.sh`. **Bring it to John only** when it splits
 on values, flags a safety split, or changes the plan; questions at the end, numbered, each with a
 recommendation (`.claude/rules/messages-to-john.md`).
 

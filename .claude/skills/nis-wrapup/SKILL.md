@@ -61,11 +61,10 @@ a MAP to the cards, never a copy of them.
 Commit it on `main` from the root checkout (the successor looks for it there), as a board-style commit:
 
 ```bash
-git -C <root> add docs/handoffs/HANDOFF-….md
-git -C <root> commit -m "<Lane> handoff: <name> -> next agent" -- docs/handoffs/HANDOFF-….md
-for i in 1 2 3; do if git -C <root> push origin HEAD:main 2>&1 | tee /dev/stderr | grep -q rejected; then git -C <root> pull --rebase --autostash origin main; else break; fi; done
-f="docs/handoffs/HANDOFF-….md"; git -C <root> fetch -q origin main && git -C <root> diff --quiet origin/main -- "$f" && [ -z "$(git -C <root> status --porcelain -- "$f")" ] && echo PUSHED || echo "NOT PUSHED: stop and say so"
+cd <root> && tools/board/board-commit.sh "<Lane> handoff: <name> -> next agent" "docs/handoffs/HANDOFF-<the real name>.md"
 ```
+
+Go on only on its `PUSHED` line (what it verifies: `/nis-implement` step 1).
 
 ## 4 · Tell John, then WAIT
 
@@ -80,7 +79,7 @@ the next agent with `/nis-pickup <Lane>`". Then start NO new work. You exist now
 It will ask for the doc, then send a RESTATEMENT in its own words:
 - **Correct every difference** between its restatement and what you know; "agreed" is not an answer.
 - Something it asks that exists only in your context: put it on the CARD (append, quoted heredoc,
-  under card-lock, committed), then answer with the card id.
+  under card-lock, committed with `board-commit.sh`), then answer with the card id.
 - Name which worktrees, branches and PRs are now its to own.
 - Batch: one reply per message it sends.
 

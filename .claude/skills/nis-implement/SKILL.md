@@ -37,22 +37,25 @@ each command (`git -C <wt> …`, `(cd <wt> && …)`).
   snapshot; a card edited on the branch diverges from the one John drags). Every edit runs under the
   lock, with `--plain`, and card text through a quoted heredoc:
   ```bash
-  cd <root> && tools/board/card-lock backlog task edit <NIS-N> -s "In Progress" --plain
-  git -C <root> add "backlog/tasks/<the card file>" && git -C <root> commit -m "<NIS-N>: board – In Progress" -- "backlog/tasks/<the card file>"
-  for i in 1 2 3; do if git -C <root> push origin HEAD:main 2>&1 | tee /dev/stderr | grep -q rejected; then git -C <root> pull --rebase --autostash origin main; else break; fi; done
-  f="backlog/tasks/<the card file>"; git -C <root> fetch -q origin main && git -C <root> diff --quiet origin/main -- "$f" && [ -z "$(git -C <root> status --porcelain -- "$f")" ] && echo PUSHED || echo "NOT PUSHED: stop and say so"
+  cd <root> && tools/board/card-lock backlog task edit <NIS-N> -s "In Progress" --plain \
+    && tools/board/board-commit.sh "<NIS-N>: board – In Progress" "backlog/tasks/<the card file>"
   ```
-  Stage AND commit the one card file by path (`commit -- <path>`): four lanes share this checkout and
-  its index, so a bare `git commit` takes whatever another lane has staged. `--autostash` lets the
-  rebase run while another lane's card edit is still uncommitted. The check reads the card FILE on
-  origin, not HEAD: a commit that failed (a held `index.lock`, nothing to commit, a stopped rebase)
-  must not read as pushed. No `PUSHED` line: say so and stop (NIS-1 review r1 F1, r2 F1). **"Applying autostash resulted in conflicts"**
-  means origin changed a file another lane had uncommitted; its edit is safe in `git stash list`.
-  Never resolve, restore or drop another lane's file: tell John and that lane, and stop.
+  **Every board commit goes through `tools/board/board-commit.sh "<message>" <file>`**: claim, plan,
+  notes, counsel synthesis, dispositions, Done, handoff doc. Chain it after the edit with `&&`, so a
+  failed edit (card-lock busy, exit 75) commits nothing. The script runs under card-lock and stops at
+  the first failed step. It commits only that path, pushes, and on a rejection rebases
+  (`--autostash`) and retries. It prints `PUSHED` only after verifying both: the commit is on origin
+  (`git merge-base --is-ancestor HEAD origin/main`) and origin's copy of the file equals the
+  checkout's (`git diff --quiet origin/main -- <file>`). It refuses a missing path, a file with no
+  change (unless an unpushed commit already touches it: the re-run after a failed push), a checkout
+  that is not on main or is mid-rebase; a rebase that stops is aborted. **No `PUSHED` line: the
+  board change is not on origin. Read its `STOPPED:` reason, say so, and do not go on** as if it were.
+  On "other lanes' edits with conflicts": never resolve, restore or drop another lane's file; tell
+  John and that lane.
 - `tools/lanes/claude-lane <Lane>` if this session does not already hold the lane (`tools/lanes/claude-lane` alone prints the roster).
 - **Keep the card's notes current.** A compaction can happen at any turn. At each decision,
   cross-lane promise or change of state, and before going idle, append a dated note
-  (`--append-notes`, under card-lock) and commit it: done, next, who waits on what, what you promised
+  (`--append-notes`, under card-lock) and commit it with `board-commit.sh`: done, next, who waits on what, what you promised
   other lanes. After a compaction the `compact-reorient` hook names your card and queue top; the
   card wins over your summary, except for anything in the summary newer than its last note (above
   all John's words): write that to the card first.
@@ -64,7 +67,7 @@ Read `docs/process/shared/card-plan.md` (the fields), `docs/process/shared/senio
 lenses, the stop test) and `.claude/CLAUDE.md` "Senior judgement" (this project's lenses and the
 never-exempt class). Ask first whether the card is still wanted ("what happens if we do nothing?").
 
-Write the plan on the card (`--plan`, under card-lock) before the first line of code; an S card may
+Write the plan on the card (`--plan`, under card-lock, then `board-commit.sh`) before the first line of code; an S card may
 omit goal, options and conflicts. The size band counts code only (`tools/board/card-size.mjs`).
 Over 1,000 lines before code is a gated step: John's word first.
 
@@ -149,7 +152,7 @@ That is the whole prompt. **Do not brief it** (no summary of your approach, no h
 the card's plan and the range are the inputs.
 
 **After it reports:** check `git -C <wt> status --porcelain` is as you left it. Reproduce before you
-fix, reject on evidence never argument, and append the dispositions to the card (a board commit):
+fix, reject on evidence never argument, and append the dispositions to the card (under card-lock, then `board-commit.sh`):
 
 ```markdown
 ## Review dispositions — round 1 (<merge-base sha>..<reviewed sha>)
@@ -215,8 +218,8 @@ the new commits need a review round first.
 
 In the ROOT checkout: under card-lock, check the acceptance criteria (`--check-ac`), write the closing
 note (what shipped, not what was planned; the size line; the review summary), set `-s Done`, and
-commit the card file alone to `main` with the PR number in the subject, `<NIS-N>: board – Done (PR #<N>)`,
-pushed with the retry loop. Then `git -C <root> worktree remove ../wt/<NIS-N>` and
+commit it with `tools/board/board-commit.sh "<NIS-N>: board – Done (PR #<N>)" "backlog/tasks/<the card file>"`
+(the PR number in the subject), and go on only on its `PUSHED` line. Then `git -C <root> worktree remove ../wt/<NIS-N>` and
 `git -C <root> branch -D <NIS-N>-<slug>`.
 
 **If the PR changed `.claude/**` or `docs/process/**`:** refresh the root checkout the safe way

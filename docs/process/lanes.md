@@ -22,7 +22,8 @@ rewritten.
 
 1. `tools/board/ready.sh <Lane>`: the lane's cards with every dependency Done, in queue order.
 2. Recommend the top card to John and take it on his answer, unless he has already named it.
-3. Move it to In Progress (under `card-lock`), commit that one card file to `main`, push with retry.
+3. Move it to In Progress (under `card-lock`), then commit and push it with `tools/board/board-commit.sh`
+   (`/nis-implement` step 1).
 4. Build it per `.claude/CLAUDE.md` (worktree, plan, counsel if triggered, tests, review, PR).
 
 ## Seams

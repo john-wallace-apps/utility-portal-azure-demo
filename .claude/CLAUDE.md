@@ -81,12 +81,12 @@ Lanes, seams, the roster and handoff: `docs/process/lanes.md` (the one home). In
 - **Merge when:** review has no open FIX NOW, CI and CodeQL are green, and the card's Definition of
   Done holds. The author merges (squash) and marks the card Done in a board commit on `main` naming
   the PR number. **John reviews once per milestone**, across the milestone's merged cards.
-- **Board commits go straight to `main`** (no PR) and every push retries on reject:
-  `for i in 1 2 3; do if git push origin HEAD:main 2>&1 | grep -q rejected; then git pull --rebase --autostash origin main; else break; fi; done`,
-  then confirm the FILE reached origin: after a fetch, `git diff --quiet origin/main -- <file>` and an
-  empty `git status --porcelain -- <file>` (never "HEAD equals origin/main": a failed commit passes
-  that). Add and commit board files by path (`git add <file> && git commit -m "…" -- <file>`): the
-  root's index is shared by every lane.
+- **Board commits go straight to `main`** (no PR), one file at a time, always through
+  `tools/board/board-commit.sh "<message>" <file>` from the root checkout. Under card-lock it commits
+  only that path, pushes with retry (rebase on reject), and prints `PUSHED` only after verifying the
+  commit is on origin/main and origin's copy of the file equals the checkout's. Anything else ends in
+  `STOPPED:` with the reason: say so and do not go on as if the change were on origin (the one
+  description of what it checks: `/nis-implement` step 1).
   Never swallow git's output (`| tail -1` hides a rejection). A bulk board edit across many cards
   goes through a PR.
 - **Whoever lands a change under `.claude/`** refreshes the shared root checkout the safe way
