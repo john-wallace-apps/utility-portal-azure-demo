@@ -7,6 +7,7 @@ status: Services
 assignee:
   - services
 created_date: '2026-12-05T05:34:53Z'
+updated_date: '2026-12-05 17:29'
 labels:
   - sat
 dependencies:
@@ -38,4 +39,6 @@ The heart of the customer flow (architecture §3.1).
 - [ ] #3 Killing the app between commit and publish still publishes once (outbox test)
 - [ ] #4 A results event delivered twice changes status once (test)
 - [ ] #5 Testcontainers tests with Postgres and Kafka
+- [ ] #6 Serves GET /internal/service-requests/{requestId} per contracts/account-internal.openapi.yaml: only audience account-internal + role account.internal; a customer, ops-admin or cis.internal token is 403 and an unknown id 404 (four tests, each guard proven by deletion); the response is never logged (NIS-5)
+- [ ] #7 Publishes service-request.requested.v1 thin (no address, phone or notes) through the outbox, keyed by account id, using contracts-java records and topics.json (NIS-5)
 <!-- AC:END -->
