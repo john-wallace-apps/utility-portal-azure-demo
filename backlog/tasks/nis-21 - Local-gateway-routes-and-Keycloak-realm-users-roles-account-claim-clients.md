@@ -1,7 +1,7 @@
 ---
 id: NIS-21
 title: 'Local gateway routes and Keycloak realm: users, roles, account claim, clients'
-status: In Progress
+status: Done
 assignee:
   - platform
 created_date: '2026-12-05T05:34:57Z'
@@ -26,9 +26,9 @@ nginx routes `/api/**` per the ratified contract (customer paths to the Account 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 /internal/** is not reachable through the gateway (test)
-- [ ] #2 Tokens for jordan carry account_id and role customer; ops carries ops-admin
-- [ ] #3 Realm imports automatically on docker compose up
+- [x] #1 /internal/** is not reachable through the gateway (test)
+- [x] #2 Tokens for jordan carry account_id and role customer; ops carries ops-admin
+- [x] #3 Realm imports automatically on docker compose up
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -254,4 +254,15 @@ Converged: no open FIX NOW. Checks green at 8aa6411 (CodeQL, analyze java and js
 - The /code-review high findings were all in NIS-7's merged files (payment-file.md, SampleFilesTest.java, prove-guards.sh), not this diff: ROUTED Data — sent to the Data holder (items 1-4 claim class-3 risks in the payment file contract; Data to reproduce).
 - Tests at 1954b1f: test-gateway 30 ok, test-ports pass, test-realm 44 ok (log check ok). CI green (portal, services, stack, tools, analyze java and js). CodeQL: 0 open alerts on refs/pull/14/merge.
 - examined: reviewer.md, code-review.md, card-review.md, the card; range-diff; old and new patches compared; the journal, architecture and KB as main and the PR change them; grep of compose, CI and tools for sample-files; the three suites; gh pr checks; the stack log; the CodeQL APIs; the merge parents; /code-review high; final status, HEAD and container check. Not re-run: guard proofs (code byte-identical to round 2).
+
+## Closing note (PR #14, squash 9d5f366)
+Shipped:
+- The hand-written demo-utility realm: jordan (customer, account_id admin-only) and ops (Avery Patel, ops-admin); a public PKCE portal client; four confidential service clients scoped per architecture.md §5; secrets only as ${ENV} placeholders; email login, registration, reset and the event log listener off.
+- The nginx gateway template: /api/ops/** to mock-cis, /api/** to account-service, /internal/** never routed, a raw-URI traversal 400, and CORS for the stack's PORTAL_ORIGIN only.
+- compose: the PORTAL_ORIGIN anchor, JWT_* for every service, the realm placeholders, mock-cis's DB env.
+- The VITE_OIDC_* keys in .env.example and lane-stack, the per-stack authority.
+- test-gateway.sh (30), test-realm.sh (static 3, live 40, log 1), the CI stack job (not required), and architecture.md §5's local realm table.
+AC #1 (the gateway test), #2 (real PKCE logins, decoded tokens) and #3 (compose up --wait imports the realm) are met. Every guard is proven by deletion except the explicit /internal block, which is redundant with the default 404 (recorded).
+Size: planned L (301-1,000) -> actual 477 code / 19 comment / 370 test / prose and evidence not banded.
+Review: 3 rounds. Round 1: 2 FIX NOW (two blind tests: the log grep and the redirect check), fixed and proven. Round 2: clean. Round 3: the rebase, clean. Deferrals on NIS-42 (test hardening); GAPs F8 (query string in bad_uri) and F10 (ui stack has no Keycloak). Checks green at 1954b1f; CodeQL 0 open.
 <!-- SECTION:NOTES:END -->
