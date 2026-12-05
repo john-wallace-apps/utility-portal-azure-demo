@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:48Z'
-updated_date: '2026-12-05 16:59'
+updated_date: '2026-12-05 17:04'
 labels:
   - sat
   - contract
@@ -312,4 +312,18 @@ Building now.
 - Also in 6ab072c, not findings: alignment with NIS-6's answers (Data, 2026-12-05). `original.runId` is nullable. The run ids are opaque uuids. Examples use the pinned payment and statement ids. `paymentId` is dropped from quarantined rows (no column; the UI never asked for it). `postedOn` is the America/New_York business day.
 - CodeQL: no open alerts on refs/pull/6/merge (both analyses present, 0 results). Dependabot: 0.
 - examined: the reviewer's list, verbatim: "Files read in full: contracts/account-api.openapi.yaml, contracts/cis-internal.openapi.yaml, contracts/redocly.yaml, apps/portal/scripts/gen-api.mjs, apps/portal/scripts/gen-api.test.mjs, docs/contracts/account-api.md, docs/evidence/NIS-4/counsel/security.md, the card (worktree and origin/main copies), docs/process/shared/code-review.md, docs/process/card-review.md, .claude/skills/nis-implement/SKILL.md §3. Diffs read: apps/portal/package.json, .gitignore, architecture.md, docs/contracts/README.md, lanes.md, journal.md, knowledge-base.md. Grepped: payment-file.md, database.md, events.md, NIS-6/7/16/19 cards. Commands: gh pr view 6 (head sha start/end), git diff --stat; scratch clone npm ci, npm test, npm run build, lint:api with planted bad examples, the generator via a symlinked path; gh pr checks 6, gh run view (CI log); gh api CodeQL alerts and analyses, Dependabot alerts; /code-review high."
+
+## Review dispositions — round 2 (7e97454..6ab072c)
+Clean round: no FIX NOW. F1 from round 1 verified FIXED. No FIXED this round, so no round 3.
+- R2-F1 A valid later repeat is quarantined as "already posted" when the first occurrence was itself quarantined: CARDED as an NIS-19 AC (dedupe only against the first occurrence actually sent; in-file repeats get a detail with no posted date).
+- R2-F2 No outcome is defined for the rows of a batch the CIS rejects with 422: CARDED as an NIS-19 AC (on any 422 every row of the chunk gets an outcome and the run ends NEEDS_REVIEW or REJECTED; counts still add up).
+- R2-F3 The new 422 line lacks "nothing is posted": GAP. If we do nothing, NIS-16 AC #7 already requires "with nothing posted".
+- R2-F4 runId is opaque but a uuid column: CARDED as an NIS-16 AC (a non-uuid runId in a batch is 422, a non-uuid path id is 404, never 500).
+- R2-F5 paymentId dropped from QuarantinedRow: GAP. If we do nothing, ops sees the row number, account and amount but not the bank id; bank reconciliation is not in the demo.
+- R2-F6 events.md still shows a RUN- run id: ROUTED to NIS-5 (event contracts, Services: mine next), whose fixtures set the shape.
+- R2-F7 The business-day postedOn is defined only on Payment: CARDED as an NIS-16 AC (every postedOn is the America/New_York date).
+- R2-F8 The detail example embeds a nullable run id: DROPPED (reviewer: ops-only free text, an example not a format).
+- O1 CI `tools` job red on 6ab072c ("FAIL stale race: only 5 of 6 survive", tools/board/test-card-lock.sh): out of range (no tools/ or .github/ change), passed on 7e97454. Failed job re-run; Platform told.
+- CodeQL: 0 open alerts on refs/pull/6/merge (both analyses, 0 results).
+- examined: the reviewer's list, verbatim: "the full range diff; contracts/cis-internal.openapi.yaml 135-270 (batch operation and schemas in full); contracts/account-api.openapi.yaml quarantine operation (580-600), runId sites, QuarantinedRow schema; docs/contracts/account-api.md (diff); docs/contracts/events.md:78-92; payment-file.md and database.md (grep duplicate, run_id); .claude/agents/reviewer.md; docs/process/shared/code-review.md and docs/process/card-review.md; the NIS-4 card (plan, UI restatement, round 1 dispositions); NIS-16, NIS-6, NIS-5 cards (grep); NIS-19 board commit 1b880a9. Commands: gh pr view 6 --json headRefOid; git diff --stat / git diff on the range; scratch clone at 6ab072c npm ci, npm test, npm run lint:api, npm run build; stale-id grep; gh api code-scanning alerts and analyses; gh pr checks 6, gh run list, gh run view --log-failed; /code-review high <range>."
 <!-- SECTION:NOTES:END -->
