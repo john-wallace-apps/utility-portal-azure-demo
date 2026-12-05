@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:57Z'
-updated_date: '2026-12-05 20:19'
+updated_date: '2026-12-05 20:25'
 labels:
   - sat
 dependencies:
@@ -248,4 +248,10 @@ counsel paid: yes. The KeyProvider leak, ops profile dead end and missing ops-ad
 Converged: no open FIX NOW. Checks green at 8aa6411 (CodeQL, analyze java and js, portal, services, stack, tools).
 
 2026-12-05 15:19 ET, Platform: the merge at 8aa6411 was refused (conflicts): NIS-7 (#12) and handoff docs landed on main. Rebased: the only conflict was docs/journal.md (both sides added entries; kept both). The diff outside the journal is identical to the reviewed one except two index lines (bases moved); the journal additions are identical. New head 1954b1f, pushed with a lease on 8aa6411. Review round 3 (the rebase) spawned. It is the last round without John's word.
+
+## Review dispositions — round 3 (8aa6411..1954b1f, the rebase)
+- Clean. range-diff: commit 1 changed only in the journal context; commits 2 and 3 are identical. The PR patch (03771e6..1954b1f) is identical to round 2's except three index lines and the journal context. The journal keeps both entries.
+- The /code-review high findings were all in NIS-7's merged files (payment-file.md, SampleFilesTest.java, prove-guards.sh), not this diff: ROUTED Data — sent to the Data holder (items 1-4 claim class-3 risks in the payment file contract; Data to reproduce).
+- Tests at 1954b1f: test-gateway 30 ok, test-ports pass, test-realm 44 ok (log check ok). CI green (portal, services, stack, tools, analyze java and js). CodeQL: 0 open alerts on refs/pull/14/merge.
+- examined: reviewer.md, code-review.md, card-review.md, the card; range-diff; old and new patches compared; the journal, architecture and KB as main and the PR change them; grep of compose, CI and tools for sample-files; the three suites; gh pr checks; the stack log; the CodeQL APIs; the merge parents; /code-review high; final status, HEAD and container check. Not re-run: guard proofs (code byte-identical to round 2).
 <!-- SECTION:NOTES:END -->
