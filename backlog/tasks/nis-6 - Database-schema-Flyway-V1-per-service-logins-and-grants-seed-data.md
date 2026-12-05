@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05T05:34:48Z'
-updated_date: '2026-12-05 17:41'
+updated_date: '2026-12-05 17:45'
 labels:
   - sat
   - contract
@@ -350,4 +350,13 @@ Reviewer: typed `reviewer` agent.
 - AC #6: database.md marked RATIFIED in 088db87 (Services restated and agreed the seam).
 - examined: all 11 files in the range plus SchemaDatabase, ConstraintsTest's REQUEST template, 01-roles.sh and database.md; the card, NIS-37, the reviewer and review docs; the account-api and cis-internal specs. Commands: gh pr view, code-scanning, actions runs, the worktree suite (62/0), two planted runs in a scratch clone, /code-review high.
 - Suite on 088db87: 63 run, 0 failed; the full reactor passes.
+
+## Review dispositions — round 3 (2bde242..088db87)
+- No FIX NOW; the findings converge (7, then 6, then 0 defects). Planted guards re-checked by the reviewer: role membership (caught by the new test) and the reverse (caught by anyAgentCannotConnect's sibling anyOtherLoginCannotConnect).
+- F1 docs/contracts/README.md index still shows the database contract without RATIFIED: GAP. If we do nothing: the index understates the seam until the next contract-doc touch (database.md itself says RATIFIED). Not fixed here, because a head change would need a fourth review round (gated). I'll fix it in the next Data PR (NIS-7 touches docs/contracts/).
+- F2 "A member of no role" is checked locally only: ROUTED NIS-34 (note added: run the pg_auth_members query on Azure after the bootstrap).
+- Inner 3 (journal order) and 4 (evidence script robustness): DROPPED, for the reviewer's reasons. Inner 5 (gen-api.mjs example-name collision, from NIS-4): ROUTED to the UI lane, outside this range.
+- Round-1 F3 verified: CodeQL alerts #2-4 are `fixed`, with 0 open on refs/pull/8/merge.
+- CI on 088db87: services, portal, analyze x2 and CodeQL pass. `tools` failed on test-card-lock.sh "main and worktree: notes lost (5 of 6)". The PR touches nothing under tools/ or .github/. Re-run requested; reported to Platform (nisource-interview-fa) for NIS-36.
+- examined: the reviewer's list (GrantsTest, SchemaDatabase, bootstrap.sql, database.md, README.md, the journal and knowledge-base merge hunks, prove-guards, the payment_ops DDL, the account-api QuarantinedRow, NIS-36; git show --cc, two planted runs, /code-review high).
 <!-- SECTION:NOTES:END -->
