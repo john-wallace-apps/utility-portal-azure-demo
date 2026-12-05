@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:46Z'
-updated_date: '2026-12-05 06:38'
+updated_date: '2026-12-05 06:48'
 labels:
   - sat
   - foundation
@@ -141,4 +141,8 @@ Reviewer: general-purpose standing in for .claude/agents/reviewer.md (John's ins
 - Convergence: no, on this one mechanism (each fix to the PUSHED check opened the next hole); reviewer: a content-on-origin check removes F1, F2 and inner 7.
 - examined: reviewer.md, code-review.md, the card, full diff (3 files, +9/−6), nis-implement 30-56/145-230, nis-wrapup 55-70; greps of push/commit/PUSHED sites; four suites; scratch-clone repros (held lock, normal, stub add, path typo, local-only commit, placeholder, nothing to commit, stopped rebase, content check); CodeQL API; gh pr checks; /code-review high.
 Asked of John: round 4 to fix F1 (with F2, F3 folded in), or drop the check and record a GAP? Deferred: round 2 F3 (autostash outside card-lock, GAP).
+
+John's word on round 3 (2026-12-05): "Round 4 approved, with a design change (John, 2026-12-05). The confirmation keeps failing because the flow continues after a step fails; and a commit-message match can false-positive because board messages repeat. Instead: One script, tools/board/board-commit.sh <message> <card-file>, set -euo pipefail, run entirely under card-lock (this also closes the autostash gap you deferred): commit only that path, push with retry (rebase on reject), then fetch and verify git merge-base --is-ancestor HEAD origin/main AND git diff --quiet origin/main -- <card-file>. Stop with a clear message on any failure. Use it at every site that commits a board card (claim, plan, notes, dispositions, Done) instead of per-site lines; correct the skill text to say exactly what is verified. Prove it in a throwaway clone before the round: card-lock timeout, rebase stop, mistyped path, and a rejected-then-retried push. Each must stop or retry correctly, never report PUSHED wrongly. If round 4 still finds a problem in this mechanism, stop and tell me rather than starting round 5."
+Resulting dispositions: r3 F1 FIXED in 69a873f (board-commit.sh replaces every per-site line; skill text says exactly what is verified); r3 F2 FIXED (a missing path stops before committing); r3 F3 FIXED (Done, dispositions, notes, plan, counsel, handoff all use the script); r2 F3 (autostash outside the lock) FIXED (the script runs under card-lock).
+Proof: tools/board/test-board-commit.sh, 11 cases in throwaway clones, PASS: happy; only the named file committed (others' staged/dirty survive); rejected-then-retried push with a dirty file; mistyped path stops; nothing to commit stops; card-lock busy 75; rebase stop aborted (root not mid-rebase, on main); re-run pushes an unpushed commit; non-rejection push error stops; not on main stops; usage. Guards proven by deletion: no-change refusal (case 5 fails), rebase abort (case 7 fails). Size now L: 797 code / 204 comment / 1,208 test. This note itself was committed with board-commit.sh.
 <!-- SECTION:NOTES:END -->
