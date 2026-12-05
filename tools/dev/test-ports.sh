@@ -16,7 +16,7 @@ VITE=$(grep '^VITE_API_BASE_URL=' "$ROOT/.env.example" | cut -d= -f2)
 GW=$(echo "$want" | sed -n 's/^GATEWAY_PORT=//p')
 [ "$VITE" = "http://localhost:$GW" ] || bad "VITE_API_BASE_URL ($VITE) is not the main gateway :$GW"
 
-TAKEN=" 3000 3100 4000 5000 5173 5174 5175 5433 7000 9501 9502 9503 9511 9512 9513 "
+TAKEN=" 3000 3100 4000 5000 5173 5174 5175 5433 7000 9501 9502 9503 9504 9505 9510 9511 9512 9513 9515 "
 all=""
 for s in $(known_stacks); do
   for p in $(stack_env "$s" | grep '_PORT=' | cut -d= -f2); do

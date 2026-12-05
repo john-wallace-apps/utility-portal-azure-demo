@@ -56,7 +56,7 @@ Actions.
 **Saturday afternoon onward:** the four lanes take from their queues (`tools/board/ready.sh <Lane>`).
 **Sunday night:** end to end locally. **Monday:** Azure (6 PM decision point). **Tuesday:** demo.
 
-The cards and their dependencies are on the board; `backlog board` or `backlog browser --port 9503`.
+The cards and their dependencies are on the board; `backlog board` or http://localhost:9505 (the board LaunchAgent, `tools/board/install-board-agent.sh`).
 
 ## 5. Implementation notes and gotchas
 

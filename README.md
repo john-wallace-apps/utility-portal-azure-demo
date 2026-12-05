@@ -83,20 +83,32 @@ platform 4.
 | Service Bus emulator, OTLP gRPC, OTLP HTTP | 17N25 to 17N27 |
 
 All ports bind to 127.0.0.1 only. The blocks avoid the other projects on this machine (Stocker,
-Shoebox, this board on 9503 and the debug Chrome on 9513).
+Shoebox, this board on 9505 and the debug Chrome on 9515).
 
 ### Debug Chrome and the chrome-devtools MCP
 
-`tools/dev/chrome-debug.command` (double-click) starts one debug Chrome on port 9513 with its own
+`tools/dev/chrome-debug.command` (double-click) starts one debug Chrome on port 9515 with its own
 profile and opens the main portal on :5183 (`PORTAL_URL=… ` to open another). Add the MCP once, from
 the repo root:
 
 ```bash
-claude mcp add chrome-devtools --scope local -- npx chrome-devtools-mcp@latest --browser-url=http://127.0.0.1:9513
+claude mcp add chrome-devtools --scope local -- npx chrome-devtools-mcp@latest --browser-url=http://127.0.0.1:9515
 ```
 
 Use `127.0.0.1`, not `localhost`. One debug Chrome serves every lane: each lane opens its pages with
 `new_page(url, isolatedContext: "<lane>")` so it keeps its own cookies.
+
+### The board
+
+The Backlog.md board runs as a LaunchAgent, like the other projects' boards. Install it once from the
+main checkout (re-run after changing node versions or upgrading backlog.md):
+
+```bash
+tools/board/install-board-agent.sh          # http://localhost:9505
+tools/board/install-board-agent.sh --uninstall
+```
+
+Port 9505 comes from `backlog/config.yml`; 9501-9504 are the other projects' boards.
 
 ## Running alongside live trading
 

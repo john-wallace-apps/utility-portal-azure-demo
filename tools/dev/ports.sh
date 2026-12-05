@@ -10,7 +10,7 @@
 #   portal  5183+N      (main 5183, as chrome-debug.command opens)
 #   others  17000 + N*100 + offset (main 17000-17027 … platform 17400-17427)
 # Clear of Stocker (5173, 5175, 9000-9801, 9502, 9512), Shoebox (3000, 3100, 4000, 5174, 5433,
-# 6100-6189, 9501, 9511), this project's board 9503 and debug Chrome 9513, and macOS AirPlay
+# 6100-6189, 9501, 9511), this project's board 9505 and debug Chrome 9515, and macOS AirPlay
 # (5000, 7000).
 #
 # Source it, then: stack_index <stack> · stack_env <stack> (prints KEY=value lines for compose).
