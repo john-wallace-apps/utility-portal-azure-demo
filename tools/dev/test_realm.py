@@ -236,8 +236,8 @@ def live():
     st, hd, _ = call(opener(), f"{base}/realms/{REALM}/protocol/openid-connect/auth?" + urllib.parse.urlencode(
         {"client_id": "portal", "response_type": "code", "redirect_uri": "http://localhost:5183.evil.test/auth/callback",
          "code_challenge": "x" * 43, "code_challenge_method": "S256"}))
-    check(st == 400 or not (hd and hd.get("Location", "").startswith("http://localhost:5183.evil.test")),
-          f"a lookalike redirect URI is refused (status {st})")
+    # An accepted redirect URI answers 200 with the login form, so only a 400 proves the refusal.
+    check(st == 400, f"a lookalike redirect URI is refused with 400 (status {st})")
 
     # Service clients: each holds exactly its audience and role (architecture.md §5)
     for cid, (key, aud, role) in SERVICES.items():

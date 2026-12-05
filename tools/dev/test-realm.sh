@@ -44,7 +44,9 @@ rc=0; python3 -I "$ROOT/tools/dev/test_realm.py" --live || rc=1
 
 # Class 4: the live checks typed j.rivera@example.com into the login form and failed logins; no
 # email, given or family name may reach Keycloak's log.
-if compose logs keycloak 2>&1 | grep -qiE 'example\.com|Rivera|Patel'; then
-  echo "FAIL Keycloak's log holds a sample email or name:"; compose logs keycloak 2>&1 | grep -iE 'example\.com|Rivera|Patel' | head -3 | cut -c1-200; rc=1
+# Capture first, then grep: under pipefail, `logs | grep -q` reads a match as failure (SIGPIPE, 141).
+KC_LOG=$(compose logs keycloak 2>&1)
+if grep -qiE 'example\.com|Rivera|Patel' <<<"$KC_LOG"; then
+  echo "FAIL Keycloak's log holds a sample email or name:"; grep -iE 'example\.com|Rivera|Patel' <<<"$KC_LOG" | head -3 | cut -c1-200; rc=1
 else echo "ok   Keycloak's log holds no sample email or name after the logins"; fi
 exit $rc
