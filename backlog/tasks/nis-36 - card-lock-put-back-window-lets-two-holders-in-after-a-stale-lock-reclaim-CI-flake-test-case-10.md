@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05 17:05'
-updated_date: '2026-12-05 17:30'
+updated_date: '2026-12-05 17:36'
 labels: []
 dependencies: []
 priority: medium
@@ -116,4 +116,34 @@ Also found: macOS shlock never removes an existing lock, even one naming a dead 
 - A background child started with 9>&-: lock free after the holder exits (0). WITHOUT 9>&-: still held (75). So the guard is real: an inheriting child keeps the board lock. A first, tainted run showed exactly this (an orphan sleep held fd 9).
 - A directory at the lock path: exec 9>> fails (rc 1), so card-lock maps it to exit 2.
 Next: /nis-counsel on the plan, then John's word (AC #3).
+
+## Senior Counsel — plan (2026-12-05)
+**Seats:** Investigator, then the core four (User advocate, Risk steward, Architect, Pragmatist). No situational seat: no Azure, auth, secrets or customer data. Inputs: the card at board commit 7dcb7e1, the code at b30eb01. Reports: docs/evidence/NIS-36/counsel/ (they ride in the PR). Calibration: counsel.md does not trigger on an S card or on tools/; convened because the card said "Counsel: yes".
+**Facts that changed the plan (Investigator):**
+- shlock DOES remove a dead-pid or empty lock after about 1 s ("lock is invalid, removing"). My "never removes" was wrong, so there are two reclaim paths today.
+- A directory at the lock path is exit 75 today, not 2. The new exit 2 is a deliberate change.
+- test-board-commit.sh unsets CARD_LOCK_FILE; it is unaffected because it never names the lock file.
+- The rulesets are already live, so the flake can block merges now.
+- Case 10 plants a dead pid today; it needs a real SIGKILLed holder.
+- Cases 2 and 3 assert the lock file is gone after release.
+- Docs the plan missed: the ci.yml line-61 comment, card-lock's header, and nis-implement's busy text (unchanged, exit 75 kept).
+**Agreement (all four):** Option 1, lockf in fd form. It removes BOTH reclaim paths; options 2 and 3 leave shlock's own reclaim or only narrow the window. S band holds. The slope is downhill: a mechanism, a test hook and a deprecated dependency go, nothing is added. tools/lanes/lanes.py already locks the roster with a kernel flock on a persistent file, so both locks will match (Architect).
+**New failure modes named, and folded in:**
+1. Deleting the lock file splits the lock: flock binds the inode. A `lockf <file> cmd` without -k deletes the file, and so does a habitual `rm` of a stale lock. Every test probe and doc uses the fd form or -k. card-lock's header and the knowledge base say: never delete nis-card.flock; a crashed holder frees it by itself. (Architect, Risk, Pragmatist)
+2. Fail closed: a failed open, or any lockf status other than 0 or 75, exits 2 and runs nothing. Tested with a stub lockf exiting 64; the guard is proven by deletion. (Risk)
+**Safety split for John (retired tests):** Case 9 (put-back) is retired: its code is deleted. Case 11 (never release another's lock) is REPLACED, not retired, by: after release and after a SIGKILLed holder, the lock file still exists with the same inode. Cases 2 and 3 are flipped to assert the file persists. (Risk; the others defer to it)
+**Amended test list:**
+- The deterministic two-holder scenario is evidence: the new suite fails against main's card-lock and passes on the new one. The permanent suite keeps "C never enters while A holds" through the overlap detector.
+- Case 10: same 6 waiters, same assertion, stale holder = SIGKILLed card-lock.
+- Fail-closed case. Background-child case (guards 9>&-). Case 11 replacement. Cases 2/3 flipped. Directory: exit 2.
+- Test estimate up to about 60 added and 40 removed.
+**Dropped:** deleting the old .git/nis-card.lock (Pragmatist: leave it; it is inert. If we do nothing: one unused file). Porting to Stocker (out of lane).
+**Kept as recorded GAPs:**
+- The dev-practices.json fork note gets one line: NIS-36 replaced the pid-file design; Stocker TASK-889's copy may have the same window (unchecked, not on this machine). If we do nothing: a dp-sync could bring the race back. Done in this PR; flagged to John, who owns Stocker.
+- Time-box about 2 h. If CI's macOS image lacks lockf's fd form, stop and ask John (fallback: lockf -k file form). (User advocate)
+**Mechanism:** none needed.
+changed: two reclaim paths, not one; fail-closed and never-delete guards added; case 11 replaced rather than retired; exit 2 for a directory stated as a change.
+became: Option 1 with the amendments above.
+counsel paid: yes. Without it the build would have shipped a case-13 probe that deletes the board lock, and an unlocked-run path on an unexpected lockf status.
+Next: John's word on AC #3 (change card-lock) and on the case 9/11 split.
 <!-- SECTION:NOTES:END -->
