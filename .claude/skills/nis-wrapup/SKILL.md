@@ -62,8 +62,9 @@ Commit it on `main` from the root checkout (the successor looks for it there), a
 
 ```bash
 git -C <root> add docs/handoffs/HANDOFF-….md
-git -C <root> commit -m "<Lane> handoff: <name> -> next agent"
-for i in 1 2 3; do if git -C <root> push origin HEAD:main 2>&1 | tee /dev/stderr | grep -q rejected; then git -C <root> pull --rebase origin main; else break; fi; done
+git -C <root> commit -m "<Lane> handoff: <name> -> next agent" -- docs/handoffs/HANDOFF-….md
+for i in 1 2 3; do if git -C <root> push origin HEAD:main 2>&1 | tee /dev/stderr | grep -q rejected; then git -C <root> pull --rebase --autostash origin main; else break; fi; done
+git -C <root> fetch -q origin main && [ "$(git -C <root> rev-parse HEAD)" = "$(git -C <root> rev-parse origin/main)" ] && echo PUSHED || echo "NOT PUSHED: stop and say so"
 ```
 
 ## 4 · Tell John, then WAIT

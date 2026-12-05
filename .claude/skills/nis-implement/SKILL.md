@@ -38,10 +38,16 @@ each command (`git -C <wt> …`, `(cd <wt> && …)`).
   lock, with `--plain`, and card text through a quoted heredoc:
   ```bash
   cd <root> && tools/board/card-lock backlog task edit <NIS-N> -s "In Progress" --plain
-  git -C <root> add "backlog/tasks/<the card file>" && git -C <root> commit -m "<NIS-N>: board – In Progress"
-  for i in 1 2 3; do if git -C <root> push origin HEAD:main 2>&1 | tee /dev/stderr | grep -q rejected; then git -C <root> pull --rebase origin main; else break; fi; done
+  git -C <root> add "backlog/tasks/<the card file>" && git -C <root> commit -m "<NIS-N>: board – In Progress" -- "backlog/tasks/<the card file>"
+  for i in 1 2 3; do if git -C <root> push origin HEAD:main 2>&1 | tee /dev/stderr | grep -q rejected; then git -C <root> pull --rebase --autostash origin main; else break; fi; done
+  git -C <root> fetch -q origin main && [ "$(git -C <root> rev-parse HEAD)" = "$(git -C <root> rev-parse origin/main)" ] && echo PUSHED || echo "NOT PUSHED: stop and say so"
   ```
-  Stage the one card file by path, never a directory or `-A`.
+  Stage AND commit the one card file by path (`commit -- <path>`): four lanes share this checkout and
+  its index, so a bare `git commit` takes whatever another lane has staged. `--autostash` lets the
+  rebase run while another lane's card edit is still uncommitted. No `PUSHED` line: the commit is
+  only local; say so and stop (NIS-1 review F1). **"Applying autostash resulted in conflicts"**
+  means origin changed a file another lane had uncommitted; its edit is safe in `git stash list`.
+  Never resolve, restore or drop another lane's file: tell John and that lane, and stop.
 - `tools/lanes/claude-lane <Lane>` if this session does not already hold the lane (`tools/lanes/claude-lane` alone prints the roster).
 - **Keep the card's notes current.** A compaction can happen at any turn. At each decision,
   cross-lane promise or change of state, and before going idle, append a dated note

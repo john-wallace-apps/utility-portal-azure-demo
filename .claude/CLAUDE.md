@@ -82,7 +82,9 @@ Lanes, seams, the roster and handoff: `docs/process/lanes.md` (the one home). In
   Done holds. The author merges (squash) and marks the card Done in a board commit on `main` naming
   the PR number. **John reviews once per milestone**, across the milestone's merged cards.
 - **Board commits go straight to `main`** (no PR) and every push retries on reject:
-  `for i in 1 2 3; do if git push origin HEAD:main 2>&1 | grep -q rejected; then git pull --rebase origin main; else break; fi; done`.
+  `for i in 1 2 3; do if git push origin HEAD:main 2>&1 | grep -q rejected; then git pull --rebase --autostash origin main; else break; fi; done`,
+  then confirm `git rev-parse HEAD` equals `origin/main` after a fetch. Commit board files by path
+  (`git commit -m "…" -- <card file>`): the root's index is shared by every lane.
   Never swallow git's output (`| tail -1` hides a rejection). A bulk board edit across many cards
   goes through a PR.
 - **Whoever lands a change under `.claude/`** refreshes the shared root checkout the safe way
