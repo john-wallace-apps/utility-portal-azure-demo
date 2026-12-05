@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:54Z'
-updated_date: '2026-12-05 19:09'
+updated_date: '2026-12-05 19:22'
 labels:
   - sat
 dependencies:
@@ -244,4 +244,22 @@ Drive done on the Services lane stack (docs/evidence/NIS-16/drive.md).
 - 401 without a token; 403 without the role; 403 for an internal token on /api; 404 for an unknown account; 422 for a 0.00 amount.
 - 0 log lines with customer data.
 Platform told: compose must pass mock-cis its DB and JWT env (it fails fast without it); lines sent.
+
+## Review dispositions — round 1 (5e6ecad..2deabfa)
+Reviewer: the `reviewer` agent type (confirmed in this session's agent list).
+- F1 A row the ledger can't hold (amount over numeric(12,2), a NUL in fileName, paidOn outside PG's range) passes validation, then gives a 500 on every resend, and later rows never get an outcome (class 3): FIXED in 92e6378.
+  - Reproduced first: the new test aRowTheLedgerCannotHoldIs422AndNothingPosted was red with 500.
+  - The fix bounds amount to 10 integer digits, fileName to 1-255 printable characters, and paidOn to 1900-01-01..9999-12-31, all whole-batch 422.
+  - Guard proven by deletion: with the amount bound removed, the test gets 500 again.
+  - Suite at 92e6378: 47 tests, 0 failures. Re-drive below.
+- F2 CodeQL #7 java/spring-disabled-csrf-protection (high) at SecurityConfig.java:47: DISMISSED on GitHub as a false positive. Reason, as written there: "Stateless bearer-token API (SessionCreationPolicy.STATELESS, oauth2ResourceServer JWT only): no cookie or session authentication, so a cross-site request carries no credential and CSRF does not apply."
+- F3 original.runId comes back lowercase while the top-level runId echoes the request's case: GAP. If we do nothing: a caller that sends an uppercase runId mislabels its own resent rows as duplicates (no double post, no loss). Routed to Data for NIS-19: compare run ids as UUIDs.
+- F4 With SEED unset on a once-seeded database, Flyway validation fails at startup: GAP. If we do nothing: SEED must stay true on any database that was ever seeded, or Mock CIS crash-loops. Routed to Platform (NIS-25/26 Container App env).
+- F5 A partial failure in ServiceDatabase.ensurePrepared hides the first error behind "role already exists": GAP. If we do nothing: misdirected debugging when the bootstrap breaks. Routed to Data's NIS-40 (moves db-schema-tests onto this helper).
+- F6 Size 1,012 code lines: DROPPED (already disclosed on the card, under the trigger).
+- F7 The PR text said 45 tests / mock-cis 38, where the actual is 46 / 39: DROPPED; the PR text is corrected at merge (now 47 / 40).
+- Inner /code-review items 4-7 and 9: DROPPED for the reviewer's reasons (in the plan's NOT DOING; a midnight-only race; no 204 caller).
+- CodeQL: one alert (#7), dismissed as above; none other open.
+- examined: range origin/main...2deabfa, 43 files; reviewer.md, code-review.md, card-review.md, nis-implement §3, the card; cis-internal yaml, account-api Money, database.md, payment-file.md; every main source file in the three modules, the tests and docs; mvn verify; /code-review high; two probe tests and a docker build in a scratch clone.
+Round 2 next: the delta 2deabfa..92e6378 plus every file it touched.
 <!-- SECTION:NOTES:END -->
