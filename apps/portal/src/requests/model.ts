@@ -71,7 +71,8 @@ const PATTERN_MESSAGES: Record<string, string> = {
 
 /** Checks one string against its contract schema; returns a message or null. */
 function checkString(field: string, label: string, value: string, schema: StringSchema, required: boolean): string | null {
-  const v = value.trim();
+  // Compare what will be SENT: toAddress uppercases the state, so "oh" is valid.
+  const v = field === 'state' ? value.trim().toUpperCase() : value.trim();
   if (v === '') return required ? `Enter ${label}.` : null;
   if (schema.minLength !== undefined && v.length < schema.minLength) return `Enter ${label}.`;
   if (schema.maxLength !== undefined && v.length > schema.maxLength) return `Use ${schema.maxLength} characters or fewer.`;

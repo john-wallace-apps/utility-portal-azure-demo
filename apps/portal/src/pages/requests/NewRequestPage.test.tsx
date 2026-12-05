@@ -166,7 +166,25 @@ describe('NewRequestPage', () => {
     expect(sent).toHaveLength(1);
   });
 
-  it('guard (e): there is no <form>, so Enter in a field sends nothing and keeps data out of the URL', async () => {
+  // jsdom never submits a form natively, so the querySelector line is the guard; the rest checks Enter does nothing.
+  it('guard (g): a 409 after an unknown outcome says the earlier request went through, never "start a new request"', async () => {
+    const user = userEvent.setup();
+    const sent = recordSubmits(() => HttpResponse.error(), problem(409));
+    await moveToReview(user);
+    await user.click(screen.getByRole('button', { name: 'Submit request' }));
+    await screen.findByText(/couldn't confirm your request went through/);
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+    setDate('Start date', future(21));
+    await user.click(screen.getByRole('button', { name: 'Continue to review' }));
+    await user.click(await screen.findByRole('button', { name: 'Submit request' }));
+    expect(await screen.findByText(/Your earlier request went through/)).toBeInTheDocument();
+    expect(screen.queryByText(/start a new request/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /Submit request|Retry/ })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Go to overview' })).toBeInTheDocument();
+    expect(sent).toHaveLength(2);
+  });
+
+  it('guard (e): there is no <form>, so Enter in a field sends nothing', async () => {
     const user = userEvent.setup();
     const sent = recordSubmits(accepted);
     const { container } = renderApp('/requests/new', ready(customer));
@@ -174,7 +192,6 @@ describe('NewRequestPage', () => {
     await fillAddress(user);
     await user.type(screen.getByLabelText('Contact phone'), '(614) 555-0142{Enter}');
     expect(container.querySelector('form')).toBeNull();
-    expect(window.location.search).toBe('');
     expect(sent).toHaveLength(0);
     expect(screen.getByRole('heading', { name: 'Start service' })).toBeInTheDocument();
   });

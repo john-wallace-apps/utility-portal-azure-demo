@@ -38,6 +38,11 @@ describe('validate', () => {
     });
   });
 
+  it('accepts a lowercase state, as sent uppercased', () => {
+    expect(validate({ ...start, startAddress: { ...lakeview, state: 'oh' } }, today)).toEqual({});
+    expect(toBody({ ...start, startAddress: { ...lakeview, state: 'oh' } })).toMatchObject({ start: { address: { state: 'OH' } } });
+  });
+
   it('reads max lengths from the contract', () => {
     const notes = 'x'.repeat((schemas.MeterAccess.properties.notes as { maxLength: number }).maxLength + 1);
     expect(validate({ ...start, notes }, today)['/meterAccess/notes']).toMatch(/300 characters or fewer/);
