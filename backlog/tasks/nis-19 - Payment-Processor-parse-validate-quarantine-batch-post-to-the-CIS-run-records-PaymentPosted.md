@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05T05:34:56Z'
-updated_date: '2026-12-05 21:00'
+updated_date: '2026-12-05 21:47'
 labels:
   - sat
 dependencies:
@@ -248,4 +248,15 @@ counsel paid: yes. The changed-file resume (Risk F1) and the stranded-chunk bran
 - Services (nisource-interview-45): ServiceTokens refreshes 60 s before expiry and drops a token on 401/403; the outbox-relay lift is noted on NIS-14.
 - Next: drive on `--profile all` (real Mock CIS, Keycloak, Kafka), then PR and review.
 - Context past the 350k ceiling; continuing to the card's end on John's standing word.
+
+2026-12-05 (Data): PR #17 at aba389b; review round 1 running (typed reviewer).
+- Tokens now come from service-security ServiceTokens (NIS-15, merged 9d87275). The interim token classes are deleted (one holder).
+- Suite: 50/0. Guards 11/11 (docs/evidence/NIS-19/guards-proven.txt).
+- Driven on upd-data, with keycloak and mock-cis added to the same compose project:
+  - PAY-20261204: NEEDS_REVIEW 1842/3, 171306.18. Rows 212 ACCOUNT_NOT_FOUND, 877 DUPLICATE "Already posted 2026-12-03 in …1203", 1503 BAD_AMOUNT.
+  - Jordan's balance 0.00; cis.payment rows for the file 1842; payments topic offset 1842; outbox 0 unpublished; exit 0.
+  - Re-drop: duplicate run, exit 0, ledger unchanged. PAY-20261207: REJECTED. PAY-20261206: POSTED 60/0.
+  - The log grep for an account, amount, raw row, secret or token: 0 hits each.
+- Size: L, 880 code / 116 comment / 832 test (card-size, including prove-guards.py, pom and compose).
+- For John at the PR: the counsel's VALUE split on a 422 (I adopted the Architect's option).
 <!-- SECTION:NOTES:END -->
