@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05T05:34:49Z'
-updated_date: '2026-12-05 18:40'
+updated_date: '2026-12-05 18:48'
 labels:
   - sat
   - contract
@@ -180,4 +180,63 @@ Agreed, checked against the design's ops screen (Admin.dc.html: "Account not fou
 - The portal maps `reasonCode` to these texts. An unknown code shows the raw code, never a blank.
 - rowNumber is the 1-based data row (the file line minus 1): agreed. The column header reads "Row".
 - PAY-20261204.csv matching the account-api example (rows 212, 877 and 1503 bad; 1,842 posted for 171306.18): agreed, and NIS-13's screenshot will show it.
+
+## Senior Counsel — contract (2026-12-05)
+
+**Seats:** the Investigator, then the core four: User advocate, Risk steward, Architect and Pragmatist. No situational trigger applied (no Azure resource, no auth, no real customer data). All typed agents. Worktree checked clean apart from the reports. Reports: docs/evidence/NIS-7/counsel/.
+
+**Facts (Investigator):**
+- 17 of the plan's 20 claims are confirmed.
+- WRONG: "the mock and the live ops screen show the same numbers". That holds only for PAY-20261204. The seeded history disagrees with the API example: 1202 posted 183412.55 in the seed vs 183940.55 in the example, 1203 149870.30 vs 149872.40, and the finish times differ.
+- STALE: the in-file duplicate rule missed NIS-19's qualifier "first occurrence actually SENT".
+- PAY-20261205 is also the API's "running" example name.
+- UNCHECKABLE: the design artifact (private). John can check it.
+
+**Agreement (every seat):**
+- Right card, right size (M), in lane.
+- The demo account must be left out of the cycled good rows: about 37 rows would push Jordan's running balance far below 0. Already fixed in the draft generator, and the test asserts the demo account appears exactly once.
+- Option (d) beats (c): constants checked by a database test, not a generator that needs Docker.
+- The demo drop works once per database, so a reset belongs in NOT DOING with an owner.
+- Three seats: `generate.mjs --check` guards nothing, because CI never runs it.
+
+**Splits:**
+- VALUE (John): one good row paying the demo account its 128.47, so the drop zeroes Jordan's balance and shows on the customer side. Every seat supports it.
+- No safety split. Risk's three class-3 findings (F1 to F3) are all FIXED in the contract here, none softened.
+
+**Slope:** flat. With the changes below, the card removes drift (the duplicate rule, the re-drop rule, the hand-typed test numbers) rather than adding it.
+
+**Recommendation, adopted (the smallest change, ranked):**
+1. (Risk F1, Architect 1) Precedence in two stages that match the seam.
+   - Stage 1, decided in the processor: BAD_ROW, then BAD_AMOUNT, BAD_DATE, BAD_METHOD, then a malformed account id as ACCOUNT_NOT_FOUND (never sent), then an in-file repeat as DUPLICATE_PAYMENT_ID.
+   - Stage 2: the CIS outcome as returned (ledger DUPLICATE or ACCOUNT_NOT_FOUND). Which wins when both apply is the CIS's call.
+2. (Risk F2) In-file dedupe compares only against the first occurrence actually sent, in NIS-19's words.
+   - `detail` takes two forms: "Already posted YYYY-MM-DD in <runId>" (the run part dropped when unknown), and "Repeats row N".
+   - This also meets UI's ask for the date.
+3. (Risk F3) The re-drop rule points at database.md: a FINISHED file name is a duplicate run, and a RUNNING one resumes. No restatement.
+4. (Architect, Pragmatist) Small settlements:
+   - "not in the future" is judged on the America/New_York business date at processing;
+   - `file_name` is the base name (Azure passes a blob path);
+   - the amount pattern is `^\d{1,10}(\.\d{1,2})?$`, parsed as a decimal, never a float;
+   - the column heading becomes "Ops text".
+5. Samples renamed:
+   - PAY-20261204 (demo);
+   - PAY-20261206 (clean), away from the "running" example's name;
+   - PAY-20261207 (bad header).
+6. (Architect 2) SampleFilesTest reads PAY-20261204's expectations (bad rows, counts, total) from the account-api example rather than retyping them. The demo row is checked against the seeded balance.
+7. Drop `--check`. A generator edit without a regenerate shows in the author's own diff.
+8. architecture.md:158 says sample files are Platform's. Fixed to Data, as lanes.md says.
+
+**Recorded, not built:**
+- The `reason_text NOT NULL` column is a third copy of the texts that nothing reads. Added to NIS-37 (DB: tighten checks to the API enums), already a gated database-contract change.
+- The history runs differ from the API example. GAP. If we do nothing: the mock and live ops screens differ only on the Dec 2 and Dec 3 rows.
+- Rehearsal reset: ROUTED to Platform as a note. If we do nothing: a second drop of PAY-20261204 on the same database shows "duplicate run".
+- One drop sends about 1,842 payment emails: ROUTED as a note to NIS-18's (notification worker) holder.
+
+**Dropped:** none.
+
+**Mechanism:** the class-3 qualifier lived only on another card's notes. The cheapest fix is nothing new: the contract now holds it, so the next reader finds it in one place.
+
+changed: precedence (one list → two stages), the in-file dedupe wording, the re-drop rule, the sample names, the test's source of numbers, `--check` cut.
+became: a contract NIS-19 can build without deciding class-3 behaviour itself.
+counsel paid: yes. F1 would have produced a run record counting a payment twice while the ledger held it once.
 <!-- SECTION:NOTES:END -->
