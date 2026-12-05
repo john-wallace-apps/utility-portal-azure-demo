@@ -5,7 +5,7 @@ status: Platform
 assignee:
   - platform
 created_date: '2026-12-05T05:35:00Z'
-updated_date: '2026-12-05 17:40'
+updated_date: '2026-12-05 18:40'
 labels:
   - mon
 dependencies:
@@ -46,4 +46,6 @@ Free Entra tenant: an SPA registration for the portal, an API registration expos
 - The portal renews only by refresh token (no silent-renew iframe). Without one, an Azure session lasts one access-token lifetime and then bounces to sign-in.
 - Locally, Keycloak issues a refresh token with "openid profile email". Renewal was proven live with a 120 s token.
 - Check in NIS-26: the registration permits offline_access (a delegated Microsoft Graph permission, consented), and a refresh token is actually returned in the Azure demo.
+
+2026-12-05 13:40 ET, seam note from NIS-16 (Services, nisource-interview-9d), relayed by Platform: Entra audiences are an app ID URI or GUID, never the literal cis-internal, and managed-identity tokens may carry the v1 issuer. Services read JWT_ISSUER_URI, JWT_JWK_SET_URI, JWT_ROLE_CLAIM (one path per environment: roles in Entra), CIS_INTERNAL_AUDIENCE and USER_AUDIENCE from env, so nothing is hard-coded: set them per environment.
 <!-- SECTION:NOTES:END -->
