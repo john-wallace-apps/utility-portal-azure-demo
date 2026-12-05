@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:54Z'
-updated_date: '2026-12-05 18:32'
+updated_date: '2026-12-05 18:38'
 labels:
   - sat
 dependencies:
@@ -143,10 +143,78 @@ Grade MINOR (several holders of the identity rule, with no measured half). Answe
 **Size band.** L (301–1,000 code lines). Estimate about 600: service-security ~150, mock-cis ~350, test-support ~120. Tests are reported beside the band.
 
 **Re-plan trigger.** 1,200 code lines (about 2x the estimate, within the L band's gate), or review not converging by round 3.
+
+**Amendments from the Senior Counsel (2026-12-05; these supersede the lines above where they differ).**
+- A1. **Batch rows: the INSERT decides both outcomes.** No account pre-check.
+  - SQLSTATE 23505 on `payment_pkey` → DUPLICATE; 23503 on `payment_account_id_fkey` → ACCOUNT_NOT_FOUND; anything else is rethrown.
+  - The original's run id and postedOn are read AFTER the row's transaction rolls back (an aborted transaction refuses further reads).
+  - A test asserts both constraint names (`pg_constraint`). Another proves the precedence: an existing paymentId with a missing account comes back DUPLICATE (FACT to confirm on the first run; if the FK fires first, the code catches both and re-reads, and the plan says so).
+  - The batch writes `fileName` → `file_name`.
+- A2. **Tests run the production decoder unchanged.**
+  - test-support serves the test JWKS over the JDK HttpServer, and `JWT_JWK_SET_URI` points at it.
+  - The test key is generated at runtime; no PEM is committed.
+  - Startup fails when `JWT_ISSUER_URI`, `JWT_JWK_SET_URI`, the audience settings or `JWT_ROLE_CLAIM` is blank (one test).
+  - 401 cases: no token, expired, wrong issuer, unknown signing key. The issuer check is proven by deletion too.
+- A3. **Deletion proofs use mixed-claim tokens.**
+  - aud `account-api` + role `cis.internal` proves the audience check on `/internal/**`; aud `cis-internal` + no role proves the role check.
+  - `/api/**` gets its real gate now: aud `account-api` AND role `ops-admin`. The Mock CIS serves only `/api/ops/**` (account-api yaml), so a valid ops token on a path with no endpoint is 404 and a wrong audience is 403. Delete either check and that 403 becomes 404.
+- A4. **Roles from ONE claim path per environment.** `JWT_ROLE_CLAIM` is required, with no two-location default: `realm_access.roles` locally, `roles` in Entra. NIS-21 and NIS-26 are told; a client role refuses safely (403).
+- A5. **No input in logs or problem detail.**
+  - One 422 mapper for the batch and the address check, from Bean Validation property paths to RFC 6901 pointers, with a fixed message per rule.
+  - Unreadable or wrong-type JSON → 422, logging only the exception class.
+  - `detail` is never built from an exception message.
+  - A test sends a marker string in malformed, wrong-type and invalid fields, and asserts neither the response nor the captured log contains it. The contact and address responses are covered too.
+- A6. **Address check returns `services`** from `serviceable_area.services`, an empty list when not serviceable.
+- A7. **Contract as test oracle.** Every response in the DB-backed tests is validated against cis-internal.openapi.yaml (networknt, as contracts-java's parity test), from test-support so NIS-15 reuses it. Fallback if the cross-file `$ref`s don't resolve within about an hour: per-type checks of enums and required fields.
+- A8. **AC #2 test is the resend.** Inject a DB failure at row k → 5xx; resend the same body → one ledger row per paymentId, earlier rows DUPLICATE with the caller's own runId, POSTED from row k on.
+- A9. **Build:** `services/Dockerfile` COPY lines for `service-security` and `test-support` (shared file, own lines), landed early.
+- A10. **Docs:** the summary-selection rules go in the mock-cis README as well as the code comment. The Azure assumptions are written down and sent:
+  - Entra aud is an app ID URI/GUID and MI tokens may carry the v1 issuer (all from env) → NIS-26;
+  - the Azure DB password comes from Key Vault → NIS-34;
+  - the Mock CIS ingress is internal-only → Platform.
+- A11. **Drive hygiene.** Drop `payment_pkey` only in a Testcontainers database, never the lane stack's. Evidence records decoded claims and status codes, never a raw token or the throwaway client's secret. Spring Security logging stays below DEBUG in committed config.
+- **NOT DOING, added:**
+  - `/contact` readable by all three cis-internal clients (the contract says "Notification Worker only"; one shared role can't enforce it). If we do nothing: a leaked Payment Processor or Account Service credential can read names and emails; scoping in the Account Service (NIS-14, flagged) is the guard against cross-account reads. To be carded with the "opaque runId vs AC #8 uuid" wording, as a later gated contract-wording card.
+  - test-support duplicates Data's `SchemaDatabase`: offered to Data as their card (switch over, delete theirs).
+- **Size:** estimate revised to 750–950 code lines (still L). Checkpoint at 900 with one line on the card. The re-plan trigger stays at 1,200, which is above the L band's 1,000: crossing 1,000 also gets a card line.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-05 (Services, nisource-interview-58): AC #4 replaced with the ledger balance rule (John, 2026-12-05, via Data on NIS-6). Added the batch-result and caller-identity criteria from NIS-4's counsel (class 2 and 3; John agreed 2026-12-05).
+
+## Senior Counsel — plan (2026-12-05)
+Seats: Investigator; User advocate, Risk steward, Architect, Pragmatist (core); Compliance and security (trigger: auth, roles, tokens, customer data). Reports: docs/evidence/NIS-16/counsel/*.md (ride the PR). Plan read at 91c342a.
+**Facts.**
+- No claim was wrong.
+- payment-file.md is still DRAFT (NIS-7); the rule cited from it is also in the ratified cis-internal yaml.
+- The Dockerfile copies every module's pom, so the new modules need lines.
+- The address result requires `services`.
+- A read after a key violation fails inside the aborted transaction.
+**Agreement (all seats).**
+- The class-3 core is right: the PK is the guard, with a plain INSERT, never ON CONFLICT.
+- The whole batch is validated before any write, and each row commits on its own.
+- Shared service-security is the right one home for the audience+role rule.
+- Read the duplicate's original after rollback.
+- Dockerfile lines are in scope.
+- `services` goes in the address result.
+**Splits.**
+- test-support module now vs helpers in mock-cis/src/test (Pragmatist, optional): VALUE, decided now, since NIS-15 is the lane's next card and A2/A7 put reusable code there.
+- Test decoder: Risk wants one production factory taking the key source; Security wants a JWKS HTTP server so the production decoder runs unchanged. Not a values split; both close the hole. Took Security's, which is stricter and also exercises the env wiring.
+- PK checked before FK (FACT): confirmed by the first test run (A1).
+- No safety split.
+**Slope.** Flat-to-healthy. The amendments add about 150 lines (oracle test, JWKS server, mixed tokens), delete one read per row, and give no concern a second home.
+**Recommendation (taken).** Amendments A1–A11 on the plan.
+- Re-frame: none needed; the Architect tested three frames and the plan's held.
+- Smallest change: A1 + A3 + A5 (the guards that would otherwise be unproven or leak).
+**Dropped.**
+- A concurrency test for duplicate posting (Risk: the PG guarantee plus the drop-key proof cover it).
+- Per-caller roles for /contact (a contract and realm change; carded as a gap).
+- Boot's `jwt.audiences` property (the hand-built validator stays, since it is needed for two audiences on two path groups).
+- Adding module paths to lanes.md in this PR (docs/process/** is Platform's and a rule change): asked Platform instead.
+**Mechanism.** "Prove the guard by deletion" kept being satisfied by a second guard (role masking audience, a blanket deny). Cheapest fix: one line in card-review.md §1, "each guard's test must fail with ONLY that guard removed: use tokens or inputs that pass every other guard". Offered to Platform; not done here.
+changed: test strategy for class 2 (real decoder, mixed-claim tokens, a real /api gate); batch outcome mapping by constraint; log/detail redaction test; contract oracle.
+became: plan amendments A1–A11; estimate 750–950 (L).
+counsel paid: yes. Three class-2 deletion proofs would have passed with the guard removed, and an address-text log leak was found before code.
 <!-- SECTION:NOTES:END -->
