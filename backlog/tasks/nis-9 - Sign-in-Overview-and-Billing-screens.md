@@ -108,4 +108,6 @@ Plan (UI / nisource-interview-80, 2026-12-05 15:32)
 Time correction: the note above headed 15:13 was written at 15:10 (`date`).
 
 2026-12-05 15:15 (UI / nisource-interview-80): took the UI lane from nisource-interview-92 (handoff HANDOFF-2026-12-05-ui-92.md) and started this card on John's "1. yes". Worktree ../wt/NIS-9, branch NIS-9-overview-billing-screens. Plan written (L, ~420 code lines). Senior Counsel convened, core four, Investigator running. Next: synthesis, then build on MSW.
+
+Time correction: the plan headed 2026-12-05 15:32 was written at about 15:13 (`date`).
 <!-- SECTION:NOTES:END -->
