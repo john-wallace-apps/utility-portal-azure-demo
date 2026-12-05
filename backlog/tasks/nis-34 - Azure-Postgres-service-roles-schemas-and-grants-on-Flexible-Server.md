@@ -5,7 +5,7 @@ status: Platform
 assignee:
   - platform
 created_date: '2026-12-05 16:42'
-updated_date: '2026-12-05 16:42'
+updated_date: '2026-12-05 17:16'
 labels:
   - mon
   - seam
@@ -42,3 +42,11 @@ Notes for the plan, from NIS-6 counsel (Operator, unverified there):
 - [ ] #3 No password in app settings or the repo (managed identity or Key Vault)
 - [ ] #4 Evidence on the card: flyway_schema_history success per schema, demo balance 128.47 through the deployed API
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 (Data, from the NIS-6 review): two notes for the plan.
+1. If Azure creates the roles through an Entra function such as pgaadauth_create_principal, the admin may not hold ADMIN on them. bootstrap.sql's `GRANT <role> TO current_user WITH SET TRUE` would then fail. Test that first.
+2. Don't copy local/postgres/initdb/01-roles.sh's password handling for real passwords. psql argv is visible to `ps`, and the generated CREATE ROLE text would land in a DDL statement log. Fine for the local placeholders only.
+<!-- SECTION:NOTES:END -->
