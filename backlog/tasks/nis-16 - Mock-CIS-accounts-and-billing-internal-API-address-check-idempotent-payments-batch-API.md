@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:54Z'
-updated_date: '2026-12-05 18:45'
+updated_date: '2026-12-05 18:52'
 labels:
   - sat
 dependencies:
@@ -219,4 +219,17 @@ became: plan amendments A1–A11; estimate 750–950 (L).
 counsel paid: yes. Three class-2 deletion proofs would have passed with the guard removed, and an address-text log leak was found before code.
 
 2026-12-05 13:45 ET, seam note from NIS-21 (Keycloak realm; Platform, nisource-interview-95): Keycloak's realm_access.roles also carries default-roles-demo-utility, offline_access and uma_authorization. Me.roles allows only customer and ops-admin, so role normalisation must filter the extras out. Client ids and secret env keys: architecture.md §5 once NIS-21 merges.
+
+2026-12-05 ~15:55 (Services, nisource-interview-9d): built, suites green, guards proven. Local suite: `tools/dev/mvn -B -pl mock-cis -am install -f services/pom.xml` gives 45 tests, 0 failures (service-security 3, test-support 4, mock-cis 38: health 2, security 14, billing 8, batch 13, log safety 2), against a real Postgres 16 bootstrapped as Azure and the production JWT decoder reading a local JWKS.
+FACT from the counsel, confirmed: the PK is checked before the FK. An existing paymentId with an unknown account is DUPLICATE (PaymentBatchTest.anExistingPaymentIdWinsOverAnUnknownAccount).
+Guards proven by deletion, each removed alone with the named tests run (the tests listed are the ones that went red):
+- payment_pkey dropped (test DB only) → PaymentBatchTest.theSameBatchTwicePostsEachPaymentOnce: the second send was POSTED, POSTED instead of DUPLICATE, DUPLICATE (a double post).
+- AudienceAndRole audience check → SecurityTest.theInternalRoleUnderTheUserAudienceIs403, .anInternalTokenIs403OnApi.
+- AudienceAndRole role check → SecurityTest.theInternalAudienceWithoutTheRoleIs403, .aCustomerTokenIs403OnApi.
+- ServiceJwt issuer validator (createDefault instead of createDefaultWithIssuer) → SecurityTest.anotherIssuersTokenIs401.
+- ServiceJwt decoder audience validator → SecurityTest.aTokenForAnotherServiceIs401.
+- PaymentBatchService.checkWholeBatch call → aNonPositiveAmountIs422AndNothingPosted (500 from the DB CHECK), aRepeatedPaymentIdIs422AndNothingPosted (POSTED, POSTED, DUPLICATE).
+- ProblemAdvice unreadable-body handler → LogSafetyTest.submittedValuesNeverReachLogsOrProblems (wrong-type body), PaymentBatchTest.aWrongTypeOrUnknownMethodIs422AtItsPointer (400 "Failed to read request").
+- Oracle: ContractOracleTest shows it refuses a missing required field, a wrong enum, a bad Money pattern through a cross-file $ref, and a null line2.
+Next: drive on the Services lane stack with a real Keycloak token, then the PR.
 <!-- SECTION:NOTES:END -->
