@@ -151,4 +151,9 @@ Next: John's word on AC #3 (change card-lock) and on the case 9/11 split.
 
 2026-12-05 12:45 ET: a second flake, reported by Data (nisource-interview-d4). CI run 47549260301 (17:41:47Z) on PR #8 (NIS-6, which touches nothing under tools/): "FAIL main and worktree: notes lost (5 of 6)", case 13. Data re-ran the job.
 Case 13 starts with NO stale lock, so the put-back window needs a reclaim to begin with. Most likely, then, the liveness check misread a LIVE holder: holder_alive = kill -0 plus a ps|grep for card-lock, a false negative under CI load. card-lock then renames the live lock aside, finds the same pid, and removes it: a steal. Not reproduced; inference from the code. The lockf design has no liveness check and no reclaim, so it removes this path too. AC #2 widens: the whole suite, not only case 10, passes 50 consecutive local runs and in CI.
+
+2026-12-05 12:45 ET, John (verbatim): "1. yes. Does this change need to be reported to the Shoebox (shoebox-11) or to Stocker (kassandra-v2-76)? 2. yes 3. yes, although discuss that first with the Shoebox and Stocker agents listed above"
+- 1 = change card-lock to lockf as amended (AC #3 met).
+- 2 = retire case 9, replace case 11.
+- 3 = the dev-practices.json fork-note line, after discussing it with Shoebox (shoebox-11) and Stocker (kassandra-v2-76). Messaging both now.
 <!-- SECTION:NOTES:END -->
