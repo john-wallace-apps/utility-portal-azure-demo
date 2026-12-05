@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:48Z'
-updated_date: '2026-12-05 17:53'
+updated_date: '2026-12-05 17:57'
 labels:
   - sat
   - contract
@@ -263,4 +263,14 @@ Building now.
 - R2-F6 The javadoc's "fully populated" applies only to Requested: DROPPED (reviewer: Requested is the only NON_NULL record; the round-trip covers the rest).
 - CodeQL: #6 dismissed in round 1; the round-3 head awaits its analysis.
 - examined: the reviewer's list, verbatim: "Range 09b756b..38137b4 (92 lines). Files: ServiceRequestRejected.java and RecordSchemaParityTest.java in full; RecordRoundTripTest.java, CloudEvent.java, ServiceRequestConfirmed.java, PaymentPosted.java, Enums.java callers; service-request.rejected.v1.schema.json and its fixtures; account-api.openapi.yaml (RejectDecision); docs/contracts/events.md:87; the card's plan, counsel synthesis and round-1 dispositions; docs/process/shared/code-review.md; .claude/agents/reviewer.md. Commands: gh pr view (head sha, mergeability, body); git diff --stat / git diff; tools/dev/mvn verify; three scratch-clone probes (guard deletion, nested-field addition, tolerant read of reworded text); gh api code-scanning alerts and analyses, check-runs, the PR, the merge commit's parents; gh run list; git merge-tree against main at c5b3526; /code-review high."
+
+## Review dispositions — round 3 (ea2edb4..38f2611)
+Clean round: no FIX NOW (FIX NOW count by round: 2 → 1 → 0). R2-F1 verified FIXED, with the deletion proof re-run by the reviewer against this head.
+- R3-F1 events.md doesn't state the read-side rule (consumers rebuild reasonText from reasonCode): GAP. If we do nothing, the doc says less than the code, and events.md says the files win. Not pushed now: a commit after round 3 needs a round 4 (gated). Folded into NIS-17's AC (build with of(code)), which is where a producer meets it.
+- R3-F2 The read side drops a wrong reasonText without any signal: DEFER, already covered by NIS-17's R2-F3 AC (the only producer builds with of(code)). If we do nothing, a producer that bypasses the record can leak text nobody notices.
+- R3-F3 The javadoc "a reader never refuses" is broader than the code (an unknown reasonCode still refuses, old behaviour): GAP. If we do nothing, a new reason code shipped by the CIS before its consumers DLTs rejections until they deploy (enum changes are not "additive" per events.md).
+- R3-F4 The test's mapper differs from a consumer's: DROPPED (reviewer: stricter than Boot's default, so it implies the looser case).
+- R3-F5 Primitive notifyEmail defaults to false when missing: DROPPED (reviewer: old behaviour; the schema requires the field and producers are held to it).
+- CodeQL: no open alerts on the finished analyses; Java analysis pending at review time (checked before merge).
+- examined: the reviewer's list, verbatim: "Range ea2edb4..38f2611, 28 lines, 2 files. ServiceRequestRejected.java (full); RecordSchemaParityTest.java (diff); RecordRoundTripTest.java; Contracts.java (STRICT mapper); docs/contracts/events.md (10–16, 66, 85–92). Context: the card, .claude/agents/reviewer.md, docs/process/shared/code-review.md. Commands: gh pr view 9; git diff --stat, git diff, git log on the range; tools/dev/mvn -B verify (47, green); scratch-clone probe with @JsonCreator removed (1 error); gh api code-scanning alerts and analyses, merge commit parents; gh pr checks 9, gh run view 47550394949; /code-review high; git status --short (clean). Not done: card-review.md and nis-implement §3 not re-read this round."
 <!-- SECTION:NOTES:END -->
