@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:57Z'
-updated_date: '2026-12-05 18:40'
+updated_date: '2026-12-05 18:45'
 labels:
   - sat
 dependencies:
@@ -150,4 +150,59 @@ Add them to .env.example and, per lane, to tools/dev/lane-stack.sh. The client's
 - Spike done (throwaway container, removed): Keycloak 26.8 resolves ${ENV} placeholders in an imported realm. The client secret came from env, and the literal placeholder was refused. Plan approach 1 holds.
 - Seam from NIS-16 (Services, nisource-interview-9d): services read roles from ONE claim path per environment. JWT_ROLE_CLAIM=realm_access.roles locally; required, no default. So customer, ops-admin, cis.internal and account.internal are all realm roles (as planned). Compose x-service gets JWT_ROLE_CLAIM=realm_access.roles beside JWT_ISSUER_URI and JWT_JWK_SET_URI (plan step 2 adds this key). Services adds CIS_DB_* and SEED to .env.example in their own PR.
 - Promised Services: add services/service-security/ and services/test-support/ to the Services row of docs/process/lanes.md. It's a rule-file change, so it gets its own small card, not this PR. Until then Services treats them as Services under the services/pom.xml shared-file rule.
+
+## Senior Counsel — plan (2026-12-05 13:45 ET)
+**Seats:** Investigator, then User advocate, Risk steward, Architect, Pragmatist. Situational: Compliance and security (trigger: auth, roles, audiences, secrets). No Operator: no Azure resource. Reports: docs/evidence/NIS-21/counsel/ (in the PR). The worktree was unchanged by the seats.
+**Facts (Investigator, changed the plan):**
+- /api/me answers Spring's 404 on main, not 502. The portal then shows its error page (it fails closed on /me).
+- nginx's default log also carries addr, referer, UA and XFF. Still no PII on these routes.
+- Keycloak and nginx are architecture.md §4, not ADR-006.
+- No forest tool in this project.
+- A bare `docker compose` in a worktree drives upd-main.
+- The ops user lacks name and email: Keycloak's profile check stops login, and Me requires them.
+**Agreement (all seats):** shape and scope right; per-stack PORTAL_ORIGIN over five static origins; all four service clients now; one PR.
+**Splits:**
+- CORS deletion proof: Risk says cut (bearer-only, no credentials); Security wants a lookalike-origin assertion added. VALUE, small: keep both assertions, drop CORS from the deletion list.
+- Fold the gateway test into the tools job (Pragmatist trim #2) vs a separate stack job. FACT (checked): the tools job runs on macos-latest, which has no Docker. A separate ubuntu job is needed.
+- stack job permissions: Security says its own block; Risk says inherit. FACT: ci.yml sets top-level contents: read, so it inherits. No block.
+- No SAFETY SPLIT: every never-exempt finding is adopted in this card.
+**Slope:** flat. About +60 lines (tests and realm flags), every fact in one home.
+**Plan amendments (adopted, ranked):**
+1. Class 1:
+   - Export the realm to the scratchpad only, never local/keycloak/.
+   - Remove all KeyProvider components and user credentials; Keycloak generates keys on import. Keep UserProfileProvider.
+   - test-realm fails on any secret, password, privateKey, certificate, secretData, credentialData, hashedSaltedValue or salt value that is not empty or ${…}, on any KeyProvider, and on long base64 runs.
+   - Proved by planting a fake privateKey.
+2. Class 2, token asserts:
+   - jordan has no ops-admin; ops has no customer.
+   - default-roles-demo-utility holds none of the four app roles.
+   - Service tokens have no account-api aud and no user role.
+   - A client-credentials token from keycloak:8080 has iss == compose's JWT_ISSUER_URI.
+   - The lookalike origin http://localhost:5183.evil.test gets no ACAO.
+3. Me contract: ops = Avery Patel, a.patel@example.com. Both users emailVerified, no required actions, non-temporary passwords. name, given_name and email asserted in the ACCESS token for both.
+4. Realm flags:
+   - displayName "Demo Utility Co.".
+   - Registration, reset-password and remember-me off.
+   - loginWithEmailAllowed false (class 4: a typed email never reaches Keycloak's failed-login WARN).
+   - unmanagedAttributePolicy absent.
+   - Implicit flow and token exchange off.
+   - Service clients: no standard flow, no direct grants, no redirect URIs.
+   - "/" as post-logout only.
+   - SSO idle 2 h.
+5. nginx: the 400 rule reads $request_uri; proxy_pass carries no URI part (raw URI to upstream); conf.d writable via the templates dir; PORTAL_ORIGIN built once (a YAML anchor).
+6. test-realm and the stack job run compose with an explicit -p (upd-nis21-test), never bare. The CI job copies .env.example to .env. No set -x and no whole tokens in logs.
+7. Names: client ids and <SVC>_CLIENT_SECRET keys get ONE home, architecture.md §5 (this card). Services restates them on NIS-15.
+8. Step 7 drive proves: the login, the redirect back to /auth/callback, and a real token through the gateway with CORS, by curl. The Overview screen waits on /me (NIS-9's AC).
+9. Text: §4, not ADR-006. Drop the forest-tool line. Correct the nginx log line.
+10. Re-plan trigger: about 1,300 code lines, or not merged by Sun 12:00 ET.
+**Seam notes to write:**
+- NIS-16: filter default-roles-*, offline_access and uma_authorization out of Me.roles.
+- NIS-15: client ids and secret keys from §5.
+- NIS-26 and NIS-15: Azure token source (managed identity vs Key Vault-referenced secret) is open. If we do nothing, the services' token code works only against Keycloak on Monday.
+- NIS-24: one PORTAL_ORIGIN cannot hold the tunnel origin; it adds a second variable.
+**Dropped:** CORS deletion proof (no credentials, so it's ceremony). A separate permissions block for the stack job (it inherits contents: read).
+**Mechanism:** "a realm or IdP export is scrubbed of keys and hashes before commit" belongs in card-review.md §1 flagged paths, with local/keycloak and local/nginx added. Proposed to John, not done here.
+changed: plan grows by the ten amendments above; band stays L.
+became: class-1 key and hash scrub, class-2 role and issuer asserts, class-4 email-login off, Me-complete ops user.
+counsel paid: yes. The KeyProvider leak, ops profile dead end and missing ops-admin assert would each have cost a review round or worse.
 <!-- SECTION:NOTES:END -->
