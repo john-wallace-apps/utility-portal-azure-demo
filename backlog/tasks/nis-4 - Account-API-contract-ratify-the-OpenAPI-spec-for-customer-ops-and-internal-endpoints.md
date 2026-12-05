@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:48Z'
-updated_date: '2026-12-05 08:07'
+updated_date: '2026-12-05 08:10'
 labels:
   - sat
   - contract
@@ -96,3 +96,117 @@ Turn `docs/contracts/account-api.md` (DRAFT) into `contracts/account-api.openapi
 
 **Counsel:** yes (contract and seam). Situational seat: **Compliance and security** (auth, roles, internal exposure).
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+## UI restatement (2026-12-05, UI / nisource-interview-2d)
+
+Inputs: the draft `docs/contracts/account-api.md`, the plan above (5332f12), `docs/contracts/events.md`, the UI cards NIS-8 to NIS-13, and the ten screens of the design artifact. Where I agree with the plan I say so in one line; **Dn** marks a difference or gap, and each is a question for you to resolve on this card. My recommendation comes with each.
+
+### What I agree with, as I understand it
+- The account always comes from the token. The portal never sends an account id on a customer call. Another account's request id returns 404, and the portal shows a plain "request not found" page for it.
+- `POST /api/service-requests` returns 202 with the request resource, and the portal navigates to `/requests/{id}` from that body. Keys are per account. Same key and body returns the original 202; same key with a different body returns 409.
+- The status enum stays as five values. "Waiting for confirmation" is mine: shown when SENT_TO_BILLING has an `at` and no terminal step does. The chip text is also mine: CONFIRMED → "Completed", REJECTED → "Rejected", anything else → "In progress".
+- Activity kinds are REQUEST, PAYMENT and BILL. Reject reason codes are as in the plan. Lists take `limit` with no cursor.
+- Two spec files; the portal only ever sees the public one.
+- The generator under `apps/portal/scripts/` written on this card: **no objection.** The UI lane maintains it after merge. Two asks are in D12.
+
+### Screen by screen: what each calls and what it needs back
+
+**Shell (NIS-8), every signed-in screen.** `GET /api/me`, once per session.
+- Needs `name` ("Jordan Rivera"), `givenName` ("Jordan", for "Good morning, Jordan"), `email`, `accountId` and `roles`. The avatar initials ("JR") come from `name`.
+- **D1:** `givenName` is not in the draft. I recommend adding it, because splitting a display name in the UI is wrong for many names.
+- **D2:** an `ops-admin` user may have no account, so `accountId` must be nullable. What does a customer endpoint return to a token with no `account_id` claim? I recommend 403 problem details. The portal then never calls customer endpoints for a user whose `/me.accountId` is null; it lands that user on the ops console.
+
+**Overview (NIS-9).** `GET /api/account/summary` and `GET /api/account/activity?limit=20`.
+
+Summary fields:
+- `accountId`, and `serviceAddress` as structured line1/city/state/postalCode (the header shows "42 Elm Street, Columbus, OH").
+- `amountDue` (Money) and `dueDate`.
+- `lastPayment`: `amount`, `postedOn` (date), `method` (enum) and `fileName`. Overview says "from the nightly bank file"; Billing says "· bank bill pay", so both screens need the method. **D3:** the plan lists date and source file only; please add `method`.
+- `service`: `status` (enum, e.g. ACTIVE) and `commodity` (GAS), for "Active · Gas".
+- `openRequestCount`, plus `newestOpenRequest` as `{id, type}` or null, for "1 open request: move service" and VIEW STATUS.
+
+Activity items:
+- **D4:** I'd like a `oneOf` on `kind`, carrying data, not display strings, so all copy stays in the portal:
+  - REQUEST: `requestId`, `requestType`, `status`, `occurredAt`, where `occurredAt` is the newest timeline step's `at` ("Sent to billing system · Dec 4, 9:15 AM");
+  - PAYMENT: `paymentId`, `amount`, `fileName`, `occurredAt`;
+  - BILL: `statementId`, `amount`, `statementMonth`, `occurredAt`.
+- The chip comes from kind plus status. DETAILS links to the status page.
+
+**Billing (NIS-9).**
+- Current bill: `amountDue` and `dueDate` come from the summary; the "November statement" label comes from the newest statement's month. Last payment comes from the summary (D3).
+- Autopay is fixed "Off" text with a SET UP AUTOPAY snackbar, and has no endpoint (agrees with NOT DOING).
+- `GET /api/account/statements`, per row: `id`, `statementMonth` ("2026-11", shown "November 2026"), `periodStart`, `periodEnd`, `amount`, `dueDate`. **D5:** the draft has "period" without a shape. I recommend `statementMonth` plus the two period dates: the design's November period ends Nov 26, and deriving the label from dates is ambiguous.
+- `GET /api/account/payments`, per row: `id`, `postedOn` (the DATE column; the design's Dec 2 matches the file date, not the event's `paidOn` of Dec 1), `amount`, `method` (BANK_BILL_PAY, shown "Bank bill pay"), `fileName`, `status`.
+  - I'll strip `.csv` for the RECEIVED VIA column.
+  - **D6:** what values can `status` take? Duplicates and quarantined rows never reach the account, so I expect POSTED only. Is POSTED the only value, or is there a REVERSED I should design for?
+
+**Wizard (NIS-10).**
+- `GET /api/account/service-addresses`, per row: `id` (SA-0001), `address` (structured), `commodity`, `status`. With one address the Stop and Move screens show it read-only, as in the design; with several, a select.
+- `POST /api/addresses/check` takes `{address: {line1, city, state, postalCode}}`.
+  - It returns 200 with `{serviceable, services[]}`. That drives "Address found in our service area · gas service available" and Start's read-only "Service: Gas" field.
+  - "Not serviceable" is a 200 with `serviceable: false`, never an error. A malformed address is 422 with field errors.
+  - I call it when the address fields are complete (on blur) and again on Continue.
+- `POST /api/service-requests`: the body is the event payload minus `requestId`, `accountId` and `submittedAt`.
+  - START: `start.address`, `start.date`, `meterAccess.phone` and `meterAccess.notes` (optional).
+  - STOP: `stop.serviceAddressId`, `stop.date`, `finalBill.delivery` (MAIL or EMAIL; `address` required when MAIL) and `finalReading`.
+  - MOVE: `stop` and `start`.
+  - All three: `notifyEmail`.
+- Gaps:
+  - **D7:** the design's second final-reading option is "Someone will be there". events.md shows only REMOTE. I propose the enum REMOTE | ON_SITE. NIS-5 needs the same values.
+  - **D8:** only the Move screen has the "Email me" checkbox. I'll send `notifyEmail` on every type, true by default. Please make it optional in the schema with default true, rather than add the checkbox to Start and Stop.
+  - **D9:** the Review screen's "I'm authorized to make changes to this account" checkbox. I recommend it stays a portal-only gate (Submit stays disabled until it is ticked) and is not sent: the token already proves who is acting, and an attestation field would also be needed in the event and the database. Say if you want it recorded.
+- **Idempotency in the portal:** one key per reviewed body, not per wizard session. Retries of the same body (double click, timeout, 5xx) reuse the key. Going back and editing after a failed submit makes a new key, so a 409 can only mean a bug or a second tab. On 409 the portal says "This request was already submitted with different details; start a new request" and resets the wizard. I'll put this wording into NIS-10's plan; it refines the card's "once per wizard session".
+
+**Status (NIS-11).** `GET /api/service-requests/{id}`, polled every 3 s until CONFIRMED or REJECTED.
+- Needs `id`, `type`, `status`, `submittedAt`, `correlationId` ("Quote this reference"), `timeline[]`, `rejection` and `details`.
+- "· from the customer portal" and "We'll email you" are fixed copy, shown when `details.notifyEmail` is true. "Updates to" shows the email from `/me`.
+- Gaps:
+  - **D10:** the Request details panel shows "Stop service: 42 Elm Street, Columbus · Dec 19", but `details.stop` carries only `serviceAddressId`. I recommend the response echo the resolved address under `details.stop.address` (read-only, the account's own), rather than have the portal join on service-addresses.
+  - **D11:** what does a REJECTED timeline look like? I propose the final step is `REJECTED` instead of `CONFIRMED` (whichever happened), with `rejection: {reasonCode, reasonText, at}`. A failed address check at submit is a 422 on the POST, never a REJECTED request. Please confirm both.
+- CHANGE OR CANCEL is a snackbar, with no endpoint (agrees with NOT DOING).
+- `GET /api/service-requests` (the list): **the portal will not call it.** Overview uses the summary's newest open request plus the activity feed, and the SERVICE REQUESTS nav item opens the wizard. Keep it or drop it, as you prefer.
+
+**Ops: work queue (NIS-12).** All calls need `ops-admin`.
+- `GET /api/ops/work-queue?status=PENDING`, per row: `requestId`, `type`, `accountId`, `submittedAt`, `details` (the request body).
+- `POST …/confirm` takes no body and returns 200 with the updated item.
+- `POST …/reject` takes `{reasonCode, reasonText}`. Both fields are required, and `reasonText` is customer-facing (max length?); a missing field is a 422.
+- Confirming or rejecting an item that is no longer PENDING returns 409. The portal shows "Already handled" and refreshes.
+- `GET` and `PUT /api/ops/settings` use `{autoConfirm, autoConfirmDelaySeconds}`. The PUT returns the stored settings. What range is valid for the delay? 422 outside it.
+
+**Ops: payment runs (NIS-13).** All calls need `ops-admin`. The design's tiles and table need the following.
+- `GET /api/ops/payment-runs?limit=10`, per run: `runId`, `fileName`, `receivedAt`, `startedAt`, `finishedAt` ("took 41 s"), `rowsTotal` (nullable: "—" on a rejected file), `rowsPosted`, `rowsQuarantined` (nullable), `postedAmount` (Money, "$171,306.18 total"), `status`, `statusReason`.
+  - **D13:** `status` needs at least POSTED | NEEDS_REVIEW | REJECTED, plus RUNNING if a run can be listed mid-flight. `statusReason` carries file-level codes like "bad header", from NIS-7's list. The draft says only "counts and status".
+- `GET …/{runId}/quarantine`, per row: `rowNumber`, `accountId` (as written in the file), `amountRaw`, `reasonCode` and an optional `detail`.
+  - **D14:** `amountRaw` must be the raw string, not Money: the design shows "12O.50", a letter O.
+  - The portal maps `reasonCode` to NIS-7's texts. The design's "(already posted Dec 3)" needs a value from the server: I propose `duplicateOfPostedOn` (date) on DUPLICATE rows, or a generic ops-only `detail` string.
+- `GET /api/ops/dead-letters/summary` returns `{emails: {count, windowHours}, events: {count, windowHours}}`, for "1 · Service Bus · last 24 h".
+- The Last run, Rows posted and Quarantined tiles are the newest run's fields.
+- DOWNLOAD, REPROCESS and the DEAD-LETTER QUEUE nav item are snackbars.
+
+### Errors, as the portal will treat them
+- **400** (bad or missing Idempotency-Key, malformed JSON) is a portal bug: a generic "Something went wrong" banner with `detail`, never field errors.
+- **401:** one silent token renew (oidc-client-ts), then the call is retried once. If it fails again, the portal redirects to sign-in.
+- **403:** the not-authorised page. **404:** "not found" in place of the panel or page.
+- **409:** on submit, D-idempotency above; on ops confirm or reject, "Already handled" and a refresh.
+- **422:** mapped to form fields through `errors[]`.
+  - **D15:** please fix each entry's shape as `{pointer, message}`, where `pointer` is an RFC 6901 JSON Pointer into the request body (e.g. `/start/address/postalCode`), so I can map errors to fields mechanically.
+  - An entry I can't map goes in the banner.
+- **429** (APIM rate limits, NIS-27) and **5xx**/network: a retry button. Submit retries reuse the same key. **D16:** add 429 to the shared responses, so the generated types and mocks include it.
+- The portal always shows `detail` or its own text, and never `title` alone; problem `type` URIs are not shown.
+
+### Role gating, as the portal will do it
+- Ops routes (`/ops/**`) render only when `/api/me.roles` contains `ops-admin`. Nav and direct URL both hit the same route guard; without the role the guard shows the not-authorised page, and no ops call is made.
+- Gating reads `/me.roles`, not token claims, because Keycloak (`realm_access.roles`) and Entra (`roles`) put roles in different claims; `/me` makes them one shape. **D17:** please confirm `/me.roles` is normalised to `["customer"]` and `["ops-admin"]`, and what a user with both roles gets.
+- The portal's gating is presentation only. The server enforces every role and account rule, and NIS-8's test proves the portal guard by deleting it.
+
+### Generated types and mocks (D12, asks on plan item 4)
+- **D12a:** the portal's tests need more than one example per operation (the polling test walks SENT_TO_BILLING → CONFIRMED, plus REJECTED, empty lists, 404, 409 and 422). Please use named `examples` in the spec, and have the generator export them by operation and name. Each handler should return the default example, so a test can swap one in with `server.use(...)`.
+  - Minimum set: a request at SENT_TO_BILLING, at CONFIRMED and at REJECTED; empty activity, statements and payments; a 404 request; a 409 submit; a 422 submit with two field errors; a payment run in each status; a quarantine row with `amountRaw: "12O.50"`.
+- **D12b:** the output is gitignored, so `predev` and the typecheck/lint scripts need the hook too, not only `prebuild` and `pretest`. Otherwise a fresh worktree's `npm run dev` and its editor fail on missing imports.
+
+### Display conventions (no contract change)
+Money is formatted as USD from decimal strings, with no float maths. Timestamps are shown in the browser's time zone; the design's 9:14 AM for 14:14Z is Eastern. Dates are shown as in the design.
+<!-- SECTION:NOTES:END -->
