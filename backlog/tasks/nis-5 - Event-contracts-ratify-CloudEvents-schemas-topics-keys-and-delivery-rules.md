@@ -1,11 +1,11 @@
 ---
 id: NIS-5
 title: 'Event contracts: ratify CloudEvents schemas, topics, keys and delivery rules'
-status: In Progress
+status: Done
 assignee:
   - services
 created_date: '2026-12-05T05:34:48Z'
-updated_date: '2026-12-05 17:57'
+updated_date: '2026-12-05 17:58'
 labels:
   - sat
   - contract
@@ -29,12 +29,12 @@ Turn `docs/contracts/events.md` (DRAFT) into JSON Schemas under `contracts/event
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 JSON Schemas and fixtures exist; a test validates every fixture (valid pass, invalid fail)
-- [ ] #2 services/contracts-java exposes the event types; producers and consumers use it
-- [ ] #3 The Data lane has restated the contract on this card; differences resolved
-- [ ] #4 Counsel convened; synthesis and John's decision on the card
-- [ ] #5 No customer name, address or email field in any event (never-exempt class 4)
-- [ ] #6 docs/contracts/events.md marked RATIFIED
+- [x] #1 JSON Schemas and fixtures exist; a test validates every fixture (valid pass, invalid fail)
+- [x] #2 services/contracts-java exposes the event types; producers and consumers use it
+- [x] #3 The Data lane has restated the contract on this card; differences resolved
+- [x] #4 Counsel convened; synthesis and John's decision on the card
+- [x] #5 No customer name, address or email field in any event (never-exempt class 4)
+- [x] #6 docs/contracts/events.md marked RATIFIED
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -273,4 +273,18 @@ Clean round: no FIX NOW (FIX NOW count by round: 2 → 1 → 0). R2-F1 verified 
 - R3-F5 Primitive notifyEmail defaults to false when missing: DROPPED (reviewer: old behaviour; the schema requires the field and producers are held to it).
 - CodeQL: no open alerts on the finished analyses; Java analysis pending at review time (checked before merge).
 - examined: the reviewer's list, verbatim: "Range ea2edb4..38f2611, 28 lines, 2 files. ServiceRequestRejected.java (full); RecordSchemaParityTest.java (diff); RecordRoundTripTest.java; Contracts.java (STRICT mapper); docs/contracts/events.md (10–16, 66, 85–92). Context: the card, .claude/agents/reviewer.md, docs/process/shared/code-review.md. Commands: gh pr view 9; git diff --stat, git diff, git log on the range; tools/dev/mvn -B verify (47, green); scratch-clone probe with @JsonCreator removed (1 error); gh api code-scanning alerts and analyses, merge commit parents; gh pr checks 9, gh run view 47550394949; /code-review high; git status --short (clean). Not done: card-review.md and nis-implement §3 not re-read this round."
+
+## Done (2026-12-05): PR #9 squash-merged as a353805
+Shipped:
+- contracts/events/: envelope and four event schemas (2020-12, every object closed), 21 fixtures, topics.json (six topics keyed by account id).
+- services/contracts-java:
+  - records, Topics, EventTypes and the shared enums;
+  - RejectReasonCode with the canned texts (the producer refuses other text; readers rebuild it);
+  - EventIds (UUID v5) and EventGuards.requireAccountMatch.
+- contracts/account-internal.openapi.yaml: the lookup, Mock CIS only.
+- Docs: ADR-008; events.md RATIFIED; architecture §2/§5 (internal-audience table); lanes.md (Platform agreed).
+AC #2 as planned: the module is the only home of the event types; NIS-14/17/18/19 adopt it (ACs added).
+Checks: CI green at 38f2611 (services, portal, tools, both CodeQL); CodeQL 0 open (#6 SHA-1 dismissed as a false positive with reason).
+Size: planned L (band ~1,200 by John) -> actual 994 code / 65 comment / 428 test.
+Review: 3 rounds (FIX NOW 2 → 1 → 0); ten guards proven by deletion; deferred items on NIS-14/17/18 or as gaps.
 <!-- SECTION:NOTES:END -->
