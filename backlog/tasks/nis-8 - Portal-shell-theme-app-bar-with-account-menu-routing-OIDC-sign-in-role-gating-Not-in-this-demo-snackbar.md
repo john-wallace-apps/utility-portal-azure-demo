@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05T05:34:50Z'
-updated_date: '2026-12-05 17:40'
+updated_date: '2026-12-05 17:44'
 labels:
   - sat
 dependencies:
@@ -326,5 +326,23 @@ Reviewer type `reviewer` (loaded in this session).
   - the .env.example, lane-stack.sh and test-ports.sh VITE_ lines; oidc-client-ts 3.5.0 AccessTokenEvents.load and the silent-renew paths; MSW 3.0.9 option names;
   - gh pr view and gh pr checks 7; the CodeQL alerts GET; git diff --stat, --numstat and full diffs; npx vitest run (10 files, 86 passed);
   - a scratch clone at 1e43b92 (baseline; guard mutation with 12 failed; MSW unhandled-request probe; the callback landing probe; vite build);
+  - /code-review high.
+
+## Review dispositions — round 2 (1e43b92..0c95440)
+Clean round: no FIX NOW. The reviewer confirmed the F1 fix by deleting it (the landing test fails) and checked F2's evidence.
+- **R2-1 (no test for the `read.user !== null ||` half; a UX flicker if simplified away): CARDED NIS-38** (DEFER).
+- **Pre-existing (a stale signed-in reading across navigation after expiry; server-enforced): CARDED NIS-38** (DEFER).
+- **Nit (landing test not under StrictMode): CARDED NIS-38** (DEFER).
+- **Pre-existing (a return path of /auth/callback would spin; unreachable): CARDED NIS-38** (DEFER).
+- **Pre-existing (authFailed sticky): DROPPED**, as in round 1, F8. It fails closed.
+- **Nit (a spinner on navigation while signed out): DROPPED.** It fails closed, and sessionStorage reads don't hang.
+- **Nit (React.ReactNode global type): DROPPED.** It resolves, and CI is green.
+- **CodeQL:** only #5 (medium, pre-existing, carded NIS-38). Nothing new. All six checks pass at 0c95440.
+- **Examined:** the reviewer's list, verbatim:
+  - git diff --stat, --numstat and the full non-image diff over 1e43b92..0c95440;
+  - useSession.ts (whole), AuthCallbackPage.tsx, the status uses in SignInPage.tsx and RequireAccess.tsx, both screenshots;
+  - reviewer.md, code-review.md, card-review.md, the card;
+  - gh pr view and gh pr checks 7; the CodeQL alerts GET;
+  - npx vitest run (11 files, 87 passed); two guard mutations in a scratch clone at 0c95440;
   - /code-review high.
 <!-- SECTION:NOTES:END -->
