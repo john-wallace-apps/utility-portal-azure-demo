@@ -7,7 +7,7 @@ status: Done
 assignee:
   - platform
 created_date: '2026-12-05T05:34:47Z'
-updated_date: '2026-12-05 17:19'
+updated_date: '2026-12-05 17:20'
 labels:
   - sat
   - foundation
@@ -38,7 +38,7 @@ Every PR is built, tested and scanned, and main is protected.
 - [x] #1 A PR runs CI and CodeQL and shows both checks
 - [x] #2 Dependabot is configured for all four ecosystems
 - [x] #3 Workflows declare least-privilege permissions
-- [ ] #4 docs/process/ruleset.md and its JSON exist; John has applied the ruleset (his word on the card)
+- [x] #4 docs/process/ruleset.md and its JSON exist; John has applied the ruleset (his word on the card)
 - [x] #5 A planted vulnerable line (e.g. SQL built by string concatenation) raises a CodeQL alert on a throwaway PR, then the PR is closed
 <!-- AC:END -->
 
@@ -208,4 +208,12 @@ CodeQL: 0 open alerts on PR #3.
 - main-history's live copy matches its file.
 - main-merge-gate's live copy has two fields the file lacks, both GitHub defaults: require_extra_approval_for_unattributed_changes=true and required_reviewers=[]. Being checked on a real PR.
 - This note's board commit is the PUSHED check.
+
+2026-12-05 ruleset verify, per docs/process/ruleset.md:
+- (1) A board commit printed PUSHED, with the remote note "Bypassed rule violations: Changes must be made through a pull request; 5 of 5 required status checks are expected".
+- (2) rules/branches/main lists deletion, non_fast_forward, pull_request and required_status_checks.
+- (3) `gh pr checks 5 --required` lists all five checks. Dependabot PR #5's mergeStateStatus is CLEAN with reviewDecision null, so the defaulted require_extra_approval_for_unattributed_changes=true does not demand an approval.
+- (4) The live copy matches main-history.json. main-merge-gate differs only by those two GitHub-default fields; add them to the JSON in NIS-35 so the comparison is exact.
+- Not yet observed: plain `gh pr merge` on a red PR (R2-F1). It needs a red PR, so it goes to NIS-35.
+- AC #4 is now checked.
 <!-- SECTION:NOTES:END -->
