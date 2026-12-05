@@ -213,3 +213,24 @@ during implementation; group by topic.
 - **Postgres checks the primary key before a foreign key on INSERT**, so a duplicate id with a missing parent raises 23505 on the key (tested in mock-cis).
 - **After a constraint violation inside a transaction, Postgres refuses further statements.** The batch's rows are single autocommitted INSERTs, so the follow-up read of the original is a fresh statement.
 - **Running a service on the host:** use JDK 21 (`/usr/libexec/java_home -v 21`); the default `java` may be older. Host startup against a lane stack's Postgres measured 208 s (Flyway 55 s) on 2026-12-05.
+
+## Services: calling another service (NIS-15)
+
+- **Use `ServiceTokens.clientCredentials(...)` from service-security for every /internal call.** It fixes the token
+  cache's principal to the service; the default `OAuth2ClientHttpRequestInterceptor` keys it by the user in the
+  security context (one token per customer). Its failure handler drops the cached token on a 401/403, so the next
+  call fetches a fresh one.
+- **Read a downstream response with `RestClient...exchange(...)`, not `retrieve()`.** The default status handler's
+  exceptions carry the response BODY in their message, which a log line or a problem detail would then leak.
+- **Spring's token client reports a token endpoint 401 as `invalid_token_response`,** with the real status in a
+  `HttpClientErrorException` two causes down. Log that status (walk the chain), never the message (it quotes the
+  body). The configured `OAuth2ErrorResponseErrorHandler` did not run in Spring Security 6.5.11's
+  `RestClientClientCredentialsTokenResponseClient`.
+- **A relayed problem+json keeps the downstream's `instance`,** which names an internal route. Strip it.
+- **A guard behind a second fail-closed check cannot be proven on a real endpoint.** Probe it on a path with no
+  endpoint: refused is 403, passed is 404 (the account-claim guard in SecurityConfig vs `CurrentAccount.of`).
+- **The lane stack's Keycloak keeps the realm it started with** (no volume, imported only at container start).
+  To drive against a newer realm without a restart, POST the realm file through the admin API with the
+  placeholders substituted (never committed), and delete it afterwards. Check the worktree's `.env` has every key
+  first: a worktree bootstrapped before a key existed silently substitutes an empty secret.
+

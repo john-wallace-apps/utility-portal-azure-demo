@@ -1,6 +1,20 @@
+# Every endpoint, credential and switch comes from env: the same image runs locally and in Azure.
 spring:
   application:
     name: account-service
+  datasource:
+    # Connects as account_svc, which owns schema account (docs/contracts/database.md). In Azure the
+    # password comes from Key Vault through the Container App's secret reference, never a literal.
+    url: ${ACCOUNT_DB_URL}
+    username: ${ACCOUNT_DB_USER:account_svc}
+    password: ${ACCOUNT_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 5
+  flyway:
+    # Flyway runs as the owning login. The seed location switch arrives with NIS-14.
+    schemas: account
+    create-schemas: false
+    locations: classpath:db/migration
 server:
   port: ${SERVER_PORT:8080}
 management:
@@ -12,3 +26,21 @@ management:
     health:
       probes:
         enabled: true
+demo:
+  # The token claim holding the customer's account id (account-api.md "Account from the token").
+  account-claim: ${ACCOUNT_CLAIM:account_id}
+  jwt:
+    # All required: a blank value stops startup (service-security ServiceJwt).
+    issuer-uri: ${JWT_ISSUER_URI:}
+    jwk-set-uri: ${JWT_JWK_SET_URI:}
+    role-claim: ${JWT_ROLE_CLAIM:}
+    user-audience: ${USER_AUDIENCE:account-api}
+    account-internal-audience: ${ACCOUNT_INTERNAL_AUDIENCE:account-internal}
+  cis:
+    # Required, no defaults: a blank URL or secret stops startup (service-security ServiceTokens).
+    base-url: ${CIS_BASE_URL:}
+    token-uri: ${CIS_TOKEN_URI:}
+    token-scope: ${CIS_TOKEN_SCOPE:}
+    client-id: ${CIS_CLIENT_ID:account-service}
+    client-secret: ${CIS_CLIENT_SECRET:}
+    timeout: ${CIS_TIMEOUT:5s}

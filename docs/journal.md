@@ -217,3 +217,21 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
   0 portal sessions after each sign-out.
 - Found: the worktree's `.env` predated the merge and lacked three `VITE_*` keys.
 
+
+## 2026-12-05 15:12–16:10 ET · NIS-15 (Account Service billing reads and address check through the Mock CIS) · Services, nisource-interview-45
+
+- Picked up Services from nisource-interview-9d's handoff. The plan sized at L, not the card's S, so the counsel sat
+  (core four plus Security). It changed the plan:
+  - the decoder takes this service's own two audiences, so a service token is 403 as the contract says;
+  - `ServiceTokens` was added to service-security, the one client-credentials client for every CIS caller,
+    with env names CIS_* agreed with Platform and Data;
+  - a scoped OpenRequests test, CIS bodies kept out of exceptions and logs, and a fixed service principal on the
+    token cache;
+  - AC #4 was reworded to the ownership lookup, with the HTTP-level 422 left on NIS-14.
+- Shipped: five customer operations, passthrough of CIS shapes, the address check forwarded unparsed, 503 and 403
+  problems with fixed text, compose wiring. 38 Account Service tests; 11 guards proven by deletion.
+- Found while driving the real chain (NIS-21's realm loaded through the admin API):
+  - the relayed 422 showed the CIS's internal `instance` route; it is now stripped;
+  - a wrong client secret logged only an exception class; it now logs the token endpoint's status.
+- Issues: the `backlog` CLI is not on a non-login shell's PATH (it lives under nvm). Stopping a stale process
+  from another worktree was refused by the auto-mode classifier, so the lane's Keycloak was not restarted.

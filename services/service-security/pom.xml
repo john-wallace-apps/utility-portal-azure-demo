@@ -10,6 +10,8 @@
   </parent>
 
   <!-- Shared JWT validation for every service (NIS-16): issuer, audience AND role, problem+json 401/403.
+       And the outbound half (NIS-15): ServiceTokens, the one client-credentials client for calling
+       another service's /internal API.
        The one home in code of architecture.md §5 "Internal audiences". A plain library jar (no repackage);
        it inherits the parent's web and actuator starters, which its services carry anyway. -->
   <artifactId>service-security</artifactId>
@@ -19,6 +21,12 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+    </dependency>
+    <dependency>
+      <!-- The library, not the starter: ServiceTokens builds its registration in code, so no Boot
+           auto-configuration of OAuth2 login or client registrations reaches any service. -->
+      <groupId>org.springframework.security</groupId>
+      <artifactId>spring-security-oauth2-client</artifactId>
     </dependency>
   </dependencies>
 </project>

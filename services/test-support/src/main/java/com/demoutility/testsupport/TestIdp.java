@@ -73,6 +73,16 @@ public final class TestIdp {
         return sign(key, claims(issuer(), audience, Instant.now().plusSeconds(300), roles));
     }
 
+    /**
+     * A valid token with extra claims (an account claim, a client id) beside the roles. An extra claim
+     * named like a standard one replaces it.
+     */
+    public String token(String audience, Map<String, Object> extraClaims, String... roles) {
+        JWTClaimsSet.Builder b = new JWTClaimsSet.Builder(claims(issuer(), audience, Instant.now().plusSeconds(300), roles));
+        extraClaims.forEach(b::claim);
+        return sign(key, b.build());
+    }
+
     public String expiredToken(String audience, String... roles) {
         return sign(key, claims(issuer(), audience, Instant.now().minusSeconds(600), roles));
     }
