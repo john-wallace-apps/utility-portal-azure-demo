@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05T05:34:48Z'
-updated_date: '2026-12-05 17:04'
+updated_date: '2026-12-05 17:31'
 labels:
   - sat
   - contract
@@ -318,4 +318,24 @@ No objection to anything else. With 1, 2 and 7 answered, I consider the seam agr
   - A login with no service role: FATAL "permission denied for database utility".
 - Size: L, 377 code / 103 comment / 481 test.
 - Next: reviewer round 1.
+
+## Review dispositions — round 1 (merge-base..6aa1bd2)
+Reviewer: typed `reviewer` agent.
+- F1 Schema had no home for NIS-4 fields (givenName, cisOrderNumber, line2, decidedBy enum, submittedAt): FIXED in 2bde242.
+  - Added cis.customer_account.given_name, service_address.line2, work_item.submitted_at and cis_order_number.
+  - decided_by CHECK is AUTO|CLERK, and it is set exactly when the item is decided.
+  - Seed and database.md updated; tests decidedByIsAutoOrClerkNeverAPerson, aDecidedItemSaysWhoDecided and theDemoCustomerIsGreetedByGivenName.
+  - Also added, at Services' ask: the rejection check (reason code and text set exactly when REJECTED).
+- F2 The grant matrix probed one table, so a later grant on cis.customer_account passed: FIXED in 2bde242. Test theOnlyCrossSchemaRightsAreCisReadingTheTwoRunTables runs one catalog query over every table, sequence and schema. Proven by planting the reviewer's exact grant (`GRANT USAGE ON SCHEMA cis TO account_svc; GRANT SELECT ON customer_account TO account_svc`): it fails (guards-proven.txt).
+- F3 CodeQL had 3 high java/concatenated-sql-query alerts in SchemaDatabase: FIXED in 2bde242. Logins are created via server-side format(%I, %L) on bound parameters, with no concatenation. Re-read on the new head's checks.
+- F4 Columns allow values the API forbids (started_at, status_reason, reason codes, activity file_name, SR-10311 meterAccess): CARDED NIS-37 (DEFER; a contract change, gated).
+- F5 Evidence script stale for one guard; stray lines: FIXED in 2bde242. Script matches the code, and the output regenerated from a full run (26 PROVEN) plus the rejection guard (27).
+- F6 Password comments overstated what is hidden: FIXED in 2bde242 (01-roles.sh and database.md reworded). NIS-34 noted not to copy the pattern for real passwords.
+- F7 Seeded run figures differ from the API spec's examples: DROPPED (reviewer: they are examples; Services aligns to the seed).
+- Inner review item 8 (compose `:-` defaults): DROPPED (chosen with Platform, published placeholders). Item 10 (synthetic address ids, hashtext INT_MIN): DROPPED (reviewer's reasons).
+- Reviewer note on Azure (pgaadauth may not give the admin ADMIN): routed as a note on NIS-34.
+- CodeQL: alerts #2, #3 and #4 fixed (F3).
+- examined: all 29 files in the range; NIS-4's two yaml specs at 6ab072c1; payment-file.md; the card's plan, the synthesis and the restatement; code-review.md, card-review.md, nis-implement §3. Commands: git diff/show, gh pr view/checks, the code-scanning API, CI logs, the worktree suite, two planted-guard runs in a scratch clone, /code-review high.
+- Re-driven after the fixes (fresh lane stack): the 3 migrations and seeds applied as their logins; balance 128.47; contact "Jordan Rivera / Jordan"; SR-10311 "AUTO CIS-771093"; account_svc denied schema cis; cis_svc denied payment_ops.outbox.
+- Suite: 62 run, 0 failed.
 <!-- SECTION:NOTES:END -->
