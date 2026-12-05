@@ -3,10 +3,11 @@ id: NIS-4
 title: >-
   Account API contract: ratify the OpenAPI spec for customer, ops and internal
   endpoints
-status: Services
+status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:48Z'
+updated_date: '2026-12-05 08:05'
 labels:
   - sat
   - contract
