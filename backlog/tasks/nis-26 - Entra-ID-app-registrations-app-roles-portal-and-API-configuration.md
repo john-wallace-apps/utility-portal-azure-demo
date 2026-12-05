@@ -5,6 +5,7 @@ status: Platform
 assignee:
   - platform
 created_date: '2026-12-05T05:35:00Z'
+updated_date: '2026-12-05 16:49'
 labels:
   - mon
 dependencies:
@@ -29,3 +30,9 @@ Free Entra tenant: an SPA registration for the portal, an API registration expos
 - [ ] #2 Tokens carry the roles and account claim the services expect
 - [ ] #3 No code change between Keycloak and Entra, only configuration
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 from NIS-4 (Account API contract) counsel and John's decision, relayed by Services; details on the NIS-4 card (backlog/tasks/nis-4 - Account-API-contract-ratify-the-OpenAPI-spec-for-customer-ops-and-internal-endpoints.md). Entra: prove the account claim early; its name is configurable (ACCOUNT_CLAIM); the fallback maps oid to the account server-side.
+<!-- SECTION:NOTES:END -->
