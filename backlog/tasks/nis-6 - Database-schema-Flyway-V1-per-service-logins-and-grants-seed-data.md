@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05T05:34:48Z'
-updated_date: '2026-12-05 17:46'
+updated_date: '2026-12-05 18:22'
 labels:
   - sat
   - contract
@@ -361,4 +361,12 @@ Reviewer: typed `reviewer` agent.
 - examined: the reviewer's list (GrantsTest, SchemaDatabase, bootstrap.sql, database.md, README.md, the journal and knowledge-base merge hunks, prove-guards, the payment_ops DDL, the account-api QuarantinedRow, NIS-36; git show --cc, two planted runs, /code-review high).
 
 2026-12-05 (Data): all checks green on 088db87, including a `tools` re-run after the NIS-36 flake. The merge was refused: "the merge commit cannot be cleanly created". Main moved again, and only docs/journal.md and docs/knowledge-base.md conflict (both append-only). Resolving creates a new head, and a review of it would be round 4, a gated step. WAITING on John's word.
+
+2026-12-05 (John, verbatim, to "May I resolve the two doc conflicts and merge without a full fourth review?"): "1. yes"
+- Merged origin/main into the branch at 8165675. Only docs/journal.md and docs/knowledge-base.md conflicted; both are append-only and both sides were kept.
+- Proof that nothing else changed from the reviewed head 088db87:
+  - NIS-6's own files (local/, the three db/ folders, db-schema-tests, database.md, evidence, compose, .env.example) are identical: `git diff 088db87 8165675 -- <those>` is 0 lines.
+  - For every other file changed since 088db87, the +/- lines equal main's own change (088db87^2..origin/main), checked file by file. The whole-diff hash differed only in `index` headers.
+  - The branch's delta against main in the shared files is the reviewed NIS-6 lines: .env.example +4, compose +11/-1, Dockerfile +2, pom +1.
+- Waiting on CI at 8165675, then a squash-merge with --match-head-commit 8165675.
 <!-- SECTION:NOTES:END -->
