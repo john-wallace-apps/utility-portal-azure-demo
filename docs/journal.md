@@ -76,3 +76,11 @@ discoveries. Summary level. Newest at the bottom.
   guard fail closed (loading, error) and gave the no-account user a home, so `/` can't loop.
 - Discovery: proving `safeReturnTo` by deletion showed the `//` and `/\` prefix checks add nothing next
   to `new URL(v, origin).origin === origin`, so they were dropped and the URL check is the one tested.
+- 12:10 Phase B on the ratified NIS-4 contract: the API client, the session from GET /api/me, and the generated mocks.
+  The cross-user test caught `queryClient.clear()` leaving a mounted screen on user A's data; switched to `resetQueries()`.
+- 12:30 Driven against a throwaway Keycloak realm on the UI ports: PKCE redirect, callback, the not-authorised page on an ops URL,
+  sign-out with id_token_hint (Keycloak: 0 sessions after). The debug Chrome had to be fully quit (Cmd-Q) to move from 9513 to 9515.
+- 12:45 Review round 1, F1: after sign-in the user detoured through /sign-in to their home page. The session had read "signed out"
+  on /auth/callback before the token exchange finished. Reproduced only with a realistic delay in the fake exchange. Fixed by
+  making "signed out" hold only for the path it was read on. Renewal was proven live: with a 120 s token, a new token was issued
+  before expiry and the page stayed put.

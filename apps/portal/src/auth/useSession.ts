@@ -20,7 +20,11 @@ export function useSession(auth: AuthClient): SessionState {
   const api = useApi();
   const queryClient = useQueryClient();
   const location = useLocation();
-  const [user, setUser] = useState<CurrentUser | null | undefined>(undefined);
+  // The user as last read, and the path it was read on. "Signed out" only holds for that path: after
+  // a navigation (above all /auth/callback → the return path, where the token exchange has just
+  // stored a user) the state is "loading" until the user is re-read. This is decided during render,
+  // so no guard can redirect to /sign-in on a stale reading (review round 1, F1).
+  const [read, setRead] = useState<{ user: CurrentUser | null; path: string } | undefined>(undefined);
   const [authFailed, setAuthFailed] = useState(false);
   const lastSubject = useRef<string | null>(null);
 
@@ -32,12 +36,14 @@ export function useSession(auth: AuthClient): SessionState {
         const subject = current?.subject ?? null;
         if (lastSubject.current !== null && lastSubject.current !== subject) void queryClient.resetQueries();
         lastSubject.current = subject;
-        setUser(current);
+        setRead({ user: current, path: location.pathname });
       },
       () => live && setAuthFailed(true),
     );
     return () => { live = false; };
   }, [auth, queryClient, location.pathname]);
+
+  const user = read && (read.user !== null || read.path === location.pathname) ? read.user : undefined;
 
   const me = useQuery({
     queryKey: ['me', user?.subject],

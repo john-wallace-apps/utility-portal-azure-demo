@@ -84,3 +84,18 @@ during implementation; group by topic.
   plus an origin comparison; WHATWG treats `\` as `/`, so `/\host` is caught) and test it with
   path-carrying values like `//evil.example/overview`. A bare `//evil.example` passes even without
   the check, because the function returns only a path (`/`).
+
+## Portal: TanStack Query cache across users (NIS-8)
+- `queryClient.clear()` empties the cache, but a component already mounted keeps rendering the data it
+  holds. To make sure user B never sees user A's data without a page reload, use `resetQueries()`, which
+  resets every query to its initial state and refetches the active ones. `clear()` is fine just before a
+  full-page redirect (sign-out).
+
+## Portal: OIDC callback races (NIS-8)
+- A session hook that reads the stored user on /auth/callback sees "signed out", because the token
+  exchange is still in flight. If the route guard trusts that reading after the navigation to the
+  return path, it redirects to /sign-in. Treat a "signed out" reading as valid only for the path it was
+  taken on, and decide that during render, not in an effect: a child `<Navigate>`'s effect runs before
+  the parent's.
+- A test only catches this if the fake `completeSignIn` takes time (a 30 ms delay). With an instant fake,
+  the race never happens.
