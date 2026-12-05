@@ -7,6 +7,7 @@ status: Platform
 assignee:
   - platform
 created_date: '2026-12-05T05:35:00Z'
+updated_date: '2026-12-05 16:49'
 labels:
   - mon
 dependencies:
@@ -33,3 +34,9 @@ APIM Consumption in front of the Container Apps: import `contracts/account-api.o
 - [ ] #3 Rate limit returns 429 when exceeded (demo-able)
 - [ ] #4 Policies are in source (Bicep or APIM policy files), not hand-edited in the portal
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 from NIS-4 (Account API contract) counsel and John's decision, relayed by Services; details on the NIS-4 card (backlog/tasks/nis-4 - Account-API-contract-ratify-the-OpenAPI-spec-for-customer-ops-and-internal-endpoints.md). APIM: import contracts/account-api.openapi.yaml as OpenAPI 3.0.3; enforce ops-admin on /ops/** by policy (each operation's x-required-role), since APIM ignores OpenAPI security; route /api/ops/** to the Mock CIS and the rest to the Account Service; keep servers relative (/api) to avoid /api/api; NEVER import cis-internal.openapi.yaml.
+<!-- SECTION:NOTES:END -->
