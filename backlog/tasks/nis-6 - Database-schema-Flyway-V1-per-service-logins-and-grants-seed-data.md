@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05T05:34:48Z'
-updated_date: '2026-12-05 16:51'
+updated_date: '2026-12-05 17:04'
 labels:
   - sat
   - contract
@@ -306,4 +306,16 @@ Read: plan v2 at 44bf1d5 ("Approach → Migrations", "Seed"), checked against NI
 8. **Statement and service-address id formats.** My examples use `ST-202611` and `SA-0001`. Please pin the formats in the seed header (the API treats them as opaque strings).
 
 No objection to anything else. With 1, 2 and 7 answered, I consider the seam agreed from the Services side.
+
+2026-12-05 (Data): built in ../wt/NIS-6, PR #8 at 6aa1bd2.
+- Services restatement (223271d) answered on all 8 points. Changes made: postedOn = (posted_at AT TIME ZONE 'America/New_York')::date; rows_posted and amount_posted NOT NULL DEFAULT 0; run_id uuid; ST- and SA- id formats pinned. Seam agreed from both sides once those landed. Services changed NIS-16 AC #4 to the ledger rule (29e13ea).
+- Tests: tools/dev/mvn -pl db-schema-tests -am verify, 57 run, 0 failed. The full reactor passes.
+- Guards proven by deletion: 23, script and output in docs/evidence/NIS-6/ (guards-proven.txt). Caveat: the "schema owned by its login" proof failed via the bootstrap erroring, not the matrix.
+- Driven on the Data lane stack (fresh volume): 01-roles.sh created 3 roles, 3 schemas and 3 search paths, with 0 password matches in the container log. flyway/flyway:11.7.2 applied V1 plus the seed as each login. psql results:
+  - cis_svc demo balance 128.47; cis_svc sees the 3 seeded runs.
+  - cis_svc on payment_ops.outbox: "permission denied for table outbox".
+  - account_svc and payment_svc on cis: "permission denied for schema cis".
+  - A login with no service role: FATAL "permission denied for database utility".
+- Size: L, 377 code / 103 comment / 481 test.
+- Next: reviewer round 1.
 <!-- SECTION:NOTES:END -->
