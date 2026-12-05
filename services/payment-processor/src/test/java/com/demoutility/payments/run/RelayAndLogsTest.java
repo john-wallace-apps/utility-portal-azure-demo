@@ -53,16 +53,22 @@ class RelayAndLogsTest {
     @Test
     void theRelayPublishesEachEventOnceKeyedByAccountAndValidAgainstTheSchemas() throws Exception {
         h.service(3).process(Harness.sample("PAY-20261204.csv"));
+        // The broker is shared by every test class: read only what THIS drain publishes.
+        Map<org.apache.kafka.common.TopicPartition, Long> start;
+        try (KafkaConsumer<String, String> c = consumer()) {
+            var parts = c.partitionsFor("payments").stream()
+                    .map(p -> new org.apache.kafka.common.TopicPartition("payments", p.partition())).toList();
+            start = c.endOffsets(parts);
+        }
         Drained d = h.relay.drain();
         assertThat(d.published()).isEqualTo(1842);
         assertThat(d.pending()).isZero();
         assertThat(h.relay.drain().published()).isZero(); // nothing published twice by the relay itself
 
         List<ConsumerRecord<String, String>> records = new ArrayList<>();
-        try (KafkaConsumer<String, String> c = new KafkaConsumer<>(Map.of(
-                "bootstrap.servers", Harness.KAFKA.getBootstrapServers(), "group.id", "t-" + UUID.randomUUID(),
-                "auto.offset.reset", "earliest"), new StringDeserializer(), new StringDeserializer())) {
-            c.subscribe(List.of("payments"));
+        try (KafkaConsumer<String, String> c = consumer()) {
+            c.assign(start.keySet());
+            start.forEach(c::seek);
             long until = System.currentTimeMillis() + 30_000;
             while (records.size() < 1842 && System.currentTimeMillis() < until) {
                 c.poll(Duration.ofMillis(500)).forEach(records::add);
@@ -130,6 +136,12 @@ class RelayAndLogsTest {
             assertThat(text).doesNotContain(raw);
         }
         assertThat(text).doesNotContain("0000-1234-56").doesNotContain("128.47");
+    }
+
+    private static KafkaConsumer<String, String> consumer() {
+        return new KafkaConsumer<>(Map.of("bootstrap.servers", Harness.KAFKA.getBootstrapServers(),
+                "group.id", "t-" + UUID.randomUUID(), "auto.offset.reset", "earliest"),
+                new StringDeserializer(), new StringDeserializer());
     }
 
     private static JsonNode read(ObjectMapper json, String s) {

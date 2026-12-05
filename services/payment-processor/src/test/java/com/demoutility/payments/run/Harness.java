@@ -1,7 +1,7 @@
 package com.demoutility.payments.run;
 
 import com.demoutility.payments.cis.CisPaymentsClient;
-import com.demoutility.payments.cis.ClientCredentialsTokens;
+import com.demoutility.security.ServiceTokens;
 import com.demoutility.payments.outbox.OutboxRelay;
 import com.demoutility.payments.source.PaymentFile;
 import com.demoutility.testsupport.ServiceDatabase;
@@ -84,11 +84,10 @@ final class Harness {
     }
 
     PaymentRunService service(int attempts, int chunk) {
-        RestClient http = RestClient.builder().build();
-        ClientCredentialsTokens tokens = new ClientCredentialsTokens(http, cis.baseUrl() + "/token", "payment-processor",
-                "local-only-secret-9c1e", "", clock);
-        CisPaymentsClient client = new CisPaymentsClient(RestClient.builder().baseUrl(cis.baseUrl()).build(), tokens,
-                attempts, Duration.ofMillis(10));
+        CisPaymentsClient client = new CisPaymentsClient(RestClient.builder().baseUrl(cis.baseUrl())
+                .requestInterceptor(ServiceTokens.clientCredentials(cis.baseUrl() + "/token", "payment-processor",
+                        "local-only-secret-9c1e", "", Duration.ofSeconds(5)))
+                .build(), attempts, Duration.ofMillis(10));
         return new PaymentRunService(jdbc, tx, client, clock, chunk);
     }
 

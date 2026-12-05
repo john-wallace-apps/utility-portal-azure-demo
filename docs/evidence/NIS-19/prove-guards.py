@@ -44,8 +44,8 @@ PLANTS = [
      "if (!FILE_NAME.matcher(file.name()).matches()) {", "if (false) {",
      "PaymentRunTest", "aBadFileNameIsRefusedBeforeARunExists"),
     ("logs never carry the token (class 1)", SRC / "cis/CisPaymentsClient.java",
-     '                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokens.token())',
-     '                        .header(HttpHeaders.AUTHORIZATION, logged("Bearer " + tokens.token()))',
+     "        this.http = http;",
+     '        this.http = http.mutate().requestInterceptor((q, b, x) -> { var r = x.execute(q, b); log.info("headers {}", q.getHeaders()); return r; }).build();',
      "RelayAndLogsTest", "logsNeverCarryTheSecretTheTokenOrARawRow"),
 ]
 LOGGED = '\n    private static String logged(String h) { log.info("auth {}", h); return h; }\n}\n'
@@ -67,8 +67,6 @@ for name, path, old, new, cls, method in PLANTS:
     shutil.copy(path, backup)
     try:
         planted = text.replace(old, new, 1)
-        if "logged(" in new:
-            planted = planted.rstrip().rstrip("}") + LOGGED
         path.write_text(planted)
         out = run(cls, method)
         if re.search(r"Tests run:.*Errors: [1-9]", out):

@@ -1,10 +1,9 @@
 package com.demoutility.payments;
 
 import com.demoutility.payments.cis.CisPaymentsClient;
-import com.demoutility.payments.cis.ClientCredentialsTokens;
-import com.demoutility.payments.cis.TokenSupplier;
 import com.demoutility.payments.outbox.OutboxRelay;
 import com.demoutility.payments.run.PaymentRunService;
+import com.demoutility.security.ServiceTokens;
 import java.net.http.HttpClient;
 import java.time.Clock;
 import java.time.Duration;
@@ -36,21 +35,17 @@ public class ProcessorConfig {
     }
 
     @Bean
-    @ConditionalOnMissingBean
-    TokenSupplier cisTokens(@Value("${payments.cis.token-uri}") String tokenUri,
+    CisPaymentsClient cisPaymentsClient(@Value("${payments.cis.base-url}") String baseUrl,
+            @Value("${payments.cis.token-uri}") String tokenUri,
             @Value("${payments.cis.client-id}") String clientId,
             @Value("${payments.cis.client-secret}") String secret,
             @Value("${payments.cis.token-scope:}") String scope,
-            @Value("${payments.cis.timeout}") Duration timeout, Clock clock) {
-        return new ClientCredentialsTokens(http(timeout).build(), tokenUri, clientId, secret, scope, clock);
-    }
-
-    @Bean
-    CisPaymentsClient cisPaymentsClient(@Value("${payments.cis.base-url}") String baseUrl,
             @Value("${payments.cis.timeout}") Duration timeout,
             @Value("${payments.cis.attempts}") int attempts,
-            @Value("${payments.cis.backoff}") Duration backoff, TokenSupplier tokens) {
-        return new CisPaymentsClient(http(timeout).baseUrl(baseUrl).build(), tokens, attempts, backoff);
+            @Value("${payments.cis.backoff}") Duration backoff) {
+        return new CisPaymentsClient(http(timeout).baseUrl(baseUrl)
+                .requestInterceptor(ServiceTokens.clientCredentials(tokenUri, clientId, secret, scope, timeout)).build(),
+                attempts, backoff);
     }
 
     @Bean
