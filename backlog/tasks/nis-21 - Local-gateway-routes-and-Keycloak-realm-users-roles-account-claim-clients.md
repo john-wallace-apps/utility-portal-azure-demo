@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:57Z'
-updated_date: '2026-12-05 19:10'
+updated_date: '2026-12-05 20:09'
 labels:
   - sat
 dependencies:
@@ -215,4 +215,25 @@ counsel paid: yes. The KeyProvider leak, ops profile dead end and missing ops-ad
   - nginx quoted regexes eat a literal \\; the reject rule uses PCRE \x5c and \x3b.
   - Keycloak's jboss-logging still logs LOGIN_ERROR events with eventsEnabled=false. They hold the clientId and the error; the typed username appears only when a login uses it, and email login is off.
 - Next: the CI stack job, architecture.md §5, guard proofs, the drive on the platform stack, the PR.
+
+2026-12-05 14:51 ET, Platform: PR #14 open at 57447e4 (rebased on NIS-16's merge; .env.example and the journal resolved by keeping both sides). Reviewer round 1 spawned (reviewer type loaded). CI is running.
+- Guard proofs: all realm and gateway guards were removed alone, their tests failed, and they were restored. Index: docs/evidence/NIS-21/guard-proofs/README.md. The explicit /internal/ block is redundant with the default 404: no failure on deletion, recorded.
+- Drive: platform stack, real Chrome login as jordan, then the callback, a 204 preflight, and GET /api/me through the gateway to account-service (Spring 404; /me is NIS-9's). No PII or token in the gateway or Keycloak logs. docs/evidence/NIS-21/drive.md. The platform stack is stopped afterwards.
+- Size: L, 477 code / 19 comment / 368 test (card-size before rebase).
+- Promised: tell UI (NIS-9) and Services the PR number.
+
+## Review dispositions — round 1 (origin/main...57447e4)
+- F1 class-4 Keycloak log grep could never fail (pipefail + grep -q reads a match as 141): FIXED. The log is captured, then grepped. Proven with only eventsListeners reverted to [jboss-logging]: "FAIL Keycloak's log holds a sample email or name" (guard-proofs-round1.txt). 8aa6411.
+- F2 lookalike redirect check passed on an accepted redirect (200, no Location): FIXED. It now requires 400. Proven with only redirectUris -> ["*"]: "FAIL a lookalike redirect URI is refused with 400 (status 200)". `${PORTAL_ORIGIN}*` was NOT a removal: Keycloak 26.8 still refused the lookalike host (recorded). 8aa6411.
+- F3 "only mock-cis holds account.internal" reads the test's own dict: CARDED NIS-42 (a DEFER). Listed clients and users are already caught by per-principal checks.
+- F4 test-realm compose() does not unset exported stack vars: CARDED NIS-42.
+- F5 static scrub matches exact key names: CARDED NIS-42.
+- F6 PORTAL_ORIGIN hard-coded in test-realm.sh: DROPPED. The reviewer's reason: rare, and it fails loudly.
+- F7 fixed compose project: CARDED NIS-42.
+- F8 bad_uri regex also scans the query string: GAP. If we do nothing: a future encoded query value (a free-text or %2F cursor) gets 400 at the gateway. Today's contract query params are only status (enum) and limit (int).
+- F9 KB says 204 for a refused account_id change; it is 400: CARDED NIS-42.
+- F10 the ui lane stack's VITE_OIDC_AUTHORITY points at a Keycloak the ui profile does not run: GAP. If we do nothing: UI's own stack cannot sign in; it uses MSW or the platform stack (UI told).
+- F11 the PR said "live 46"; the suite runs 40: FIXED in the PR text (not code).
+- CodeQL: open alerts on refs/pull/14/merge = [] (reviewer). CodeQL java and js checks green. nginx, the realm JSON and Python are not scanned.
+- examined: the whole diff (origin/main...57447e4, 29 files, +1,534/-30). Read in full: the realm JSON, both nginx templates, compose (changed sections and postgres), .env.example, lane-stack.sh (env_file, compose, up), test-ports.sh, test-gateway.sh, test-realm.sh, test_realm.py, ci.yml, the guard-proof evidence and drive.md, and the architecture, KB and journal diffs. Context: account-api.openapi.yaml (paths, query params), mock-cis application.yml (audiences), portal vite.config.ts and main.tsx. Process: code-review.md, card-review.md, reviewer.md, the card. Commands: gh pr view 14, the three suites, docker compose config, lane-stack env ui (scratch state dir), the pipefail repro against upd-services-keycloak-1, the CodeQL alerts API, gh pr checks 14, the CI stack log, /code-review high 14, final git status and head check.
 <!-- SECTION:NOTES:END -->

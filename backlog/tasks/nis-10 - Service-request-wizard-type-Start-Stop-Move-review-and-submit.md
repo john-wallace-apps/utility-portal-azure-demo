@@ -5,7 +5,7 @@ status: Done
 assignee:
   - ui
 created_date: '2026-12-05T05:34:51Z'
-updated_date: '2026-12-05 19:02'
+updated_date: '2026-12-05 20:08'
 labels:
   - sun
 dependencies:
@@ -265,4 +265,8 @@ Reviewer: `reviewer` agent type, sha 57c458b confirmed at the start and the end.
 - NIS-14 (Services) carries three notes from this card's counsel.
 
 **Cleaned up:** the worktree and branch are removed; the throwaway Keycloak (`nis10-keycloak-throwaway`) and the dev server are stopped.
+
+2026-12-05 14:08 John decided the counsel VALUE split, answering "Should the Stop and Move screens keep the picker for accounts with more than one active service address?": "yes". The select stays as merged.
+
+2026-12-05 15:09 (read from `date`) time correction: the note headed "14:40" was written at 13:47 (commit 3e8d32e), and the one headed "14:08" (John's word on the select) at 15:08 (f362b96). Both times were guessed, not read. The commit times are the record.
 <!-- SECTION:NOTES:END -->

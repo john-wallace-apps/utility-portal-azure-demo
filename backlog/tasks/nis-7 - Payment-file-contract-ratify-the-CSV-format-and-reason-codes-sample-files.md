@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05T05:34:49Z'
-updated_date: '2026-12-05 19:03'
+updated_date: '2026-12-05 20:11'
 labels:
   - sat
   - contract
@@ -249,4 +249,31 @@ counsel paid: yes. F1 would have produced a run record counting a payment twice 
 - Open for John: the 128.47 demo-account row in PAY-20261204 (built in; easy to remove).
 - Routed: rehearsal reset to Platform (nisource-interview-95); reason_text to NIS-37; email volume to Services for NIS-18.
 - UI restatement (04649b9) also asked that DUPLICATE detail carry the date: the contract's detail table does.
+
+## Review dispositions — round 1 (3ed0e1f..7ef1143)
+- F1 The contract allowed amounts with 0 or 1 decimals, which the CIS Money pattern (`^-?\d+\.\d{2}$`) rejects as a whole-batch 422: FIXED in 1f9dd4d. A valid amount is sent as a two-place decimal string (96.2 → 96.20). Also in 08c6813, from Services' NIS-16 review: a paid_on before 1900-01-01 is BAD_DATE in stage 1, because the batch API now 422s it for the whole batch.
+- F2 The recorded proof of the duplicate-row guard was a container crash, not an assertion: FIXED in 1f9dd4d and 08c6813. prove-guards.sh now names the test method that must fail. Any error is INCONCLUSIVE, never PROVEN. The file-name plant copies rather than moves, so no sibling test errors. Re-run at 08c6813: 8/8 PROVEN, each by its named assertion.
+- F3 The PR conflicted with main, so no CI and no CodeQL: FIXED in cda9243. Merged origin/main; only journal.md and knowledge-base.md conflicted (append-only, both sides kept). CI and CodeQL to be read at the round-2 head.
+- F4 AC #4 is open: John has not yet decided on the row-117 demo payment: GAP until John answers. It blocks the merge through the DoD. If he says no, I remove the row before merge, not after ratification.
+- F5 architecture.md:158 relabelled all of local/ as Data's: FIXED in 1f9dd4d ("nginx, keycloak realm (Platform lane); sample-files/ (Data lane)").
+- F6 The test's quarantine regex scanned the whole API file and unboxed with no null check: FIXED in 1f9dd4d. It is scoped to getQuarantinedRows' example, and fails naming the example if a code is missing or repeated. The bad rows' values are still typed in the test: they are the planted faults, and the same values sit in the contract's sample list. DROPPED that half, for the reviewer's DEFER reason.
+- F7 prove-guards.sh is macOS-only (BSD sed): DROPPED, for the reviewer's reason. The script now says so in a comment.
+- F8 PAY-20261206 is dated a Sunday: DROPPED, for the reviewer's reason.
+- F9 The seeded history differs from the API examples: out of range; already a GAP (counsel).
+- CodeQL: no analysis on refs/pull/12/merge at 7ef1143 (because of the conflict); to be read at the round-2 head.
+- examined: all 17 files in the range; cis-internal.openapi.yaml 144-265; account-api.openapi.yaml 569-606 and 799-820; V1__cis_schema.sql; R__seed.sql; database.md:92; lanes.md:12-13; ci.yml; codeql.yml; the card. Commands: git diff, mvn suite (73/0), scratch-clone regeneration, prove-guards.sh, git merge-tree, gh pr view/checks, the code-scanning API, a regex comparison, PII and secret greps, /code-review high.
+- Suite at 08c6813: 73 run, 0 failed.
+
+## Review dispositions — round 2 (7ef1143..08c6813)
+- No FIX NOW; the findings converge. All of round 1's FIXED items hold. The reviewer re-ran the guards at 08c6813: 8/8 PROVEN by named assertion. Suite 73/0. CI green (portal, services, tools, analyze x2, CodeQL). CodeQL: 0 open alerts on refs/pull/12/merge (analyses on merge 89db829, a child of 08c6813).
+- F1 The 1900 bound (and NIS-16's other whole-batch 422 rules) live in NIS-16's code, not in the ratified cis-internal.openapi.yaml: ROUTED to Services for NIS-16 (mock CIS batch), to write its whole-batch 422 rules into the CIS contract (a gated contract change). If we do nothing: payment-file.md stays the only written home of the 1900 bound; NIS-7's stage-1 check is safe either way.
+- F2 SampleFilesTest's `from < 0` check runs after the substring that would already throw: DROPPED, for the reviewer's reason (the test still fails loudly).
+- F3 prove-guards.sh's comment promises more than the code checks (a compile failure reads NOT CAUGHT, not INCONCLUSIVE): DROPPED, for the reviewer's reason (it can never give a false PROVEN).
+- F4 prove-guards.sh has no trap to undo a plant on Ctrl-C: DROPPED, for the reviewer's reason (plants show in git status).
+- F5 The merge put the NIS-7 KB bullet under the NIS-10 heading, the journal lacks a blank line, and the journal has no line for the review rounds: DROPPED as a separate fix. The journal entry for the review rounds and the KB placement ride the final main merge before the squash, with a round-3 review of that delta.
+- examined: the card; code-review.md, card-review.md, reviewer.md; payment-file.md; SampleFilesTest.java 60-219; prove-guards.sh; guards-proven.txt; architecture.md:158; cis-internal.openapi.yaml 225-250; account-api.openapi.yaml 582-614 and 799-807; NIS-16 PaymentBatchService.java 55-110; the journal and KB merge resolution. Commands: gh pr view/checks, git diff/show, the merge-side diffs, mvn (73/0), prove-guards.sh in a scratch clone (8/8), jshell, the code-scanning API, PII and secret greps, /code-review high.
+- WAITING on John: AC #4, the row-117 demo-account payment (128.47) in PAY-20261204. Asked 14:03, again 14:24. Merge after his answer: merge main, add the journal and KB lines, run a round-3 review of that delta, then squash with --match-head-commit.
+
+2026-12-05 (John, verbatim, to "Should row 117 of the demo file PAY-20261204.csv pay Jordan's 128.47 ...?"): "1. yes"
+- AC #4 closes: the counsel's VALUE split is decided; the row stays.
 <!-- SECTION:NOTES:END -->

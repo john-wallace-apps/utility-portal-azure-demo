@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>com.demoutility</groupId>
+    <artifactId>services-parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+  </parent>
+
+  <!-- Shared JWT validation for every service (NIS-16): issuer, audience AND role, problem+json 401/403.
+       The one home in code of architecture.md §5 "Internal audiences". A plain library jar (no repackage);
+       it inherits the parent's web and actuator starters, which its services carry anyway. -->
+  <artifactId>service-security</artifactId>
+  <name>Service security (shared JWT rules)</name>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+    </dependency>
+  </dependencies>
+</project>

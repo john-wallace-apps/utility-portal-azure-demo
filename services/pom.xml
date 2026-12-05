@@ -21,6 +21,8 @@
 
   <modules>
     <module>contracts-java</module>
+    <module>service-security</module>
+    <module>test-support</module>
     <module>account-service</module>
     <module>mock-cis</module>
     <module>notification-worker</module>
