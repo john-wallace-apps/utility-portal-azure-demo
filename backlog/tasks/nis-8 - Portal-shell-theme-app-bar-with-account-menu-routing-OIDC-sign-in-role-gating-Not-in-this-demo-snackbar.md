@@ -3,11 +3,11 @@ id: NIS-8
 title: >-
   Portal shell: theme, app bar with account menu, routing, OIDC sign-in, role
   gating, Not-in-this-demo snackbar
-status: In Progress
+status: Done
 assignee:
   - ui
 created_date: '2026-12-05T05:34:50Z'
-updated_date: '2026-12-05 17:44'
+updated_date: '2026-12-05 17:45'
 labels:
   - sat
 dependencies:
@@ -34,10 +34,10 @@ The frame every portal screen sits in, matching the design (MUI default Material
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Sign in and sign out work against Keycloak with the seeded users
-- [ ] #2 A customer cannot reach any ops route, by nav or by URL (test, guard proven by deletion)
-- [ ] #3 Account menu and snackbar behave as in the design
-- [ ] #4 Screenshot in the PR
+- [x] #1 Sign in and sign out work against Keycloak with the seeded users
+- [x] #2 A customer cannot reach any ops route, by nav or by URL (test, guard proven by deletion)
+- [x] #3 Account menu and snackbar behave as in the design
+- [x] #4 Screenshot in the PR
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -345,4 +345,40 @@ Clean round: no FIX NOW. The reviewer confirmed the F1 fix by deleting it (the l
   - gh pr view and gh pr checks 7; the CodeQL alerts GET;
   - npx vitest run (11 files, 87 passed); two guard mutations in a scratch clone at 0c95440;
   - /code-review high.
+
+## Closing note (2026-12-05, UI / nisource-interview-2d)
+**Shipped (PR #7, squash fa549f2, reviewed head 0c95440):**
+- build-time config, validated, with a config error page;
+- the theme (#1565C0, self-hosted Roboto);
+- customer and ops layouts over one app bar, with the avatar menu;
+- one route table whose sections are guarded once on the parent route by a fail-closed guard;
+- RequireAccount and the no-account page; `/` sends each user to their own home;
+- the designed sign-in page (owned here, John "3. yes");
+- OIDC code + PKCE: the return path rides in the state (same-origin only), the callback navigates with replace, sign-out runs `removeUser`, then `signoutRedirect` with id_token_hint, and renewal is by refresh token;
+- the API client on NIS-4's generated types (access token, problem details, 401 → renew and retry → sign-in);
+- the session from GET /api/me: "signed out" holds only for the path it was read on, a change of user resets every query, and sign-out clears the cache;
+- the generated MSW handlers in tests and in the dev mock (dev builds only);
+- the "Not in this demo" snackbar; placeholder pages for NIS-9 to NIS-13.
+
+**Acceptance criteria:**
+- **AC #1:** met against a throwaway Keycloak realm with PKCE: sign-in, sign-out (0 Keycloak sessions after) and renewal. NIS-21 has not landed, so per John ("4. yes") the check with the seeded jordan and ops users moves to NIS-9; NIS-9's description says so.
+- **AC #2:** met. The route-table-driven tests and the guard are proven by deletion.
+- **AC #3:** met (tests, plus driven in the browser).
+- **AC #4:** screenshots in the PR (`docs/evidence/NIS-8/`).
+
+**Checks:** CI and CodeQL green at 0c95440 (services, portal, tools, both analyze jobs). Open CodeQL: #5, medium, mockServiceWorker.js, carded NIS-38. `npm test`: 11 files, 87 passed.
+
+**Review:** 2 rounds, using the `reviewer` agent type.
+- Round 1: 2 FIX NOW, both fixed (the callback landing race; the evidence). 4 deferred to NIS-38 and NIS-26; 2 dropped.
+- Round 2: clean; 4 items to NIS-38, 3 dropped.
+
+**Size:** planned L (450-650) -> actual 1185 code / 228 comment / 604 test (card-size).
+- Of the 1185, about 376 are MSW's generated `public/mockServiceWorker.js` (517 non-blank lines, 141 of them comments), which card-size does not exclude. Hand-written code is about 809: inside L, above the estimate, well under the 1,500 re-plan trigger.
+- NIS-38 takes the worker file out of `public/`.
+
+**Promised and routed:**
+- Platform holds the redirect URIs, token lifespan and OIDC lines (NIS-21), the public client, API scope and `offline_access` (NIS-26), and the CSP (NIS-28).
+- I still owe Platform the `.env.example` and `lane-stack.sh` VITE_OIDC_* ask (sent with this close).
+
+**Cleaned up:** the throwaway Keycloak container and the dev server stopped; the worktree removed.
 <!-- SECTION:NOTES:END -->
