@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:53Z'
-updated_date: '2026-12-05 21:12'
+updated_date: '2026-12-05 21:23'
 labels:
   - sat
 dependencies:
@@ -241,4 +241,19 @@ Cross-lane:
 Next: independent review round 1.
 
 Correction (16:13 ET): the note above headed 17:35 ET was written at 16:05 ET; the time was guessed, not read from the clock.
+
+## Review dispositions — round 1 (3f7eed1..035a45d)
+Reviewer: the reviewer agent type, loaded; tools Read, Bash, Skill, SendMessage.
+- F1 PR conflicting with main (docs/journal.md), so CI and CodeQL never ran: FIXED. Rebased onto origin/main 34e8bb1, kept both journal entries; head is now 05e971b (MERGEABLE). Full services verify at 05e971b: BUILD SUCCESS (account-service 38, mock-cis 40, db-schema-tests 73, contracts 39, service-security 3, test-support 4, workers 2+2). CI and CodeQL to be read at merge.
+- F2 a CIS 403 does not evict the cached service token (only 401 does in 6.5.11); the javadoc, KB and PR claim 401/403: CARDED NIS-47 (a DEFER). Data told directly, since NIS-19 adopts ServiceTokens.
+- F3 every CIS 404 → 403 logged as "Refused: AccountUnknown"; RestClientException logs only its outer class: CARDED NIS-47 (a DEFER).
+- F4 plan drift (one CIS_TIMEOUT; CIS_* env names agreed with Platform; connection refused covered by the drive, not a test): DROPPED (the reviewer's reason: agreed and recorded, each covered elsewhere).
+- Inner review 1 (HttpURLConnection 401 on a streamed POST): REJECTED by the reviewer. Reproduced on JDK 21: getResponseCode() returns 401, no exception.
+- Inner review 4 (non-JSON Content-Type decodes as ISO-8859-1): DROPPED (the portal always sends JSON; only the postal code is validated).
+- Inner review 5 (owned() does not check the CIS returned an array): DROPPED (needs the Mock CIS to break its contract; stubs are contract-checked).
+- Inner review 6 (no check that the summary's accountId equals the token's): DROPPED as never-exempt (no reachable mechanism; the CIS scopes by the path id).
+- Inner review 7 (Postgres down → 500, not 503): GAP. If we do nothing: a Postgres blip shows the Overview's generic error instead of "try again shortly", logged at ERROR.
+- PR body wording (db-schema-tests 39 → 73; 39 is contracts): FIXED in the PR body.
+- CodeQL: no analysis yet on refs/pull/16/merge (the conflict blocked it). To be read after the rebase, before merge.
+- examined: range origin/main...035a45d, 34 files, +1,827/−9. Read in full: every account-service main and test source, ServiceTokens, the TestIdp addition, both pom diffs, the compose diff, application.yml, README and KB additions. Partly read: drive.md (grepped for secrets and customer data), the V1 status check, the AccountSummary contract, the realm user profile. Not read in full: counsel evidence. Commands: gh pr view/checks, gh run list, the gh api code-scanning alerts and analyses, git merge-tree in a scratch clone, full mvn verify (207 tests), javap on oauth2-client 6.5.11, a JDK 21 HttpURLConnection check, /code-review high.
 <!-- SECTION:NOTES:END -->
