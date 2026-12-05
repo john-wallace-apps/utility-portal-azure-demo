@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05T05:34:51Z'
-updated_date: '2026-12-05 18:56'
+updated_date: '2026-12-05 19:02'
 labels:
   - sun
 dependencies:
@@ -227,4 +227,15 @@ Reviewer: the `reviewer` agent type (tools Read, Bash, Skill, SendMessage), sha 
 - CodeQL: not run on f85d6e0 (the conflict). It is read on the new head before merge.
 - examined: all 14 changed files under apps/portal; api/client.ts; the contract's /service-requests, IdempotencyKey, Address and MeterAccess; the journal and knowledge-base diffs; the card's plan and counsel synthesis; code-review.md, card-review.md, nis-implement §3. Re-proved guards (a) and (f) by deletion. vitest 126/126 under Node 22.23, tsc clean. Not read: the counsel reports, the PNGs.
 Suites after the fixes: 14 files, 128 tests passed; tsc clean. Round 2 reviews 1463f5f's merge plus 57c458b.
+
+## Review dispositions — round 2 (f85d6e0..57c458b)
+Reviewer: `reviewer` agent type, sha 57c458b confirmed at the start and the end. Verdict: no FIX NOW; the findings converge. It re-proved guard (g) and the lowercase-state fix by deletion. vitest 128/128, tsc clean.
+- R2-1 after a pinned 409 the wizard still looks open (Back and Edit work; the alert shows on every step; review has no SUBMIT) (CONFIRMED, DEFER): GAP. If we do nothing: after this rare 409, a customer who goes back finds a review page with no SUBMIT button. "Go to overview" stays on screen; no second request is possible.
+- R2-2 a sign-in redirect (a second 401 on RETRY) unmounts the wizard and drops the pinned key (PLAUSIBLE, DEFER): GAP. If we do nothing: a lost response, then an expired session, then a failed renewal can make one duplicate service request, which ops rejects. Not a payment. NIS-38 (portal auth hardening) is the natural place if it ever matters.
+- R2-3 the guard (e) comment sits above guard (g)'s test: DROPPED (misleads no one; it will be moved alongside other work).
+- R2-4 `toUpperCase` turns "ß" into "SS", which passes the state pattern: DROPPED (negligible; the server refuses it).
+- R2-5 the journal is missing a blank line before the NIS-6 heading (main's): DROPPED.
+- Re-drive after the round-1 FIXes (Chrome, throwaway Keycloak, mocks): a lowercase "oh" was accepted and shown as OH; Enter in the start-date field sent nothing and the URL stayed /requests/new; a real double click on SUBMIT REQUEST sent exactly ONE `POST /api/service-requests` [202] and navigated to /requests/SR-10482.
+- CodeQL: no open alerts on refs/pull/11/merge (java-kotlin and javascript-typescript, 0 results). CI: all checks green on 57c458b.
+- examined: the reviewer's list: reviewer.md, code-review.md, card-review.md, the card; NewRequestPage.tsx 75-200, its test 160-200, idempotency.ts, model.ts, model.test.ts, AddressFields.tsx 30-75, api/client.ts, the contract's 409; the remerge-diff of 1463f5f; three mutation probes in a scratch clone.
 <!-- SECTION:NOTES:END -->
