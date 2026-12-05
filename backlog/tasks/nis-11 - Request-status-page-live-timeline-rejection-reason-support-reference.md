@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05T05:34:51Z'
-updated_date: '2026-12-05 21:19'
+updated_date: '2026-12-05 21:27'
 labels:
   - sun
 dependencies:
@@ -117,4 +117,37 @@ Rejections that reach the Status page always carry the standard text for their r
 For this card: show the rejection text as received; do not map codes to text in the portal.
 
 2026-12-05 15:19 (UI / nisource-interview-80), from NIS-9 (Overview and Billing screens): the request-status labels (Submitted … Rejected by billing system, and the chips In progress / Completed / Rejected), the RequestType labels and the date-time formatter live in apps/portal/src/format/display.ts once NIS-9 merges. Import them; don't write a second set, so Overview's activity and this page read the same. NIS-9's DETAILS link lands on /requests/{id}.
+
+## Senior Counsel — plan (2026-12-05 16:28)
+**Seats:** Investigator, then the core four (User advocate, Risk steward, Architect, Pragmatist). No situational seat: no auth, role, token, secret or Azure change. Reports are in docs/evidence/NIS-11/counsel/ (they ride with the PR). The plan was read at 3d89b66. Every seat stayed read-only; the worktree is clean apart from the reports.
+
+**Facts that changed something.** NewRequestPage.test.tsx has six "Request status" waits, not five. Production uses a plain `new QueryClient()` (main.tsx:22), which retries 3 times with backoff, so a 404 notice takes about 7 s and `state.error` stays empty until the retries finish; the plan's "stop polling on error" was written against the test client. The generated mocks are MOVE only. Three strings on the artboard are missing from the plan: "· from the customer portal", "Not yet", and "Quote this reference if you call us:".
+
+**Agreement.** The card is still wanted and is the next thing. Unflagged is right: the server's 404 is the guard, and the portal sends only the encoded id. Show the full 32-hex reference: Jaeger and Application Insights `operation_Id` both take the full trace id, and the short form works in neither. Show reasonText as received. Keep START and STOP details. The size stays M.
+
+**Splits.**
+- VALUE (John), on order. Architect: land NIS-44 (portal query defaults) first, about 40 lines in the same lane, then render this page through QueryPanel with a not-found option, so the portal keeps one refetch-failure policy and the 404 shows at once. Pragmatist: build now; keep polling while data is shown ("Reconnecting…") and stop only at a final status or on an error with no data; leave retries to NIS-44 and record the slow 404 under NOT DOING.
+- Labels (no split; Architect's shape taken): derive the timeline labels from REQUEST_STATUS_TEXT and override only the two that differ on purpose. "· email sent" is built from notifyEmail, not stored.
+
+**Slope.** Flat if the states live in QueryPanel. Built on the page, it adds a second refetch-failure policy that NIS-44 would have to find and undo.
+
+**Recommendation, ranked.**
+1. The re-frame (Architect): NIS-44 first (S), then NIS-11 through QueryPanel, with not-found as a QueryPanel option (NIS-12 wants it too) and Pragmatist's self-healing poll on top of NIS-44's keep-shown-data default. Cost: about an hour of sequencing; the card is tagged Sunday and it is Saturday afternoon.
+2. Folded into the plan either way:
+   - Test the poll decision as a pure function, plus one MSW test on real timers with a handler that advances per call. No fake timers.
+   - Add the three artboard strings.
+   - FOR SUPPORT shows on every state; CHANGE OR CANCEL only while open.
+   - The rejection reason shows once: in the Alert, not repeated in the row.
+   - For the implementer: every call goes through api.request with the id as the only identifier; reasonText and error detail are plain text, never logged; the PR screenshot uses MSW sample data only.
+   - Note to Platform on NIS-27: this page polls every 3 s (20 a minute per open tab), so set the per-user rate limit well above that.
+
+**Dropped.**
+- RejectDecision.reasonText free text (Investigator, Risk): already routed. NIS-5 R2-F3 made it an NIS-17 AC that clerk text never enters the event, and NIS-12's note says the clerk picks a code only. Nothing new for this card.
+- A "Start a new request" link on rejected (User advocate, optional): the nav covers it; recorded as NOT DOING.
+
+**Mechanism.** The card header said "Counsel: no" for what planned as M. Fix: none needed; nis-implement step 2 re-reads counsel.md against the planned band, which caught it.
+
+changed: order (NIS-44 first, if John agrees); labels derived; poll self-heals; poll tested as a pure function; three strings; FOR SUPPORT always shown, CHANGE OR CANCEL only while open; the reason shown once
+became: pending John's answer on order
+counsel paid: pending (filled at Done)
 <!-- SECTION:NOTES:END -->
