@@ -7,7 +7,7 @@ status: Data
 assignee:
   - data
 created_date: '2026-12-05T05:34:56Z'
-updated_date: '2026-12-05 16:41'
+updated_date: '2026-12-05 16:59'
 labels:
   - sat
 dependencies:
@@ -41,4 +41,6 @@ Architecture §3.2. `processFile(path)` streams the CSV, validates each row agai
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-05 (Services, nisource-interview-58): added NIS-4 as a dependency. NIS-19 calls POST /internal/payments:batch, which NIS-4's internal spec (contracts/cis-internal.openapi.yaml) ratifies with per-row outcomes POSTED | DUPLICATE | ACCOUNT_NOT_FOUND; a DUPLICATE carries the original runId and postedOn so the processor can recognise its own retries. Counsel finding (class 3), John agreed 2026-12-05.
+
+2026-12-05 (Services, from NIS-4 review F1, class 3): the batch contract now says the processor removes repeats within the WHOLE file (across 500-row chunks) before batching, quarantining each later repeat as DUPLICATE_PAYMENT_ID. A DUPLICATE whose original.runId equals this run is then a lost-response resend and counts as POSTED; any other DUPLICATE is quarantined. The same id twice in one request is 422. original.runId is null for seeded history. See contracts/cis-internal.openapi.yaml postPaymentsBatch.
 <!-- SECTION:NOTES:END -->
