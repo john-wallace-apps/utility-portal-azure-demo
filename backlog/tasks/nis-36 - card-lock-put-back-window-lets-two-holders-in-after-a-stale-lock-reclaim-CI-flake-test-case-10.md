@@ -3,11 +3,11 @@ id: NIS-36
 title: >-
   card-lock: put-back window lets two holders in after a stale-lock reclaim (CI
   flake, test case 10)
-status: Platform
+status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05 17:05'
-updated_date: '2026-12-05 17:20'
+updated_date: '2026-12-05 17:25'
 labels: []
 dependencies: []
 priority: medium
