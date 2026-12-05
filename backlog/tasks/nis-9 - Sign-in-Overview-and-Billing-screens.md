@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05T05:34:50Z'
-updated_date: '2026-12-05 20:31'
+updated_date: '2026-12-05 20:36'
 labels:
   - sat
 dependencies:
@@ -148,4 +148,17 @@ Next: build on MSW.
 - Evidence: this note plus two app-viewport screenshots in docs/evidence/NIS-9/. No HAR, trace or devtools capture; the password is not written down (counsel).
 Tests: 162 passed (17 files), also in TZ=UTC, Pacific/Auckland, America/Los_Angeles. Mutation: CURRENT BILL from the statement fails the paid-balance test. Size so far: 483 code / 41 comment / 309 test (L).
 Next: independent review.
+
+## Review dispositions — round 1 (3f7eed1..a531465)
+Reviewer: the reviewer agent type (loaded in this session). No FIX NOW. Never-exempt check: nothing qualifies.
+- F1 A failed background refetch replaces a loaded panel with its error state (QueryPanel checks isError before data): CARDED NIS-44 (a DEFER; portal query defaults, UI lane).
+- F2 Production QueryClient (main.tsx, unchanged here) retries 4xx and shows errors after ~7 s: CARDED NIS-44 (same card; portal-wide config, not this card's).
+- F3 Unknown activity kind or status crashes the page: DROPPED — the enums come from the ratified contract; a new value needs a gated contract card, which regenerates the types and fails tsc in CI.
+- F4 Current bill shows the balance beside the newest statement's month: DROPPED — exactly NIS-4's ratified screen record (card line 139); a paid balance shows "Nothing due" with no label.
+- F5 The wizard's localToday uses the browser zone, the screens Eastern: DROPPED — outside this diff; John's "1. fixed Eastern time" covers display; counsel item 8 left formatDate alone.
+- F6 Extra blank line in TypeStep.tsx: DROPPED — style, not reported under the reviewer's contract.
+- CodeQL: configured; 0 open alerts on refs/pull/15/merge.
+- Checks: green at a531465 (CodeQL, analyze js-ts and java-kotlin, portal, services, stack, tools).
+- AC #1 (matches the design): the reviewer can't read the canvas; the author compared both screenshots with the Overview and Billing artboards. For John's milestone look.
+- examined: queries.ts, display.ts and its test, OverviewPage and its test, BillingPage and its test, panels.tsx, routes.tsx (in full); the TypeStep, ReviewStep, NewRequestPage and test edits; journal, knowledge base, both screenshots, a grep of the counsel reports; client.ts, main.tsx, AccountMenu.tsx, the contract schemas, account-api.md "What the screens call", NIS-4's Billing record; vitest (full suite, plus TZ Pacific/Kiritimati and Pacific/Pago_Pago), code-scanning alerts, gh pr checks, /code-review high, greps for logging, localhost and secrets. Range origin/main...a531465, 24 files, +1147/-12.
 <!-- SECTION:NOTES:END -->
