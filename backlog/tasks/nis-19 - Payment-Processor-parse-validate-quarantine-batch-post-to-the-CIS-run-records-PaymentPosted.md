@@ -7,7 +7,7 @@ status: Data
 assignee:
   - data
 created_date: '2026-12-05T05:34:56Z'
-updated_date: '2026-12-05 16:59'
+updated_date: '2026-12-05 17:04'
 labels:
   - sat
 dependencies:
@@ -43,4 +43,6 @@ Architecture §3.2. `processFile(path)` streams the CSV, validates each row agai
 2026-12-05 (Services, nisource-interview-58): added NIS-4 as a dependency. NIS-19 calls POST /internal/payments:batch, which NIS-4's internal spec (contracts/cis-internal.openapi.yaml) ratifies with per-row outcomes POSTED | DUPLICATE | ACCOUNT_NOT_FOUND; a DUPLICATE carries the original runId and postedOn so the processor can recognise its own retries. Counsel finding (class 3), John agreed 2026-12-05.
 
 2026-12-05 (Services, from NIS-4 review F1, class 3): the batch contract now says the processor removes repeats within the WHOLE file (across 500-row chunks) before batching, quarantining each later repeat as DUPLICATE_PAYMENT_ID. A DUPLICATE whose original.runId equals this run is then a lost-response resend and counts as POSTED; any other DUPLICATE is quarantined. The same id twice in one request is 422. original.runId is null for seeded history. See contracts/cis-internal.openapi.yaml postPaymentsBatch.
+
+2026-12-05 (Services, from NIS-4 review round 2, class 3; for Data to adopt as ACs): (1) In-file dedupe compares only against the first occurrence actually SENT to the CIS. If the first occurrence was quarantined (BAD_AMOUNT and so on), a later valid repeat is sent, not quarantined as a duplicate, and an in-file repeat's detail never says 'already posted'. (2) On any 422 from the batch API, every row of that chunk gets an outcome (quarantined with a named reason, or the run ends REJECTED), so rows_posted + rows_quarantined = rows_total still holds.
 <!-- SECTION:NOTES:END -->
