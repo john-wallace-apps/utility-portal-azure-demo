@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:46Z'
-updated_date: '2026-12-05 06:48'
+updated_date: '2026-12-05 06:55'
 labels:
   - sat
   - foundation
@@ -145,4 +145,14 @@ Asked of John: round 4 to fix F1 (with F2, F3 folded in), or drop the check and 
 John's word on round 3 (2026-12-05): "Round 4 approved, with a design change (John, 2026-12-05). The confirmation keeps failing because the flow continues after a step fails; and a commit-message match can false-positive because board messages repeat. Instead: One script, tools/board/board-commit.sh <message> <card-file>, set -euo pipefail, run entirely under card-lock (this also closes the autostash gap you deferred): commit only that path, push with retry (rebase on reject), then fetch and verify git merge-base --is-ancestor HEAD origin/main AND git diff --quiet origin/main -- <card-file>. Stop with a clear message on any failure. Use it at every site that commits a board card (claim, plan, notes, dispositions, Done) instead of per-site lines; correct the skill text to say exactly what is verified. Prove it in a throwaway clone before the round: card-lock timeout, rebase stop, mistyped path, and a rejected-then-retried push. Each must stop or retry correctly, never report PUSHED wrongly. If round 4 still finds a problem in this mechanism, stop and tell me rather than starting round 5."
 Resulting dispositions: r3 F1 FIXED in 69a873f (board-commit.sh replaces every per-site line; skill text says exactly what is verified); r3 F2 FIXED (a missing path stops before committing); r3 F3 FIXED (Done, dispositions, notes, plan, counsel, handoff all use the script); r2 F3 (autostash outside the lock) FIXED (the script runs under card-lock).
 Proof: tools/board/test-board-commit.sh, 11 cases in throwaway clones, PASS: happy; only the named file committed (others' staged/dirty survive); rejected-then-retried push with a dirty file; mistyped path stops; nothing to commit stops; card-lock busy 75; rebase stop aborted (root not mid-rebase, on main); re-run pushes an unpushed commit; non-rejection push error stops; not on main stops; usage. Guards proven by deletion: no-change refusal (case 5 fails), rebase abort (case 7 fails). Size now L: 797 code / 204 comment / 1,208 test. This note itself was committed with board-commit.sh.
+
+## Review dispositions — round 4 (f5b6b17..6e51f62)
+Reviewer: John's four cases (card-lock timeout, rebase stop, mistyped path, rejected-then-retried push) never report PUSHED wrongly; every board-commit site uses the script; the autostash gap is closed. Suites: board-commit 11 ok, card-lock PASS, lanes 75 OK, ready 6 OK. The lanes.md cleanup line (6e51f62) is accurate and closes r1 F3.
+- F1 after an autostash conflict leaves a card UU with markers in root, a later board-commit of THAT card adds and pushes the markers and prints PUSHED (CONFIRMED, rare): ESCALATED to John per his round-4 word (problem in the mechanism → stop, no round 5). Proposed fix: refuse in step 1 when `git diff --name-only --diff-filter=U` is non-empty (~2 lines + 1 test).
+- F2 one stopped rebase leaves a local commit that blocks every lane's later board commits, and the STOPPED message names the wrong card (CONFIRMED, fails safe, DEFER): ESCALATED with F1 (~3 lines: list unpushed commits and conflicted files in the message).
+- F3 false STOPPED ("did the edit run?") when another lane's push already carried this card's commit (CONFIRMED, fails safe, DEFER): ESCALATED with F1 (1 line: say "already on origin" when the file equals origin/main).
+- Inner 3 `*rejected*` matches a ruleset's `[remote rejected]` (PLAUSIBLE, DEFER): ROUTED to NIS-3's ruleset design. Inner 4 (any pull failure reported as conflict), 7 (exit codes), 9 (card-lock header comment; lock held across network push): DEFER, GAP — all fail safe. Inner 1, 5, 8, 10: DROPPED (refuted / already routed / internal flag).
+- CodeQL: not configured. Convergence: mostly; F1-F3 share one rare trigger (origin changes a card uncommitted in root).
+- examined: reviewer.md, card, diff f5b6b17..6e51f62 (9 files, +239/−29), card-lock, NIS-3 notes, site greps, four suites, CodeQL API, gh pr checks, scratch-clone repros (autostash conflict → markers pushed; stuck rebase freezing a second lane; false STOPPED; backlog rename on title edit), /code-review high (10 findings).
+Asked of John: fold the F1 fix (with F2, F3) in without a review round, run a round 5, or record a gap and merge?
 <!-- SECTION:NOTES:END -->
