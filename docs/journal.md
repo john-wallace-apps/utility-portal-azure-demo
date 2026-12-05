@@ -146,3 +146,15 @@ discoveries. Summary level. Newest at the bottom.
   install 22`), which matches CI's `.nvmrc`.
 - Driven against a throwaway Keycloak with mocks: one POST, a UUID key, the contract body, and a 202
   to `/requests/SR-10482`.
+## 2026-12-05 (NIS-16, Services)
+
+- 13:22 Services lane picked up by nisource-interview-9d from nisource-interview-58 (HANDOFF-2026-12-05-services-58), restated and claimed. NIS-16 (Mock CIS internal API and payments batch) started at 14:05 when NIS-6 merged, on John's "2. yes".
+- Plan, then counsel (Investigator, core four and Security). Counsel changed:
+  - three class-2 deletion proofs that a second guard would have masked: a role check hid a lost audience check, and a blanket deny made the /api audience check unprovable. Fixed with mixed-claim tokens and a real /api gate (aud account-api + ops-admin);
+  - tests now run the production JWT decoder against a local JWKS server, not a swapped-in decoder;
+  - the batch row outcome comes from the ledger's constraints (payment_pkey, payment_account_id_fkey), with no pre-check;
+  - an address-text log leak through unreadable-body messages;
+  - the contract used as a response oracle.
+- Confirmed: Postgres checks the PK before the FK, so an existing paymentId with an unknown account is DUPLICATE.
+- New shared modules: services/service-security (JWT rules) and services/test-support (DB bootstrap, test IdP, oracle). Data carded NIS-40 to move db-schema-tests onto the helper.
+- Drove the service on the Services lane stack with real Keycloak client-credentials tokens (evidence: docs/evidence/NIS-16/drive.md). Host startup took 208 s against the lane Postgres.

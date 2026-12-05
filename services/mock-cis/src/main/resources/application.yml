@@ -1,6 +1,20 @@
+# Every endpoint, credential and switch comes from env: the same image runs locally and in Azure.
 spring:
   application:
     name: mock-cis
+  datasource:
+    # Connects as cis_svc, which owns schema cis (docs/contracts/database.md). In Azure the password
+    # comes from Key Vault through the Container App's secret reference, never from a literal.
+    url: ${CIS_DB_URL}
+    username: ${CIS_DB_USER:cis_svc}
+    password: ${CIS_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 5
+  flyway:
+    # Flyway runs as the owning login; db/seed is added only when SEED=true (FlywaySeedConfig).
+    schemas: cis
+    create-schemas: false
+    locations: classpath:db/migration
 server:
   port: ${SERVER_PORT:8080}
 management:
@@ -12,3 +26,12 @@ management:
     health:
       probes:
         enabled: true
+demo:
+  seed: ${SEED:false}
+  jwt:
+    # All required: a blank value stops startup (service-security ServiceJwt).
+    issuer-uri: ${JWT_ISSUER_URI:}
+    jwk-set-uri: ${JWT_JWK_SET_URI:}
+    role-claim: ${JWT_ROLE_CLAIM:}
+    cis-internal-audience: ${CIS_INTERNAL_AUDIENCE:cis-internal}
+    user-audience: ${USER_AUDIENCE:account-api}
