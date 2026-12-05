@@ -3,11 +3,11 @@ id: NIS-2
 title: >-
   Repo scaffold: Maven multi-module services, Vite + React + MUI portal,
   docker-compose stack, per-lane port blocks
-status: In Progress
+status: Done
 assignee:
   - platform
 created_date: '2026-12-05T05:34:46Z'
-updated_date: '2026-12-05 06:50'
+updated_date: '2026-12-05 06:56'
 labels:
   - sat
   - foundation
@@ -131,4 +131,6 @@ Fix commit e267549. Also verified: `tools/dev/mvn verify` on the host's new JDK 
 - R2-F1 DEFER (GAP): the cross-checkout `down` kills the process group of the Vite on the portal port; a hand-run Vite sharing a group with a task runner or shell would take that group with it. If we do nothing: rarely, `down` also kills the shell or task runner that started a hand-run Vite.
 - R2-F2 DROP: round-1 lines "DEFER→fixed" should read FIXED (code-review.md §4: a DEFER is never fixed in the same change). Read F6-F9 above as FIXED; they were reviewed in round 2.
 Size: planned L (~650) -> actual 1,082 code (about 250 of it the generated `services/mvnw`; hand-written about 830) / 168 comment / 137 test. Under the 1,300 re-plan trigger.
+
+Merged: PR #2, squash commit 41fbd9b (John, 2026-12-05: no CI yet; local suites plus review is the rule until NIS-3). The R2-F1 gap (down kills the Vite's process group) is a note on NIS-21.
 <!-- SECTION:NOTES:END -->
