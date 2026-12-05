@@ -27,3 +27,6 @@ target/
 .claude/projects/
 .claude/shell-snapshots/
 .claude/debug/
+
+# Python bytecode (tools/lanes, tools/board tests)
+__pycache__/
