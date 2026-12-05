@@ -5,6 +5,7 @@ status: UI
 assignee:
   - ui
 created_date: '2026-12-05T05:34:52Z'
+updated_date: '2026-12-05 17:59'
 labels:
   - sun
 dependencies:
@@ -29,3 +30,11 @@ A new screen (not in the design; follow its ops look): the pending work-queue it
 - [ ] #3 Auto-confirm switch reflects and changes the CIS setting
 - [ ] #4 Only ops-admin can reach it (covered by the shell's gating test); screenshot in the PR
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+## Note (2026-12-05, UI / nisource-interview-2d): from NIS-5, ratified as a353805
+Rejections that reach the Status page always carry the standard text for their reasonCode. John: no free text from clerks. Read docs/contracts/ (events) for the code-to-text list before planning.
+For this card: the description's "Reject with a reason code and customer-facing text" no longer holds. The clerk picks a reason code only; check RejectDecision in the ratified yaml before building the form.
+<!-- SECTION:NOTES:END -->
