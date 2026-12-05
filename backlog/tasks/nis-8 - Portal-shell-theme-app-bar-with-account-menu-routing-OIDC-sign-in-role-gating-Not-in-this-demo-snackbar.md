@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05T05:34:50Z'
-updated_date: '2026-12-05 17:32'
+updated_date: '2026-12-05 17:40'
 labels:
   - sat
 dependencies:
@@ -298,4 +298,33 @@ What I saw:
 Screenshots: `docs/evidence/NIS-8/customer-shell.png` and `sign-in.png`, held in the worktree until after review.
 
 Not driven: the ops shell in a browser. The dev mock always answers /me as `customer`, so the ops path rests on the guard tests (ops-admin sees the ops screen; others are refused). The live check with the seeded users moves to NIS-9 if NIS-21 is late (John, "4. yes").
+
+## Review dispositions — round 1 (4b3cdcb..1e43b92)
+Reviewer type `reviewer` (loaded in this session).
+- **F1 (after sign-in the user detours via /sign-in to home instead of the return path): FIXED in 0c95440.**
+  - Cause: "signed out" now holds only for the path it was read on, decided during render.
+  - Reproduced first by the new `routing/signInLanding.test.tsx` (production composition, with a 30 ms token exchange): it ended on /overview.
+  - Proven by deletion: reverting to `read ? read.user : undefined` makes the test fail.
+  - Driven: signed out, `/billing` → sign in as jordan → lands on `/billing`.
+- **F2 (ACs #1/#4 not verified; PR body stale; screenshots untracked; no Phase B journal): FIXED in 0c95440 and on this card.**
+  - Driven against the throwaway Keycloak (see "Driven").
+  - Plan revision item 7 proven live: with a 120 s access-token lifespan, the token at expires_at 1796492299 was replaced before expiry (1796492423 at now 1796492345), and the page stayed on /billing.
+  - Screenshots, journal and knowledge base committed; PR body refreshed.
+  - AC #1's check with the seeded users moves to NIS-9 only if NIS-21 is late (John, "4. yes").
+- **F3 (an expired reload does not try the refresh token): CARDED NIS-38** (DEFER).
+- **F4 (no single-flight renewal): CARDED NIS-38** (DEFER).
+- **F5 (CodeQL #5, `js/missing-origin-check`, medium, mockServiceWorker.js ships in dist but is never registered): CARDED NIS-38** (DEFER).
+  - Dismissing the alert from this session was refused by the permission settings, so it stays open. It is medium, not high or critical, so the DoD gate is not hit.
+- **F6 (Entra needs `offline_access` for a refresh token): ROUTED Platform, written on NIS-26 (ed81f57).**
+- **F7 (the sign-in footnote is fixed copy): DROPPED.** It is true in both places.
+- **F8 (nits: void sign-in rejections, empty 2xx bodies, authFailed sticky, startDevMocks with no catch, /no-account wording): DROPPED** for the reviewer's reasons.
+- **CodeQL:** #5 above; all checks green at 1e43b92.
+- **Examined:** the reviewer's list, verbatim:
+  - every non-generated source and test file under apps/portal/src; package.json and vite.config.ts; src/test/setup.ts;
+  - the journal and knowledge-base diffs; the card (worktree and origin/main copies);
+  - contracts/account-api.openapi.yaml (servers, /me, Me, 2xx responses);
+  - the .env.example, lane-stack.sh and test-ports.sh VITE_ lines; oidc-client-ts 3.5.0 AccessTokenEvents.load and the silent-renew paths; MSW 3.0.9 option names;
+  - gh pr view and gh pr checks 7; the CodeQL alerts GET; git diff --stat, --numstat and full diffs; npx vitest run (10 files, 86 passed);
+  - a scratch clone at 1e43b92 (baseline; guard mutation with 12 failed; MSW unhandled-request probe; the callback landing probe; vite build);
+  - /code-review high.
 <!-- SECTION:NOTES:END -->
