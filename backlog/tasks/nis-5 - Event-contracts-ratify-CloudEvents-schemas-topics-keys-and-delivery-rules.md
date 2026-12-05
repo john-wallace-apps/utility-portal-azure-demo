@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:48Z'
-updated_date: '2026-12-05 17:18'
+updated_date: '2026-12-05 17:19'
 labels:
   - sat
   - contract
@@ -36,6 +36,84 @@ Turn `docs/contracts/events.md` (DRAFT) into JSON Schemas under `contracts/event
 - [ ] #5 No customer name, address or email field in any event (never-exempt class 4)
 - [ ] #6 docs/contracts/events.md marked RATIFIED
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+## Plan (2026-12-05, Services / nisource-interview-58)
+
+**Still wanted?** Yes. If we do nothing, NIS-14, 17, 18, 19 and 22 build producers and consumers against a DRAFT. events.md also puts addresses and a phone number in an event, which breaks never-exempt class 4.
+
+**Scope.** The smallest version that ratifies the event seam:
+- JSON Schemas for the CloudEvents envelope and the four events, with valid and invalid fixtures.
+- A small Java module, `services/contracts-java`: event records, topic and type constants, and a test that validates every fixture and every record serialisation against the schemas.
+- The **thin** `service-request.requested.v1` John agreed ("2. agreed"): ids, type, dates, flags; no address, phone or notes. The Mock CIS fetches the details through a new Account Service internal endpoint.
+- `events.md` RATIFIED after the Data lane's restatement.
+
+Done = AC #1–#6, with AC #2 read as "the module exists and is the only home of the event types". Producers and consumers adopt it in NIS-14/17/18/19, each of which gets an AC line.
+
+**Goal it serves.** Saturday's foundation: the last Services-held seam. It unblocks the Account Service outbox (NIS-14), the CIS work queue (NIS-17), the Notification Worker (NIS-18), the Payment Processor's publisher (NIS-19) and tracing (NIS-22).
+
+**Approach.**
+1. `contracts/events/`:
+   - `envelope.schema.json`: CloudEvents 1.0 structured mode. Required: `specversion` "1.0", `id` (uuid), `source` (enum of three), `type`, `subject`, `time`, `datacontenttype`, `traceparent` (W3C pattern), `accountid` (account pattern), `data`.
+   - One schema per event, each composing the envelope with its own `data` (draft 2020-12, `additionalProperties: false` on `data` so no field rides in unnoticed). Enums come from NIS-4 (type, reason codes, `finalReading REMOTE|ON_SITE`, method), money is a decimal string, run ids are opaque.
+   - `fixtures/<event>/valid-*.json` and `invalid-*.json`, with each invalid file named for the rule it breaks.
+2. `service-request.requested.v1` data:
+   - `requestId`, `accountId`, `type`, `submittedAt`, `notifyEmail`;
+   - optional `stop: {serviceAddressId, date}` and `start: {date}`;
+   - `finalBill: {delivery}`, `finalReading`, `hasMeterAccess` (boolean).
+   - Everything a consumer needs to route and show a summary; never an address, phone or note.
+   - The full details (addresses, meter notes, the final-bill address) live only in `account.service_request.payload`, the request's home.
+3. `contracts/account-internal.openapi.yaml` (new, 3.0.3, the same lint):
+   - `GET /internal/service-requests/{requestId}` on the Account Service returns NIS-4's `ServiceRequestDetails` (by `$ref`) plus `accountId`.
+   - Caller identity is the NIS-4 pattern: audience `account-internal`, role `account.internal`, the Mock CIS only. A user token gets 403; an unknown id gets 404.
+   - The CIS checks that the returned `accountId` equals the event's.
+4. `services/contracts-java` (jar, in the reactor; repackage skipped; `services/Dockerfile` gets its pom COPY line, a Platform path, by agreement):
+   - records `ServiceRequestRequested`, `ServiceRequestConfirmed`, `ServiceRequestRejected`, `PaymentPosted`, and `CloudEvent<T>`;
+   - `Topics` (names, `.dlt` suffix, partitions) and `EventTypes`.
+   - Test (JUnit 5 + networknt json-schema-validator, with the schemas from `contracts/events` as test resources):
+     - every valid fixture passes; every invalid one fails for its named rule;
+     - each record serialises to JSON that validates against its schema;
+     - **a class-4 guard**: walk every event schema and fail on any property named like `name`, `email`, `address`, `line1`, `phone` or `notes`.
+5. `events.md` is rewritten as the explainer: schemas as the source of truth, the thin event plus lookup, topics, keys, DLT, at-least-once, dedupe on `id`, the outbox, ordering per key.
+6. `apps/portal` `lint:api` lints every file listed in `contracts/redocly.yaml` `apis:` (one line in package.json; UI told).
+
+**Options considered.**
+- **Thin event + lookup (chosen; John agreed).** Customer addresses stay in their home row; the event stream and its logs never hold them. Cost: one internal HTTP call per request at the CIS.
+- Keep the addresses with a written exception to class 4: rejected by John.
+- Encrypted fields in the event: key management and a crypto library for a demo; heavier than one GET.
+- Lookup on the existing CIS internal API (the Account Service pushes details): changes NIS-4's ratified file (a gated contract card), and duplicates the data into a second home before it is needed.
+
+**Reversibility.** The event schemas and topic names persist across lanes; after ratification a change is a v2 (additive changes stay v1, per the versioning rule). The new internal endpoint is also a contract.
+
+**What already knows this.**
+- Sources: `events.md` (draft), NIS-4's yaml (enums, `ServiceRequestDetails`), `database.md` and NIS-6 (outbox, processed_event, `work_item.payload`, uuid run ids), `payment-file.md` (method), ADR-002 (Event Hubs Kafka: producer/consumer only, no compaction), ADR-007.
+- Holders after this card: the schemas (source); Java records (derived, test-checked against the schemas); NIS-4 for the shared enums. The status, type and reason enums stay in two machine-checked homes (OpenAPI and JSON Schema); the test reads the OpenAPI enums and compares them.
+
+**Forest signals and grade.** No forest tool (not ported). MINOR: the enums are held in the OpenAPI and the JSON Schemas, with a comparison test as the answer.
+
+**Debt.** contracts-java inherits the parent's web and actuator starters (the parent adds them to every module); harmless for a library, noted. No hand-copied enums: the test compares them.
+
+**NOT DOING.**
+- Schema registry: if we do nothing, the schemas live in git and are checked by tests; Event Hubs' registry is not needed for the demo.
+- Wiring producers and consumers (NIS-14/17/18/19): if we do nothing, each of those cards adopts the module (AC lines added).
+- Avro or Protobuf: JSON is what the draft and ADR-002 chose.
+- A `statement.issued` event: if we do nothing, BILL activity comes from the seed only (as NIS-6 says).
+
+**The way out.** None: it refuses no user anything.
+
+**Conflicts with principles.** The draft conflicted with class 4 (addresses in events). John resolved it (thin event).
+
+**For the implementer.**
+- Class 4: no customer name, address, email, phone or free-text note in any event, enforced by a test and proven by deletion. The lookup endpoint's response is never logged.
+- Class 2: the new internal endpoint takes only service tokens (`account-internal`); the CIS checks the account id.
+- Class 3: `payment.posted.v1` is one per posted row, never for duplicates or quarantined rows; consumers de-duplicate on `id`.
+
+**Size band.** L: about 450–650 code lines (schemas, fixtures, Java records, openapi). Tests about 150, reported beside. **Re-plan trigger:** about 1,300 code lines, or review round 3.
+
+**Counsel:** yes (contract and seam). Situational seat: Compliance and security (customer data in events, a new internal endpoint).
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
