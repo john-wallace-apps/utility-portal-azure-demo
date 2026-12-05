@@ -7,7 +7,7 @@ status: Services
 assignee:
   - services
 created_date: '2026-12-05T05:34:54Z'
-updated_date: '2026-12-05 16:45'
+updated_date: '2026-12-05 16:59'
 labels:
   - sat
 dependencies:
@@ -33,6 +33,7 @@ The legacy system of record stand-in. Internal endpoints only (client-credential
 - [ ] #4 Balance (amountDue) = sum of all statements minus sum of all posted payments (running ledger; 128.47 for the demo account). Test with the seed.
 - [ ] #5 Batch results per NIS-4's cis-internal.openapi.yaml: exactly one result per row, POSTED | DUPLICATE (with original runId/postedOn) | ACCOUNT_NOT_FOUND; >500 rows is 422 for the whole batch
 - [ ] #6 Internal endpoints accept only audience cis-internal + role cis.internal; a user token on /internal/** is 403 and an internal token on /api/** is 403 (guards proven by deletion)
+- [ ] #7 Batch: a non-positive amount, or the same paymentId twice in one request, is 422 for the whole batch, with nothing posted (NIS-4 review F1/F2)
 <!-- AC:END -->
 
 ## Implementation Notes
