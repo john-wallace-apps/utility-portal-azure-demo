@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05 17:05'
-updated_date: '2026-12-05 17:29'
+updated_date: '2026-12-05 17:30'
 labels: []
 dependencies: []
 priority: medium
@@ -109,4 +109,11 @@ Also found: macOS shlock never removes an existing lock, even one naming a dead 
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-05 John: "2. yes": NIS-36 goes ahead of NIS-33 in the Platform queue (ordinal 3300, top). Next holder: start here.
+
+2026-12-05 13:08 ET, plan premises prototyped (scratch, no repo change), each on its own lock file:
+- fd form: while A holds (exec 9>>f; lockf -s -t 0 9), another lockf -t 0 gets 75; after A exits, 0.
+- A SIGKILLed holder whose child ran with 9>&-: next lockf -t 1 gets 0 (no stale lock).
+- A background child started with 9>&-: lock free after the holder exits (0). WITHOUT 9>&-: still held (75). So the guard is real: an inheriting child keeps the board lock. A first, tainted run showed exactly this (an orphan sleep held fd 9).
+- A directory at the lock path: exec 9>> fails (rc 1), so card-lock maps it to exit 2.
+Next: /nis-counsel on the plan, then John's word (AC #3).
 <!-- SECTION:NOTES:END -->
