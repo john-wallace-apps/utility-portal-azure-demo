@@ -1,54 +1,145 @@
 # Database contract
 
-**Status:** DRAFT. Ratified by NIS card "Database schema" (Data lane holds it; Services lane
-restates it). Flyway migrations under each owning service are the source of truth once landed.
+**Status:** DRAFT, ratified by NIS-6 (database schema: the Data lane holds it, the Services lane
+restates it). Once it is ratified, the Flyway migrations are the source of truth and this page explains
+them:
 
-One Postgres server; one schema and one login per owning service (ADR-005).
+- `services/account-service/src/main/resources/db/migration/` holds schema `account`.
+- `services/mock-cis/src/main/resources/db/migration/` holds schema `cis`.
+- `services/payment-processor/src/main/resources/db/migration/` holds schema `payment_ops`.
+
+Changing the schema after ratification takes a new `V<n>__` migration and a contract card (a gated
+step).
+
+There is one Postgres server, with one schema and one login per owning service (ADR-005).
 
 | Schema | Owner (login) | Others' access |
 |---|---|---|
 | `account` | `account_svc` | none |
 | `cis` | `cis_svc` | none (the Payment Processor posts through the CIS batch API) |
-| `payment_ops` | `payment_svc` | `cis_svc`: SELECT only (ops payment-runs screen) |
+| `payment_ops` | `payment_svc` | `cis_svc` may SELECT `payment_run` and `quarantined_row`, for the ops payment-runs screen. Nothing else: not the outbox and not the Flyway history. |
+
+## Bootstrap: logins, schemas, database access
+
+- **`local/postgres/bootstrap.sql`** is the one copy for every environment. It is idempotent and
+  needs a runner with CREATEROLE that owns the database (on Azure, the server admin, which is not a
+  superuser). It does four things:
+  - Grants the runner `SET` (never `INHERIT`) on each service role, so it can create their schemas
+    without gaining their rights.
+  - Creates the schemas, each owned by its login.
+  - Sets each login's `search_path` to its own schema.
+  - Revokes all database access from PUBLIC and grants `CONNECT` to the three logins only.
+- **Logins:**
+  - Locally, `local/postgres/initdb/01-roles.sh` creates them on an empty data volume. The passwords
+    come from env (`ACCOUNT_DB_PASSWORD`, `CIS_DB_PASSWORD`, `PAYMENT_DB_PASSWORD`; local-only
+    values), are passed to psql as variables and are never echoed. The script then runs the bootstrap.
+  - On Azure, NIS-34 (Azure Postgres roles) creates the roles, authenticated by managed identity or
+    a Key Vault password, and runs the same bootstrap. **Services never connect as the admin.**
+- Every login is NOSUPERUSER, NOCREATEDB, NOCREATEROLE and NOBYPASSRLS.
+- **Local stack:** the postgres image runs `initdb/` only when the data volume is empty. A volume
+  created before NIS-6 lacks the logins; remove it once (`docker volume rm <project>_postgres-data`)
+  and start the stack again.
+
+## Migrations and seed
+
+- **Flyway always runs as the owning login**, never as an admin. Each table is then owned by that
+  login, and `payment_ops`' grant to `cis_svc` (made in its V1) applies.
+- The service configures Flyway as follows:
+  - `spring.flyway.schemas=<schema>` and `spring.flyway.create-schemas=false`.
+  - `spring.flyway.locations=classpath:db/migration`, plus `classpath:db/seed` where sample data is
+    wanted (local and the Azure demo). A switch in env turns the seed location on; it is never on in a
+    real environment.
+- The seed is one repeatable `R__seed.sql` per service. It is idempotent (`ON CONFLICT DO NOTHING`),
+  so it never blocks a later `V2__`.
+- Each runtime login owns its tables, so it can run DDL on its own schema (and only there). This is a
+  known gap: a separate migration login per service would close it.
 
 ## `account` (Account Service)
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `service_request` | `id` (text, `SR-#####`), `account_id`, `type`, `status`, `payload` (jsonb), `correlation_id`, `idempotency_key` (unique per account), `created_at`, `updated_at` | `status` check constraint matches the API enum |
-| `service_request_step` | `request_id`, `step`, `at` | the timeline; unique (`request_id`, `step`) |
-| `activity` | `id`, `account_id`, `kind` (`REQUEST`, `PAYMENT`, `BILL`), `title`, `subtitle`, `chip`, `ref`, `occurred_at` | projection for the Overview feed |
-| `outbox` | `id` (event id), `topic`, `key`, `payload` (jsonb), `created_at`, `published_at` | relay publishes where `published_at` is null |
-| `processed_event` | `consumer`, `event_id`, `processed_at` | de-duplication; PK (`consumer`, `event_id`) |
+| `service_request` | `id` (`SR-#####`, from sequence `service_request_number`, starting at 10482), `account_id`, `type` (`START`, `STOP`, `MOVE`), `status`, `payload` (jsonb), `correlation_id`, `idempotency_key`, `reject_reason_code`, `reject_reason_text`, `created_at`, `updated_at` | `status` is checked against the API enum `SUBMITTED`, `CHECKED`, `SENT_TO_BILLING`, `CONFIRMED`, `REJECTED`. `(account_id, idempotency_key)` is unique. |
+| `service_request_step` | `request_id`, `step`, `at` | The timeline. `(request_id, step)` is unique. |
+| `activity` | `id`, `account_id`, `kind` (`REQUEST`, `PAYMENT`, `BILL`), `request_id`, `request_type`, `request_status`, `payment_id`, `statement_id`, `amount`, `file_name`, `statement_month`, `occurred_at` | The Overview feed, stored **as data**: the portal owns every display string (NIS-4 D4). Which columns are set depends on `kind` (checked). There is one row per business object; the projection is updated in place. |
+| `outbox` | `id` (the CloudEvents id), `topic`, `key`, `payload` (jsonb), `created_at`, `published_at` | The relay publishes rows where `published_at` is null (indexed). |
+| `processed_event` | `consumer`, `event_id`, `processed_at` | De-duplication. PK (`consumer`, `event_id`). |
 
 ## `cis` (Mock CIS)
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `customer_account` | `id` (`0000-1234-56`), `name`, `email`, `status` | seeded; the only place names and emails live |
-| `service_address` | `id`, `account_id`, `line1`, `city`, `state`, `postal_code`, `service` (`GAS`), `active` | |
-| `serviceable_area` | `postal_code`, `services` | drives the address check |
-| `statement` | `id`, `account_id`, `period_start`, `period_end`, `amount`, `due_date` | seeded |
-| `payment` | `payment_id` (bank's id, **PK**), `account_id`, `amount` numeric(12,2), `paid_on`, `method`, `file_name`, `run_id`, `posted_at` | **PK on `payment_id` is the guard against double posting** |
-| `work_item` | `request_id` (PK), `account_id`, `type`, `payload`, `status` (`PENDING`, `CONFIRMED`, `REJECTED`), `received_at`, `decided_at`, `decided_by`, `reason_code`, `reason_text` | the confirmation queue |
+| `customer_account` | `id` (`0000-1234-56`), `name`, `email`, `status` | Seeded. The only place names and emails live. |
+| `service_address` | `id` (`SA-0001`), `account_id` (FK), `line1`, `city`, `state`, `postal_code`, `service` (`GAS`), `active` | |
+| `serviceable_area` | `postal_code`, `services` (text[]) | Drives the address check. |
+| `statement` | `id` (`ST-<account id>-<YYYY-MM>`), `account_id` (FK), `statement_month` (`2026-11`), `period_start`, `period_end`, `issued_on`, `amount`, `due_date` | Seeded. `(account_id, statement_month)` is unique. |
+| `payment` | `payment_id` (the bank's id, **PK**), `account_id` (FK), `amount` numeric(12,2) > 0, `paid_on`, `method`, `file_name`, `run_id`, `posted_at` | **The PK on `payment_id` is the guard against double posting.** The API's `postedOn` is `(posted_at AT TIME ZONE 'America/New_York')::date`, the utility's business day of processing (not `paid_on`). `run_id` has no FK, because it points across schemas. |
+| `work_item` | `request_id` (PK), `account_id`, `type`, `payload`, `status` (`PENDING`, `CONFIRMED`, `REJECTED`), `received_at`, `decided_at`, `decided_by` (`AUTO` or the clerk's user id, never a name), `reason_code`, `reason_text` | The confirmation queue. `decided_at` is set exactly when the item is not PENDING. |
 | `ops_setting` | `key`, `value` | `auto_confirm`, `auto_confirm_delay_seconds` |
 | `outbox`, `processed_event` | as in `account` | |
 
-Balance (amount due) is derived: latest statement amount minus payments posted since it.
+**Balance (amount due)** is the running ledger: the sum of the account's statement amounts minus the
+sum of its posted payments (John, 2026-12-05). The seeded demo account comes to 347.64 − 219.17 =
+**128.47**.
 
 ## `payment_ops` (Payment Processor)
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `payment_run` | `run_id`, `file_name` (unique), `received_at`, `finished_at`, `status` (`RUNNING`, `POSTED`, `NEEDS_REVIEW`, `REJECTED`), `rows_total`, `rows_posted`, `rows_quarantined`, `amount_posted` | check: `rows_posted + rows_quarantined = rows_total` when finished |
-| `quarantined_row` | `run_id`, `row_number`, `raw` (text), `account_id`, `amount_raw`, `reason_code`, `reason_text` | |
+| `payment_run` | `run_id` (uuid, opaque to the API), `file_name` (unique), `received_at`, `started_at`, `finished_at`, `status` (`RUNNING`, `POSTED`, `NEEDS_REVIEW`, `REJECTED`), `status_reason`, `rows_total`, `rows_posted` (NOT NULL, default 0), `rows_quarantined`, `amount_posted` (NOT NULL, default 0) | See the checks below. `rows_total` and `rows_quarantined` are null while RUNNING and on a REJECTED file. |
+| `quarantined_row` | `run_id`, `row_number` (PK together), `raw` (the whole line), `account_id` and `amount_raw` (text, as written in the file), `reason_code` (one of payment-file.md's codes), `reason_text`, `detail` | `detail` holds ops-only context, such as the date a duplicate was first posted. |
 | `outbox`, `processed_event` | as above | |
 
-`file_name` unique: re-dropping the same file is reported as a duplicate run, not processed again.
+Checks on `payment_run` (never-exempt class 3: no row lost without an outcome):
+- `finished_at` is null exactly when the status is `RUNNING`.
+- A `POSTED` or `NEEDS_REVIEW` run has every count and `amount_posted`, and
+  `rows_posted + rows_quarantined = rows_total`.
+- `POSTED` has no quarantined rows; `NEEDS_REVIEW` has at least one.
+- `REJECTED` needs a `status_reason` (for example `BAD_HEADER`) and may leave `rows_total` and `rows_quarantined` null.
 
-## Seed data
+**Re-drops and crashes.** Since `file_name` is unique, a re-drop of a **finished** file is reported as
+a duplicate run and never processed again. A run left `RUNNING` by a crash is **resumed under the same
+`run_id`**: posting stays idempotent on `cis.payment`'s key, so every row still gets exactly one outcome
+(NIS-19).
 
-- ~50 accounts, one of them the demo customer `0000-1234-56` (Jordan Rivera, 42 Elm Street).
-- Four statements per account, three posted payments for the demo account (matching the design).
-- Serviceable postal codes including 43054, 43023, 43215.
-- Keycloak users: `jordan` (customer, `account_id=0000-1234-56`), `ops` (ops-admin).
+## Customer data
+
+- Names and emails live only in `cis.customer_account`.
+- Addresses and phone numbers also appear in `cis.service_address`, `account.service_request.payload`,
+  `cis.work_item.payload` and the request event payloads. All of these are scoped by `account_id`.
+- **No payload or `raw` column is ever logged.** Log ids, never names, addresses or emails.
+
+## Seed data (sample only: fake names, `@example.com`)
+
+The values below are pinned. Other cards read them: NIS-7's sample files and NIS-21's Keycloak user.
+The header of `mock-cis`'s `R__seed.sql` lists them too. Change them only together.
+
+- 50 accounts:
+  - The demo customer `0000-1234-56`: Jordan Rivera, j.rivera@example.com, 42 Elm Street, Columbus OH
+    43215 (`SA-0001`), gas, active.
+  - `0000-4410-77` and `0000-2307-15`, which NIS-7's PAY-20261204 file uses.
+  - 47 accounts named "Sample Customer NNN".
+  - `0000-9981-02` is **absent on purpose** (NIS-7's "account not found" row).
+- Four statements per account, Aug–Nov 2026. The demo account's are 58.12, 64.85, 96.20 and 128.47;
+  November's runs Oct 29–Nov 26, was issued Nov 28 and is due Dec 18.
+- Posted payments (all `BANK_BILL_PAY`):
+
+  | payment_id | account | amount | paid_on | posted | file |
+  |---|---|---|---|---|---|
+  | `BANK-20261002-000117` | 0000-1234-56 | 58.12 | 2026-10-01 | 2026-10-02 | PAY-20261002.csv |
+  | `BANK-20261103-000117` | 0000-1234-56 | 64.85 | 2026-11-02 | 2026-11-03 | PAY-20261103.csv |
+  | `BANK-20261202-000117` | 0000-1234-56 | 96.20 | 2026-12-01 | 2026-12-02 | PAY-20261202.csv |
+  | `BANK-20261203-000877` | 0000-4410-77 | 120.00 | 2026-12-02 | 2026-12-03 | PAY-20261203.csv (the payment PAY-20261204 duplicates) |
+
+- Payment runs, from the ops screen in the design:
+  - `PAY-20261201.csv`: REJECTED, BAD_HEADER.
+  - `PAY-20261202.csv`: POSTED, 1,977 rows.
+  - `PAY-20261203.csv`: POSTED, 1,611 rows.
+  - Re-dropping one of these files is a duplicate run. The demo drops `PAY-20261204.csv` live.
+- Serviceable postal codes: 43215, 43054, 43023.
+- `auto_confirm=false` (the clerk confirms live in the demo), and `auto_confirm_delay_seconds=10`
+  (ADR-007).
+- `account`:
+  - SR-10311 (start service, CONFIRMED Nov 15), with its steps and three feed items (that request, the
+    November bill and the Dec 2 payment).
+  - No open request: the demo creates SR-10482 live.
+- Keycloak users are NIS-21's: `jordan` (customer, `account_id=0000-1234-56`) and `ops` (ops-admin).

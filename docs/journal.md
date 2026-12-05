@@ -55,3 +55,21 @@ discoveries. Summary level. Newest at the bottom.
   under `build-mode: none`, and a failing test turned CI red. Surprise: on a `pull_request` run the
   CodeQL upload succeeds without `security-events: write`, so that guard was proven on a push run
   instead (`docs/evidence/NIS-3/probe.md`).
+
+## 2026-12-05 (NIS-6, Data)
+
+- 03:04 Data lane picked up by nisource-interview-d4: doc-only pickup, since the lane had never been
+  held. Took NIS-6 (database schema). Seed figures came from the design canvas (Billing, Overview,
+  Admin, Status).
+- Plan v1, then counsel (six seats plus the Investigator). Counsel changed:
+  - three never-exempt class 3 holes closed: pinned seed payment ids, run status/count checks, the
+    crash-resume rule;
+  - a shared bootstrap SQL in place of a local-only init script;
+  - an `R__` idempotent seed instead of `V1000__`, which blocks every V2;
+  - the cross grant narrowed to two named tables;
+  - columns reconciled with NIS-4 (activity as data);
+  - an image build break caught (the Dockerfile copies module poms one by one).
+- John: the balance is a running ledger (128.47, matching the design, where the old rule gave 32.27).
+  The Azure roles went to a new NIS-34 (Platform, high). The payment-run history is seeded.
+- Found while building: a login's default `search_path` (`"$user", public`) finds none of its tables.
+  The bootstrap now sets each login's `search_path` to its schema, so services need no client setting.

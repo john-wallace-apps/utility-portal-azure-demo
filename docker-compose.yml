@@ -30,8 +30,17 @@ services:
       POSTGRES_DB: utility
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+      # The three service logins (NIS-6, local/postgres/initdb/01-roles.sh). Local-only values; the
+      # defaults keep a checkout whose .env predates these keys working.
+      ACCOUNT_DB_PASSWORD: ${ACCOUNT_DB_PASSWORD:-local-only-account-db}
+      CIS_DB_PASSWORD: ${CIS_DB_PASSWORD:-local-only-cis-db}
+      PAYMENT_DB_PASSWORD: ${PAYMENT_DB_PASSWORD:-local-only-payment-db}
     ports: ["127.0.0.1:${POSTGRES_PORT:?run with .env or tools/dev/lane-stack.sh}:5432"]
-    volumes: [postgres-data:/var/lib/postgresql/data]
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      # Runs once, on an EMPTY volume only: logins, then the shared bootstrap (schemas, grants).
+      - ./local/postgres/initdb:/docker-entrypoint-initdb.d:ro
+      - ./local/postgres/bootstrap.sql:/docker-entrypoint-bootstrap/bootstrap.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d utility"]
       interval: 5s
