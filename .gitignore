@@ -1,0 +1,29 @@
+# OS / editors
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+# secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+# node
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+# java
+target/
+*.class
+.mvn/wrapper/maven-wrapper.jar
+# azure
+.azure/
+# agents
+.claude/worktrees/
+.claude/settings.local.json
+.claude/projects/
+.claude/shell-snapshots/
+.claude/debug/

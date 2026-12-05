@@ -1,0 +1,31 @@
+---
+id: NIS-26
+title: 'Entra ID: app registrations, app roles, portal and API configuration'
+status: Platform
+assignee:
+  - platform
+created_date: '2026-12-05T05:35:00Z'
+labels:
+  - mon
+dependencies:
+  - NIS-25
+  - NIS-21
+priority: medium
+ordinal: 9000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Blocks: NIS-27, NIS-30.
+Lane: Platform. Risk flag: flagged. Counsel: no (S card or no trigger). Plan on this card before code.
+
+Free Entra tenant: an SPA registration for the portal, an API registration exposing a scope, app roles `customer` and `ops-admin`, an `account_id` optional or directory-extension claim for the demo customer, and test users. Services and portal switch from Keycloak to Entra by configuration only.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Sign in to the Azure portal deployment with Entra works for the customer and ops users
+- [ ] #2 Tokens carry the roles and account claim the services expect
+- [ ] #3 No code change between Keycloak and Entra, only configuration
+<!-- AC:END -->

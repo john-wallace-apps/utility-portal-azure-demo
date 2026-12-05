@@ -1,0 +1,110 @@
+{
+  "release": {
+    "tag": "v1.11.0",
+    "sha": "a1535fa3021a5bf3de38450fd9c0f97782ba415f"
+  },
+  "source": "~/Desktop/Developer/AppsInc/dev-practices",
+  "adopt": [
+    {
+      "from": "docs/practices/messages-to-john.md",
+      "to": ".claude/rules/messages-to-john.md"
+    },
+    {
+      "from": "docs/practices/card-plan.md",
+      "to": "docs/process/shared/card-plan.md"
+    },
+    {
+      "from": "docs/practices/code-review.md",
+      "to": "docs/process/shared/code-review.md"
+    },
+    {
+      "from": "docs/practices/evidence.md",
+      "to": "docs/process/shared/evidence.md"
+    },
+    {
+      "from": "docs/practices/senior-judgement.md",
+      "to": "docs/process/shared/senior-judgement.md"
+    },
+    {
+      "from": "docs/practices/senior-counsel.md",
+      "to": "docs/process/shared/senior-counsel.md"
+    },
+    {
+      "from": "docs/practices/lane-handoff.md",
+      "to": "docs/process/shared/lane-handoff.md"
+    },
+    {
+      "from": "docs/practices/what-already-knows-this.md",
+      "to": "docs/process/shared/what-already-knows-this.md"
+    },
+    {
+      "from": "tools/card-size/card-size.mjs",
+      "to": "tools/board/card-size.mjs"
+    },
+    {
+      "from": "tools/card-size/card-size.test.mjs",
+      "to": "tools/board/card-size.test.mjs"
+    }
+  ],
+  "config": {
+    "cardSize": {
+      "defaultRange": "origin/main...HEAD"
+    },
+    "paths": {
+      "tests": [
+        "\\.test\\.[^/]+$",
+        "(^|/)src/test/",
+        "Test\\.java$",
+        "IT\\.java$",
+        "^e2e/"
+      ],
+      "exclude": [
+        "^backlog/",
+        "^docs/",
+        "(^|/)(dist|target|generated)/",
+        "\\.generated\\."
+      ],
+      "evidence": []
+    },
+    "forest": {
+      "cardPattern": "NIS-\\d+",
+      "titleSources": [
+        {
+          "kind": "backlog",
+          "dir": "backlog/tasks"
+        }
+      ]
+    },
+    "review": {
+      "create": [
+        "tools/board/card-lock",
+        "backlog",
+        "task",
+        "create"
+      ],
+      "args": [
+        "-s",
+        "Platform",
+        "-a",
+        "platform",
+        "--priority",
+        "low",
+        "--plain"
+      ],
+      "boardDir": "backlog/tasks"
+    }
+  },
+  "deltas": [],
+  "departures": [
+    {
+      "shared": "docs/practices/senior-counsel.md",
+      "section": "core seats",
+      "file": "docs/process/counsel.md",
+      "what": "situational seats limited to Operator and Compliance and security",
+      "why": "four-day demo; the other domain seats do not apply",
+      "since": "2026-12-05",
+      "base": "a1535fa3021a5bf3de38450fd9c0f97782ba415f"
+    }
+  ],
+  "notes": "Adopted 2026-12-05. forest and review-card are not adopted yet (no history). Lane tooling is ported from Stocker by NIS-1 because it is not yet in dev-practices (inventory #5)."
+}

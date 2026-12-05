@@ -1,0 +1,34 @@
+---
+id: NIS-18
+title: >-
+  Notification Worker: events to email commands on Service Bus, dead-letter
+  queue, SMTP sender
+status: Services
+assignee:
+  - services
+created_date: '2026-12-05T05:34:55Z'
+labels:
+  - sun
+dependencies:
+  - NIS-2
+  - NIS-5
+priority: medium
+ordinal: 7000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Blocks: NIS-30.
+Lane: Services. Risk flag: flagged. Counsel: no (S card or no trigger). Plan on this card before code.
+
+Consume confirmed, rejected and posted events; look up the contact email from the CIS internal API; enqueue an email command on Service Bus queue `email-outbound`; a receiver sends via SMTP (Mailpit locally, log-only in Azure). Max 5 deliveries then dead-letter.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 A duplicate event sends one email (test)
+- [ ] #2 SMTP down queues messages and they send when it returns; after 5 failures they dead-letter
+- [ ] #3 No email address or name appears in logs (test on log output)
+- [ ] #4 Works against the Service Bus emulator locally
+<!-- AC:END -->

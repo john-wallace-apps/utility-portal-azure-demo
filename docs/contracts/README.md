@@ -1,0 +1,14 @@
+# Contracts
+
+The three seams between lanes. Each is held by ONE card in the lane that acts last, and the other
+lane restates it on that card before either side builds (`docs/process/lanes.md`, "Seams").
+
+| Contract | Draft | Machine-readable (once ratified) | Holder | Restates |
+|---|---|---|---|---|
+| HTTP APIs | [account-api.md](account-api.md) | `contracts/account-api.openapi.yaml` | Services | UI |
+| Events | [events.md](events.md) | `contracts/events/*.schema.json` | Services | Data, Notification Worker owner |
+| Database | [database.md](database.md) | Flyway migrations per service | Data | Services |
+| Payment file | [payment-file.md](payment-file.md) | `local/sample-files/` + parser tests | Data | UI (ops screen texts) |
+
+A change to a ratified contract is its own card, with the same restatement, and counsel review
+(`docs/process/counsel.md`).

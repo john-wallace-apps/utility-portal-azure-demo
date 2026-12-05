@@ -1,0 +1,16 @@
+project_name: "Utility Portal Azure Demo"
+default_status: "Later"
+statuses: ["UI", "Services", "Data", "Platform", "In Progress", "Done", "Later"]
+labels: ["sat", "sun", "mon", "tue", "seam", "contract", "foundation"]
+date_format: yyyy-mm-dd
+max_column_width: 20
+default_editor: "vi"
+auto_open_browser: false
+default_port: 9503
+remote_operations: true
+auto_commit: false
+filesystem_only: false
+bypass_git_hooks: false
+check_active_branches: true
+active_branch_days: 30
+task_prefix: "nis"
