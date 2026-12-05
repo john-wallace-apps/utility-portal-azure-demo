@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:54Z'
-updated_date: '2026-12-05 18:52'
+updated_date: '2026-12-05 19:09'
 labels:
   - sat
 dependencies:
@@ -232,4 +232,16 @@ Guards proven by deletion, each removed alone with the named tests run (the test
 - ProblemAdvice unreadable-body handler → LogSafetyTest.submittedValuesNeverReachLogsOrProblems (wrong-type body), PaymentBatchTest.aWrongTypeOrUnknownMethodIs422AtItsPointer (400 "Failed to read request").
 - Oracle: ContractOracleTest shows it refuses a missing required field, a wrong enum, a bad Money pattern through a cross-file $ref, and a null line2.
 Next: drive on the Services lane stack with a real Keycloak token, then the PR.
+
+2026-12-05 ~16:25 (Services, nisource-interview-9d): size crossed the L band, as the plan promised to note. card-size gives 1,012 code / 145 comment / 548 test at 4547770.
+- About 366 of the code lines are test helpers in services/test-support/src/main (ContractOracle 142, ServiceDatabase 114, TestIdp 110): test-only code, counted as source because it lives in a library's main folder.
+- mock-cis plus service-security is about 646.
+- Grew from the counsel's A2/A3/A5/A7: the JWKS server, mixed tokens, the redaction handler and the oracle.
+- Below the 1,200 re-plan trigger and the gated ~2x band. Going on to the PR; John told in my next message.
+Drive done on the Services lane stack (docs/evidence/NIS-16/drive.md).
+- 128.47 summary; payments newest first with NY postedOn; address check ["GAS"].
+- First send POSTED / DUPLICATE (original run ...1203, 2026-12-03) / ACCOUNT_NOT_FOUND; resend all DUPLICATE with its own runId.
+- 401 without a token; 403 without the role; 403 for an internal token on /api; 404 for an unknown account; 422 for a 0.00 amount.
+- 0 log lines with customer data.
+Platform told: compose must pass mock-cis its DB and JWT env (it fails fast without it); lines sent.
 <!-- SECTION:NOTES:END -->
