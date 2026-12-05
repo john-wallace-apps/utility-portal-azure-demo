@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:48Z'
-updated_date: '2026-12-05 16:50'
+updated_date: '2026-12-05 16:59'
 labels:
   - sat
   - contract
@@ -296,4 +296,20 @@ Building now.
 - UI (nisource-interview-2d) checked the yaml at 4a9b3b2 against its restatement: "no mismatches". It asked which example the default mock serves. Answer: the first-listed 2xx example, now documented and pinned by a test (7e97454).
 - Platform (nisource-interview-f4) agreed the lanes.md Services-row edit (in the PR) and put pointers on NIS-21, NIS-26 and NIS-27.
 - NIS-16 ACs updated (ledger balance, batch results, caller identity).
+
+## Review dispositions — round 1 (f994094..7e97454)
+- F1 In-file duplicate payment ids read as the caller's own resend (class 3, CONFIRMED): FIXED in 6ab072c. The caller removes repeats within the whole file before batching and quarantines each as DUPLICATE_PAYMENT_ID, so a DUPLICATE naming its own run can only be a resend. The same id twice in one request is now 422. The explainer matches. A note goes on NIS-19.
+- F2 The batch accepts zero and negative amounts: CARDED as NIS-16 AC (a non-positive amount is a malformed row → 422). If we do nothing at contract level, NIS-16 still enforces it.
+- F3 Lint severity for invalid examples is a warning: GAP. If we do nothing, example drift on a later contract card shows only as a warning (0 today).
+- F4 The generator skips silently under a symlinked path: GAP. If we do nothing, a worktree reached via a symlink uses stale mocks; this project uses real paths and CI does too.
+- F5 Explainer vs code on the default mock: GAP. If we do nothing, the wording differs only when an example named `default` is not listed first; none is today, and a test pins getMe and checkAddress.
+- F6 A `default:` response or an example-name collision in the generator: GAP. If we do nothing, a future spec change fails loudly (RangeError), not silently.
+- F7 traceparent is declared on 2xx only: GAP. If we do nothing, an error response may omit the support reference; NIS-22 (observability) sets it on every response.
+- F8 `x-required-role: any` on getMe: GAP. If we do nothing, an APIM mapping could let a service token reach /me, which carries no customer data; services check the audience.
+- F9 Unknown vs another account's serviceAddressId may give different 422s: CARDED as NIS-15 AC (the same 422 for both; no existence oracle).
+- F10 Card record says "round 4" vs counsel's "round 3": DROPPED (reviewer's reason: not in the diff; rounds past 3 need John anyway). Correction: the re-plan trigger is review round 3, as the counsel wrote.
+- Routed (inner review 3 and 4): amountDue vs database.md, and API fields without columns. These are NIS-6's (Data); its restatement (223271d) and Data's answers reconcile them.
+- Also in 6ab072c, not findings: alignment with NIS-6's answers (Data, 2026-12-05). `original.runId` is nullable. The run ids are opaque uuids. Examples use the pinned payment and statement ids. `paymentId` is dropped from quarantined rows (no column; the UI never asked for it). `postedOn` is the America/New_York business day.
+- CodeQL: no open alerts on refs/pull/6/merge (both analyses present, 0 results). Dependabot: 0.
+- examined: the reviewer's list, verbatim: "Files read in full: contracts/account-api.openapi.yaml, contracts/cis-internal.openapi.yaml, contracts/redocly.yaml, apps/portal/scripts/gen-api.mjs, apps/portal/scripts/gen-api.test.mjs, docs/contracts/account-api.md, docs/evidence/NIS-4/counsel/security.md, the card (worktree and origin/main copies), docs/process/shared/code-review.md, docs/process/card-review.md, .claude/skills/nis-implement/SKILL.md §3. Diffs read: apps/portal/package.json, .gitignore, architecture.md, docs/contracts/README.md, lanes.md, journal.md, knowledge-base.md. Grepped: payment-file.md, database.md, events.md, NIS-6/7/16/19 cards. Commands: gh pr view 6 (head sha start/end), git diff --stat; scratch clone npm ci, npm test, npm run build, lint:api with planted bad examples, the generator via a symlinked path; gh pr checks 6, gh run view (CI log); gh api CodeQL alerts and analyses, Dependabot alerts; /code-review high."
 <!-- SECTION:NOTES:END -->
