@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:57Z'
-updated_date: '2026-12-05 20:09'
+updated_date: '2026-12-05 20:18'
 labels:
   - sat
 dependencies:
@@ -236,4 +236,14 @@ counsel paid: yes. The KeyProvider leak, ops profile dead end and missing ops-ad
 - F11 the PR said "live 46"; the suite runs 40: FIXED in the PR text (not code).
 - CodeQL: open alerts on refs/pull/14/merge = [] (reviewer). CodeQL java and js checks green. nginx, the realm JSON and Python are not scanned.
 - examined: the whole diff (origin/main...57447e4, 29 files, +1,534/-30). Read in full: the realm JSON, both nginx templates, compose (changed sections and postgres), .env.example, lane-stack.sh (env_file, compose, up), test-ports.sh, test-gateway.sh, test-realm.sh, test_realm.py, ci.yml, the guard-proof evidence and drive.md, and the architecture, KB and journal diffs. Context: account-api.openapi.yaml (paths, query params), mock-cis application.yml (audiences), portal vite.config.ts and main.tsx. Process: code-review.md, card-review.md, reviewer.md, the card. Commands: gh pr view 14, the three suites, docker compose config, lane-stack env ui (scratch state dir), the pipefail repro against upd-services-keycloak-1, the CodeQL alerts API, gh pr checks 14, the CI stack log, /code-review high 14, final git status and head check.
+
+## Review dispositions — round 2 (57447e4..8aa6411)
+- Round-1 F1 and F2 re-checked by the reviewer in a scratch clone with both guards removed: rc=1, both FAIL lines. Fixes hold.
+- R2-F1 the redirect check proves the HOST is exact, not the path (`${PORTAL_ORIGIN}/*` would pass): CARDED NIS-42 (a DEFER). PKCE is required and proven, so a same-origin path wildcard is not a bypass today.
+- R2-F2 the log check has no positive control (empty log output reads "ok"): CARDED NIS-42.
+- code-review item 7, the pipefail race in tools/dev/mvn (is21), pre-existing: ROUTED Platform — NIS-42.
+- code-review items 2-6 (any 400; head SIGPIPE in the FAIL branch; set -e on the capture; hard-coded lookalike host; sample identities echoed on failure): DROPPED. The reviewer's reasons: each fails closed or loudly, item 5 repeats round-1 F6, and the echoed data is seeded sample identities, not customer data.
+- CodeQL: 0 open alerts on refs/pull/14/merge. java-kotlin and javascript-typescript analyses ran on the 8aa6411 merge.
+- examined: the card (root copy), reviewer.md, code-review.md, card-review.md, nis-implement §3, the full diff 57447e4..8aa6411 (4 files, +26/-5), test-realm.sh in full, test_realm.py's changed region and its call/check/opener helpers, the guard-proof README and round1 file, ci.yml's stack job, the PR body. Commands: gh pr view 14, git diff/log on the range, both suites at 8aa6411, the guard-removal run in a scratch clone, gh pr checks 14, the stack-job log, the CodeQL alerts and analyses APIs, the merge-commit parents, /code-review high, final git status, HEAD and container checks.
+Converged: no open FIX NOW. Checks green at 8aa6411 (CodeQL, analyze java and js, portal, services, stack, tools).
 <!-- SECTION:NOTES:END -->
