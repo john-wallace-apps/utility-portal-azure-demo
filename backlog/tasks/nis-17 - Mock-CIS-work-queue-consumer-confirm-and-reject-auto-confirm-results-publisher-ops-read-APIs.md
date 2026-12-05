@@ -7,7 +7,7 @@ status: Services
 assignee:
   - services
 created_date: '2026-12-05T05:34:54Z'
-updated_date: '2026-12-05 17:53'
+updated_date: '2026-12-05 18:39'
 labels:
   - sun
 dependencies:
@@ -38,4 +38,11 @@ ADR-007. Consume `service-request.requested.v1` into `cis.work_item` (idempotent
 - [ ] #7 Decide once: confirm/reject/auto-confirm is a conditional update from PENDING; the loser of a race publishes nothing. A lookup that keeps failing (5xx) keeps retrying at 60 s and is never dead-lettered (NIS-5 review)
 - [ ] #8 Consumers read events with FAIL_ON_UNKNOWN_PROPERTIES off (tolerant reader; NIS-5)
 - [ ] #9 The reject path stores the clerk's reasonText in cis.work_item for ops only and NEVER passes it into service-request.rejected.v1: build the event with ServiceRequestRejected.of(code) (NIS-5 review R2-F3)
+- [ ] #10 A non-uuid runId in /api/ops/payment-runs/{runId}/quarantine is 404, never 500 (moved from NIS-16 AC #8: the only run-id path is NIS-17's)
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 (Services, nisource-interview-9d): AC #10 moved here from NIS-16 (its plan; the run-id path is an ops endpoint). From NIS-16's counsel: Mock CIS /api/** is already gated in NIS-16 as aud account-api AND role ops-admin (fail closed); NIS-17 adds the routes under it. Reuse services/service-security and services/test-support (NIS-16). The lookup is proven by test only until NIS-14 merges (outgoing holder's caution).
+<!-- SECTION:NOTES:END -->
