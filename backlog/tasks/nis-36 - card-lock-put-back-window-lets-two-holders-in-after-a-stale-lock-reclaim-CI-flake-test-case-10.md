@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05 17:05'
-updated_date: '2026-12-05 18:06'
+updated_date: '2026-12-05 18:19'
 labels: []
 dependencies: []
 priority: medium
@@ -175,4 +175,16 @@ Reviewer: the `reviewer` agent type (loaded in this session).
 - Evidence note: the first 50-run loop was tainted (I edited the test file mid-loop and bash reads scripts incrementally). Runs 1-38 passed; 39 and 40 were invalid. Stopped; re-running 50 on a frozen copy of 278b5b2.
 - CodeQL: not run on 8afcc06 (no analysis); read on 278b5b2 before merge.
 - examined (the reviewer's list): the card; code-review.md; card-review.md; reviewer.md; nis-implement §3; card-lock (full and diff); test-card-lock.sh (full); the diffs of the knowledge base, journal, ci.yml and dev-practices.json; repro.sh and bin/ln; guard-proofs/no-fd-close.out; the PR body. Commands: both suites; a 25-run loop (25/0); git grep; gh api (alerts, analyses, check-runs, runs, pull); git merge-tree; man lockf; /code-review high.
+
+## Review dispositions — round 2 (8afcc06..278b5b2)
+Clean round: no FIX NOW. Round 1's fixes verified: F1 (CI run 47551661663 on 278b5b2, all five checks green, MERGEABLE/CLEAN); F2 (trap deletion fails case 16); F4.
+- F3 (round 1, rollout): GAP. If we do nothing: a lost note is possible while any lane edits through a pre-NIS-36 worktree copy. Mitigation: the merge notice tells every lane to use the root checkout's path only and to rebase open worktrees.
+- R2-1 Case 16 uses a fixed 0.4 s sleep before the TERM: GAP. If we do nothing: case 16 may flake on a very slow runner (startup about 10 ms; 25/25 locally, green in CI). Fix then: poll for a "started" marker.
+- R2-2 A TERMed card-lock exits 130 even after a successful edit; the header says "the command's own status": GAP. If we do nothing: a caller that TERMs card-lock alone, stays alive and retries may append a note twice (duplicated, never lost). Fix then: `trap ':' INT TERM HUP` (the reviewer showed the lock still holds and the status passes through), plus flip case 16's rc assertion.
+- R2-3 Case 16 does not assert the second editor ran; INT and HUP are untested: DROPPED. The reviewer's reason: case 15 guards a leaked fd, and INT and HUP share the trap line.
+- R2-4 The knowledge base's "kill the whole process group" swaps risks (a SIGKILLed backlog mid-write): GAP. If we do nothing: an agent that SIGKILLs the group can truncate a card (recoverable from git). Reword with R2-2.
+- R2-5 Case numbering out of order: DROPPED (style).
+- Guard proofs re-run on post-fix code at 278b5b2 (docs: scratch proofs2): no 9>&- fails 4 (incl. the background-child case); fail-open fails case 14; the lock outside the common dir fails case 13; no trap fails case 16.
+- CodeQL: 0 open alerts on refs/pull/10/merge (java-kotlin 0, javascript-typescript 0, merge b5ceea80).
+- examined (the reviewer's list): the card; reviewer.md; code-review.md; card-review.md; nis-implement §3; card-lock and test-card-lock.sh (full); the knowledge-base and journal diffs; the board-commit.sh call site. Commands: gh pr view; git log --graph and diff stats; git grep; both suites; a 25-run loop (25/0); trap-deletion and no-op-trap checks in a scratch clone; gh api (alerts, analyses, run head_sha, merge parents); gh run view --log (tools job); /code-review high.
 <!-- SECTION:NOTES:END -->
