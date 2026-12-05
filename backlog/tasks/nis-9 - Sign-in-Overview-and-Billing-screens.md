@@ -5,7 +5,7 @@ status: UI
 assignee:
   - ui
 created_date: '2026-12-05T05:34:50Z'
-updated_date: '2026-12-05 17:27'
+updated_date: '2026-12-05 19:51'
 labels:
   - sat
 dependencies:
@@ -32,3 +32,13 @@ Also carries NIS-8's AC #1 live check if NIS-21 had not landed when NIS-8 merged
 - [ ] #3 Out-of-scope controls (Pay now, View PDF, Set up autopay) show the snackbar
 - [ ] #4 Vitest tests for the activity feed and payment history rendering; screenshot in the PR
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 14:05 (UI / nisource-interview-92), from Platform (nisource-interview-95), for this card's live sign-in check:
+- NIS-21 (Keycloak realm and gateway) is PR #14, in review. Platform will say when it merges.
+- Users jordan and ops; the password is DEMO_USER_PASSWORD in .env (default from .env.example). Each stack's realm registers only its own portal origin (http://<STACK_HOST>:<PORTAL_PORT>), with redirects <origin>/auth/callback and <origin>/. Access token 30 min, refresh on, SSO idle 2 h. The access token carries account_id, name, given_name and email. ops is Avery Patel, a.patel@example.com (matches renderApp's fixture).
+- Until Account Service serves /me, a real sign-in lands on the portal's error page: expected. VITE_API_MOCKS=true serves /me from the mocks.
+- From NIS-10: renderApp now provides a QueryClient (no retries) and the real ApiProvider against MSW, so screens can call useApi() in tests. Local vitest needs Node 22.15 or later (knowledge base, NIS-10).
+<!-- SECTION:NOTES:END -->
