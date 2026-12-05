@@ -3,10 +3,11 @@ id: NIS-1
 title: >-
   Port the process tooling from Stocker: lane roster, card-lock, ready script,
   counsel and reviewer agents, skills
-status: Platform
+status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:46Z'
+updated_date: '2026-12-05 05:58'
 labels:
   - sat
   - foundation
@@ -43,3 +44,56 @@ First, if `.claude/CLAUDE.md` does not exist yet, follow `setup/README.md` (the 
 - [ ] #5 nis-implement, nis-counsel, nis-pickup and nis-wrapup skills exist; nis-implement lands by PR per card
 - [ ] #6 docs/process/lanes.md no longer carries the stopgap roster table
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Plan v1, 2026-12-05 (Platform). Reviewed by John instead of the counsel (this card creates the counsel).
+
+**Scope.** Port Stocker's lane roster, card lock and per-card process (agents, skills) into this repo, renamed to `NIS-` and pointed at this repo's docs, plus one new script (`ready.sh`). Done = AC #2-#6 checked (AC #1 done by John), ported tests green, one PR merged.
+
+**Goal it serves.** "Contracts first, then parallel lanes": NIS-4..7 (the contracts) need the counsel; four lanes running at once need safe card edits, a queue and a roster.
+
+**Approach.** Built in `../wt/NIS-1`, branch `NIS-1-process-tooling`.
+- `tools/lanes/`: `lanes.py`, `claude-lane`, `resume-lane`, `compact-reorient`, `test_lanes.py`, `test_compact_reorient.py`, copied from Stocker `main` (244d8f2ba). Changes: remove the holds coupling (`_drop_holds` in release, the holds block in compact-reorient, and their tests); `RULE_FILES` lists this repo's rule files; text says Stocker/TASK only where it is origin history. Not ported: holds, incidents, schedule, collision-check, session-live.
+- Roster name: `lanes.py` names the roster after the main checkout's folder, which is still `NiSource-interview`. Set `CLAUDE_LANES_PROJECT=utility-portal-azure-demo` in a committed `.claude/settings.json` `env`, so the roster lands in `~/.claude-data/utility-portal-azure-demo/` as the card says.
+- The compaction hook: the same `.claude/settings.json` registers `compact-reorient` as a SessionStart hook (matcher `compact`), by `$CLAUDE_PROJECT_DIR/tools/lanes/compact-reorient`.
+- On PATH: none (see Conflicts). Skills and docs call `tools/lanes/claude-lane` by path from the root checkout. `install.sh` is not ported.
+- `tools/board/card-lock` and `test-card-lock.sh`: copied; lock file renamed `nis-card.lock`.
+- `tools/board/frontmatter.py` (Stocker's parser, glob `nis-*.md`, sort on `NIS-`) gains a `ready` command; `tools/board/ready.sh <Lane> [N]` calls it. Ready = status is the lane, and every id in `dependencies:` names a card whose status is Done. A dependency id with no card file is NOT ready, and is named on stderr. New `tools/board/test_ready.py` (unittest, temp board).
+- `.claude/agents/`: `counsel-investigator`, `-user-advocate` (from `-trader`: the customer, the ops clerk, the demo audience), `-risk`, `-architect`, `-pragmatist`, `-operator`, `-security` (from `-compliance`), and `reviewer` (adds the PR's CodeQL alerts, `card-review.md` §3). Each points at `docs/process/counsel.md`, `docs/process/card-review.md` and the never-exempt class.
+- `.claude/skills/`: `nis-implement` (Stocker's steps worktree, claim, plan, checklist, build to the risk flag, drive it, review, dispositions, Done; landing replaced by Shoebox's PR steps: `NIS-N:` PR, review while CI runs, dispositions on the card, `gh pr merge --squash --match-head-commit`, Done board commit naming the PR; dropped: restarts, collision check, private-commit, review-tree pinning, cards-sync), `nis-counsel`, `nis-pickup` and `nis-wrapup` (+ handoff template), all without holds.
+- Docs: `lanes.md` loses the stopgap table and "until NIS-1" wording; the "after NIS-1 lands" clauses in `.claude/CLAUDE.md`, `counsel.md` and `card-review.md` become present tense. `dev-practices.json` `config.paths.tests` gains `test_*.py` and `test-*.sh`, so card-size counts the ported tests as tests. Journal and knowledge base entries.
+
+**Options considered.**
+1. Port into this repo (chosen): self-contained, tests run here, the demo repo shows its own governance.
+2. Use the Stocker copy already on PATH: zero code, but this repo depends on another private repo's checkout, and a Stocker change can break these lanes mid-sprint.
+3. Wait for dev-practices to ship lane tooling (its inventory #5): not before Wednesday.
+
+**Reversibility.** All easy to undo except the roster's location and format (`~/.claude-data/utility-portal-azure-demo/lanes.json`), which the lanes start writing today; it is Stocker's format unchanged, so nothing new to get wrong.
+
+**What already knows this.**
+- Sources: Stocker `main` (lanes, card-lock, agents, skills), Shoebox `main` (PR-per-card landing in `shoebox-implement`), `docs/process/shared/*` (code-review, senior-counsel, lane-handoff, card-plan), this repo's `counsel.md`, `card-review.md`, `lanes.md`, `.claude/CLAUDE.md`.
+- Holders: the roster (lanes.json), the board (card status and `dependencies:`), `backlog/config.yml` (statuses), the agent files (seat checklists), `card-review.md` §1 (the never-exempt class: agents point at it, never copy it).
+- Inherited rules: dependencies written backwards (so ready reads only a card's own field); every card edit under card-lock (backlog rewrites the whole file); a running session does not reload rules (so `RULE_FILES` must name this repo's rule files).
+
+**Forest signals and grade.** Forest tool not adopted (no history; `dev-practices.json` notes). Grade by hand: CLEAN. The one fact held twice is the never-exempt class, and agents point at its one home.
+
+**Debt.** Adds a fork of Stocker's lanes.py with holds removed (Stocker, Shoebox and here each own a copy) until dev-practices takes lane tooling. Removes the stopgap roster table. Net: one known fork, recorded in `dev-practices.json` notes.
+
+**NOT DOING.**
+- holds / collision-check / incidents / schedule: if we do nothing, nobody can declare "don't restart my stack"; each lane has its own port block (NIS-2), so nothing collides.
+- install on PATH: if we do nothing, agents type `tools/lanes/claude-lane` instead of `claude-lane`.
+- Stocker's board userscripts, board-restart-guard, card-rewrite: if we do nothing, John's web board looks like stock Backlog.md.
+- forest tool and review-card: if we do nothing, plans grade the forest by hand (already the noted state).
+
+**The way out.** card-lock refuses after 30 s busy (exit 75, nothing run): run it again; a stale lock is reclaimed automatically. claude-lane refuses to release a lane held by another session: `--force`.
+
+**Conflicts with the project's principles.** One. Stocker's `install.sh` overwrites `~/.local/bin/claude-lane`, which today points at Stocker's checkout: installing ours would silently swap the tool Stocker runs, and vice versa on the next Stocker install. I drop install on PATH and call by path (question 1 to John).
+
+**For the implementer.** Never edit in the shared root. Not in the never-exempt class, but: the hook must print nothing and exit 0 on any failure (it runs at every compaction); card-lock's stale-lock reclaim must stay exactly as tested; no secret or personal path in committed files (use `$HOME`, `$CLAUDE_PROJECT_DIR`).
+
+**Size band.** L (301-1,000) in code: lanes.py about 500 code lines, compact-reorient about 110, card-lock about 45, frontmatter + ready about 70, wrappers about 10; about 90% copied verbatim. Beside the band: about 1,000 prose lines (agents, skills, docs) and about 1,250 test lines. That total passes 1,000 lines before code, a gated step (question 2).
+
+**Re-plan trigger.** Over about 1,500 code lines, or review round 3.
+<!-- SECTION:PLAN:END -->
