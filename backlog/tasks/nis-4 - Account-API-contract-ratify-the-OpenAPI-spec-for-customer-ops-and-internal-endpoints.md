@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:48Z'
-updated_date: '2026-12-05 08:15'
+updated_date: '2026-12-05 08:33'
 labels:
   - sat
   - contract
@@ -278,4 +278,6 @@ Next: counsel synthesis, then the yaml draft goes back to UI for a check against
 changed: version 3.0.3; internal audience and role; batch outcome rules; claim name configurable; /me from claims plus an internal contact endpoint; NIS-19 dependency
 became: band L→up to ~1,800 (pending John)
 counsel paid: yes (two class-2 gaps and one class-3 gap found before the yaml)
+
+2026-12-05 NIS-3 merged (f994094): ci.yml's `portal` job runs on every PR (no path filter) and runs `npm run build`. So redocly lint in `prebuild` runs in CI, AC #1 is checkable on this card, and the counsel's NIS-3 carry ("portal job also on contracts/**") is moot. Worktree fast-forwarded to f994094. Waiting on John: fixing the class-2/3 gaps in this card, OpenAPI 3.0.3, the size band (~1,800), and ratifying without NIS-6's balance answer.
 <!-- SECTION:NOTES:END -->
