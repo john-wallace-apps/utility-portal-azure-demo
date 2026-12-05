@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05T05:34:51Z'
-updated_date: '2026-12-05 21:16'
+updated_date: '2026-12-05 21:19'
 labels:
   - sun
 dependencies:
@@ -30,6 +30,84 @@ The status timeline from the design, driven by `GET /api/service-requests/{id}`:
 - [ ] #3 Rejected requests show the reason text
 - [ ] #4 Screenshot in the PR
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Plan (UI / nisource-interview-77, 2026-12-05 16:20)
+
+**Still wanted?** Yes. Without it, /requests/{id} stays a placeholder: the wizard (NIS-10) and Overview's VIEW STATUS / DETAILS links land there, and the demo's live moment (a clerk confirms, the customer's timeline moves) has no screen. NIS-23 and NIS-30 wait on it.
+
+**Scope.** Replace the /requests/:id placeholder with the design's Status artboard (canvas `project/Status.dc.html`), driven by `GET /service-requests/{id}`. It covers: back link; the "<Type> · <id>" heading with the existing chip; the "Submitted <day> at <time>" line; the Progress timeline; the Request details card; and the FOR SUPPORT reference. Poll every 3 s while the status is open; stop at CONFIRMED or REJECTED. A rejection shows its `reasonText` as received. Not-found (404, including another account's id) gets its own notice; other failures get an error with Try again. Done means: the four ACs, Vitest green, driven in the browser on MSW (in progress, confirmed, rejected), and a screenshot in the PR.
+
+**The goal it serves.** The demo's centrepiece (PRD §3 "Request status": the timeline advances as events arrive). It is the customer-facing end of the move flow that NIS-23 (Playwright) and NIS-30 (Azure end to end) exercise. The support reference is the hook for showing the trace in Jaeger or Application Insights.
+
+**Approach.**
+- `src/requests/queries.ts` (new): `useServiceRequest(id)`, key `['service-request', id]`, `GET /service-requests/{encodeURIComponent(id)}`. `refetchInterval: (q) => q.state.data && !isOpen(q.state.data.status) ? false : q.state.error ? false : 3000`. It stops at a final status and on an error. After an error the page offers Try again, which refetches and resumes. Background tabs don't poll (TanStack default).
+- `src/requests/timeline.ts` (new, pure, unit-tested): `timelineRows(sr)` maps the contract's four steps to display rows: done (has `at`), current, pending, rejected. Done and pending rows use step labels from the design: Submitted, Address and dates checked, Sent to billing system, Confirmed · email sent (· email sent only when notifyEmail). When all three earlier steps are done and the request is still open, a current row "Waiting for confirmation" ("Usually within a few minutes") is inserted before the pending Confirmed row, exactly as the artboard shows. Before that, the first undone step is the current row. REJECTED becomes a rejected row: "Rejected by billing system", its time, and the reasonText.
+- `src/format/display.ts`: add `TIMELINE_STEP_TEXT` (the design's step labels) and `formatInstantLong` ("December 4 at 9:14 AM", Eastern) beside the existing labels. Reuse `REQUEST_TYPE_TITLES`, `requestChip`, `isOpen`, `formatInstant` and `formatDay`, never a second set.
+- `src/pages/requests/RequestStatusPage.tsx` (new), with MUI and the shared `StatusChip`:
+  - Header: the subline adds "We'll email you when it's confirmed." while open and notifyEmail is true.
+  - Progress card: the rows above, styled as the artboard (green check, blue current ring, grey pending, red cross for rejected). The rejected row's note is the reasonText, also shown in an error Alert above the timeline so it can't be missed.
+  - Request details card, by type: MOVE stop and start "<line1>, <city> · <day>"; START the start line; STOP the stop line and the final-bill delivery. "Updates to <session email>" when notifyEmail. CHANGE OR CANCEL → notInDemo().
+  - FOR SUPPORT: the full 32-hex `correlationId` in monospace.
+  - Loading skeleton, a 404 notice ("We couldn't find that request", link back to overview), and other errors with Try again.
+- `routes.tsx`: swap the placeholder. Update `NewRequestPage.test.tsx`'s five "Request status" heading waits to the new heading.
+
+**Options considered.**
+1. Render only the contract's four steps: simplest, but it drops the artboard's "Waiting for confirmation" row, the line that tells the demo audience the system is waiting on the clerk.
+2. Four steps plus a derived current row (chosen): matches the design and stays a pure function of the response.
+3. Server-sent events or a websocket instead of polling: out of contract; the card says poll.
+
+**The support reference.** The artboard shows `corr-7f3a9c21-0b6e`. The NIS-4 architect noted that form is not a trace id; the contract defines `correlationId` as the trace id and lets the portal choose its display. I show the full id: Jaeger needs the full trace id to look it up, and the demo will paste it there. A truncated form would break that moment. This is a deliberate deviation from the artboard.
+
+**Reversibility.** Display code only. No persisted format, no contract change, no stored data. The query key is new and local.
+
+**What already knows this.**
+- Sources: `GET /service-requests/{id}` (ratified, NIS-4; served by NIS-14 later); MSW's default example is sentToBilling, with confirmed, rejected and 404 examples generated. The session holds the email.
+- Holders and deciders: the contract decides the shape, the four-step timeline, that `rejection.reasonText` is customer-facing, and that the portal chooses the reference's display. Display copy lives in display.ts (NIS-9's one home): status text, chip, type titles and formatters are reused, and the timeline labels are added there. `isOpen` is THE final-status test, used by the poll stop and the header.
+- Rejection text: the contract carries `reasonText`; NIS-5's note and John say it is the canned text for the reasonCode, and the clerk can't type free text (NIS-12's half). The portal shows it as received and maps no code to text, so there is no second holder of the code list.
+- Inherited rules: no account id sent (client.ts; the token decides, and another account's id is a 404 from the server, the real guard); times in America/New_York (John); generated types only; no logging.
+
+**Forest signals and grade.** The forest tool is not adopted here (dev-practices.json). Grade: CLEAN. Each concern has one holder: labels in display.ts, timeline derivation in timeline.ts, and the final-status test in `isOpen`.
+
+**Debt.** Adds none knowingly. Removes the last customer placeholder.
+
+**NOT DOING.**
+- CHANGE OR CANCEL. If we do nothing: it shows the "Not in this demo" snackbar, as the design intends.
+- A copy button on the support reference. If we do nothing: the user selects and copies the text by hand.
+- Distinguishing auto-confirm from a clerk's confirm on the timeline. If we do nothing: both read "Confirmed", and the contract does not expose who confirmed.
+- Polling backoff, or a give-up after N polls. If we do nothing: an open request polls every 3 s for as long as the page is open and visible, which is cheap with one user.
+- Keeping shown data when a background refetch fails, across all screens: that is NIS-44 (portal query defaults). On this page a failed poll keeps the timeline on screen and adds a "couldn't refresh" alert with Try again, so the demo never blanks.
+
+**The way out.** Nothing is refused. 404 and error states each offer a link back to overview (and Try again for errors); the nav always works.
+
+**Other handlers on the same event.** None. No input handling changes beyond links and one notInDemo button.
+
+**Conflicts with the project's principles.** None. Fake brand and sample data; MSW is the local proof until NIS-14.
+
+**For the implementer.**
+- The account always comes from the token; the id in the path is encoded, and nothing else identifies the account.
+- Show reasonText as received; never map reasonCode to text.
+- `format: date` days through `formatDay` (never `new Date(day)`); instants in Eastern via display.ts.
+- Generated types for the response and details union, narrowed on `details.type`.
+- No console logging. Show no names except the session's own email in "Updates to".
+- Keep the design's copy exactly (NIS-23 finds things by role and label).
+
+**Tests (unflagged).**
+- timeline.test.ts: each status (SUBMITTED, CHECKED, SENT_TO_BILLING, CONFIRMED, REJECTED) gives the right rows and states; notifyEmail false drops "· email sent".
+- RequestStatusPage.test.tsx (MSW, fake timers or a handler that advances per call):
+  - AC1: the timeline advances SENT_TO_BILLING → CONFIRMED without a reload.
+  - AC2: after CONFIRMED (and after REJECTED), no further GETs over the next several intervals.
+  - AC3: rejected shows the reasonText.
+  - The support reference shows the full id; 404 shows the not-found notice; 500 shows Try again; a poll failure keeps the timeline; the details card renders for MOVE, START and STOP.
+
+**Size band.** M (101-300). Estimate ~260 code lines (page ~170, timeline ~50, queries ~15, display ~25).
+
+**Re-plan trigger.** About 520 code lines, or review round 3.
+
+**Counsel.** Required: the card's header says no counsel, but this plan is M, and counsel.md convenes on every M card. The core four sit. No situational seat: no auth, role, token, secret or Azure change; it reads one account-scoped endpoint through the existing client and logs nothing.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
