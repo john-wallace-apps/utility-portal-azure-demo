@@ -7,7 +7,7 @@ status: Done
 assignee:
   - platform
 created_date: '2026-12-05T05:34:47Z'
-updated_date: '2026-12-05 16:43'
+updated_date: '2026-12-05 17:19'
 labels:
   - sat
   - foundation
@@ -201,4 +201,11 @@ Review: 2 rounds, converged.
 CodeQL: 0 open alerts on PR #3.
 
 **AC #4 is open, awaiting John:** he applies both rulesets per docs/process/ruleset.md "Apply", then the "Verify" steps run. That includes testing plain `gh pr merge` on a red PR, which feeds NIS-35. Dependabot security updates stay OFF until after the demo (John).
+
+2026-12-05 John's words, verbatim: "1. yes" (apply the rulesets now), "2. yes" (NIS-36 ahead of NIS-33), "3. yes" (wrap up after the rulesets; a fresh agent takes the next Platform card).
+- Rulesets applied by nisource-interview-f4 on that word: main-history id 28823710 and main-merge-gate id 28823711, both active.
+- `rules/branches/main` lists deletion, non_fast_forward, pull_request and required_status_checks.
+- main-history's live copy matches its file.
+- main-merge-gate's live copy has two fields the file lacks, both GitHub defaults: require_extra_approval_for_unattributed_changes=true and required_reviewers=[]. Being checked on a real PR.
+- This note's board commit is the PUSHED check.
 <!-- SECTION:NOTES:END -->
