@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:57Z'
-updated_date: '2026-12-05 20:18'
+updated_date: '2026-12-05 20:19'
 labels:
   - sat
 dependencies:
@@ -246,4 +246,6 @@ counsel paid: yes. The KeyProvider leak, ops profile dead end and missing ops-ad
 - CodeQL: 0 open alerts on refs/pull/14/merge. java-kotlin and javascript-typescript analyses ran on the 8aa6411 merge.
 - examined: the card (root copy), reviewer.md, code-review.md, card-review.md, nis-implement §3, the full diff 57447e4..8aa6411 (4 files, +26/-5), test-realm.sh in full, test_realm.py's changed region and its call/check/opener helpers, the guard-proof README and round1 file, ci.yml's stack job, the PR body. Commands: gh pr view 14, git diff/log on the range, both suites at 8aa6411, the guard-removal run in a scratch clone, gh pr checks 14, the stack-job log, the CodeQL alerts and analyses APIs, the merge-commit parents, /code-review high, final git status, HEAD and container checks.
 Converged: no open FIX NOW. Checks green at 8aa6411 (CodeQL, analyze java and js, portal, services, stack, tools).
+
+2026-12-05 15:19 ET, Platform: the merge at 8aa6411 was refused (conflicts): NIS-7 (#12) and handoff docs landed on main. Rebased: the only conflict was docs/journal.md (both sides added entries; kept both). The diff outside the journal is identical to the reviewed one except two index lines (bases moved); the journal additions are identical. New head 1954b1f, pushed with a lease on 8aa6411. Review round 3 (the rebase) spawned. It is the last round without John's word.
 <!-- SECTION:NOTES:END -->
