@@ -1,8 +1,11 @@
 import { ThemeProvider } from '@mui/material';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { vi } from 'vitest';
 import { App } from '../App';
+import { ApiProvider } from '../api/ApiProvider';
+import { createApiClient } from '../api/client';
 import { AuthProvider, type AuthClient } from '../auth/auth';
 import { SessionProvider, type Session, type SessionState } from '../auth/session';
 import type { PortalConfig } from '../config';
@@ -39,21 +42,30 @@ export function fakeAuth(overrides: Partial<AuthClient> = {}): AuthClient {
   };
 }
 
+// The same providers as main.tsx: a fresh QueryClient per render (no retries, so a test's error
+// response shows at once) and the REAL api client against MSW, so screens call the gateway exactly
+// as in production.
 export function renderApp(path: string, session: SessionState, auth: AuthClient = fakeAuth()) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  const api = createApiClient(testConfig.apiBaseUrl, auth, () => path);
   const result = render(
-    <ThemeProvider theme={theme}>
-      <ConfigProvider config={testConfig}>
-        <AuthProvider client={auth}>
-          <MemoryRouter initialEntries={[path]}>
-            <SessionProvider value={session}>
-              <NotInDemoProvider>
-                <App />
-              </NotInDemoProvider>
-            </SessionProvider>
-          </MemoryRouter>
-        </AuthProvider>
-      </ConfigProvider>
-    </ThemeProvider>,
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider theme={theme}>
+        <ConfigProvider config={testConfig}>
+          <AuthProvider client={auth}>
+            <ApiProvider client={api}>
+              <MemoryRouter initialEntries={[path]}>
+                <SessionProvider value={session}>
+                  <NotInDemoProvider>
+                    <App />
+                  </NotInDemoProvider>
+                </SessionProvider>
+              </MemoryRouter>
+            </ApiProvider>
+          </AuthProvider>
+        </ConfigProvider>
+      </ThemeProvider>
+    </QueryClientProvider>,
   );
-  return { ...result, auth };
+  return { ...result, auth, queryClient };
 }
