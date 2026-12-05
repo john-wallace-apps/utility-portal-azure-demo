@@ -8,7 +8,6 @@ import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
-import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
@@ -38,18 +37,20 @@ public final class PaymentFileParser {
     /** The parsed file: {@code headerOk} false means REJECTED / BAD_HEADER and {@code rows} is empty. */
     public record Parsed(boolean headerOk, List<FileRow> rows) {}
 
-    private final Clock clock;
-
-    public PaymentFileParser(Clock clock) {
-        this.clock = clock;
+    /** The business date "now" means for a run: its started_at in America/New_York, fixed for every pass. */
+    public static LocalDate businessDate(java.time.Instant startedAt) {
+        return startedAt.atZone(BUSINESS_ZONE).toLocalDate();
     }
 
-    public Parsed parse(InputStream in) {
+    /**
+     * Deterministic for a given file and {@code today}: a resumed run passes its own started_at's date,
+     * so every pass makes the same stage-1 decisions (a row quarantined before a crash stays so).
+     */
+    public static Parsed parse(InputStream in, LocalDate today) {
         List<String> lines = readLines(in);
         if (lines.isEmpty() || !HEADER.equals(stripBom(lines.get(0)))) {
             return new Parsed(false, List.of());
         }
-        LocalDate today = LocalDate.now(clock.withZone(BUSINESS_ZONE));
         List<FileRow> rows = new ArrayList<>(lines.size() - 1);
         Map<String, Integer> firstSent = new HashMap<>();
         for (int i = 1; i < lines.size(); i++) {

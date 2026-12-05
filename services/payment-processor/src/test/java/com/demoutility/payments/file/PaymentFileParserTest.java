@@ -7,9 +7,7 @@ import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
@@ -20,12 +18,11 @@ import org.junit.jupiter.params.provider.CsvSource;
 class PaymentFileParserTest {
 
     /** 2026-12-05 03:00 UTC is still Dec 4 in New York: the business date decides "future". */
-    static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-05T03:00:00Z"), ZoneOffset.UTC);
-    static final PaymentFileParser PARSER = new PaymentFileParser(CLOCK);
+    static final java.time.LocalDate TODAY = PaymentFileParser.businessDate(Instant.parse("2026-12-05T03:00:00Z"));
     static final String H = PaymentFileParser.HEADER + "\n";
 
     static Parsed parse(String text) {
-        return PARSER.parse(new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8)));
+        return PaymentFileParser.parse(new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8)), TODAY);
     }
 
     static FileRow one(String line) {
@@ -74,6 +71,11 @@ class PaymentFileParserTest {
         FileRow r = one(line.strip());
         assertThat(r.reason()).isEqualTo(expected);
         assertThat(r.raw()).isEqualTo(line.strip());
+    }
+
+    @Test
+    void theBusinessDateIsNewYorks() {
+        assertThat(TODAY).isEqualTo(java.time.LocalDate.of(2026, 12, 4));
     }
 
     @Test
@@ -127,7 +129,7 @@ class PaymentFileParserTest {
     @Test
     void theDemoSampleHasThreeStageOneOutcomesOnly() throws Exception {
         Path demo = Path.of("..").toAbsolutePath().normalize().resolveSibling("local/sample-files/PAY-20261204.csv");
-        Parsed p = PARSER.parse(Files.newInputStream(demo));
+        Parsed p = PaymentFileParser.parse(Files.newInputStream(demo), TODAY);
         assertThat(p.rows()).hasSize(1845);
         // Stage 1 catches only the bad amount; not-found and the ledger duplicate are the CIS's answer.
         List<String> bad = p.rows().stream().filter(r -> !r.valid())
