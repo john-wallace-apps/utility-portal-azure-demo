@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:48Z'
-updated_date: '2026-12-05 17:25'
+updated_date: '2026-12-05 17:29'
 labels:
   - sat
   - contract
@@ -224,4 +224,11 @@ Also asked Data to add account.service_request rejection_reason_code/_text (NIS-
 changed: keyed by account id; six topics in topics.json; allowlist guard; EventIds and account guard in contracts-java; lookup contract plus ADR-008; confirmed/rejected carry type and notifyEmail
 became: band L → up to ~1,200 (pending John); reasonText (pending John)
 counsel paid: yes (a class-2 surface without owners; ordering claim false; a class-4 guard that would have missed city/state/postalCode)
+
+## John's decision on the counsel (2026-12-05)
+John, verbatim: "1. agreed 2. granted 3. no". Meaning:
+1. reasonText is canned text per reasonCode, held in contracts-java and filled by the CIS; no clerk free text in events.
+2. Size band up to ~1,200 counted lines; re-plan at ~1,600 or review round 3.
+3. No change to NIS-4 for `original.postedAt`; the processor uses the fallback (original.postedOn at the run's start time).
+Building now.
 <!-- SECTION:NOTES:END -->
