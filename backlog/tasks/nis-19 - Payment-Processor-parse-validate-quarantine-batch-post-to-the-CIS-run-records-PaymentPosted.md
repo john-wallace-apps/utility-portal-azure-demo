@@ -7,9 +7,11 @@ status: Data
 assignee:
   - data
 created_date: '2026-12-05T05:34:56Z'
+updated_date: '2026-12-05 16:41'
 labels:
   - sat
 dependencies:
+  - NIS-4
   - NIS-5
   - NIS-6
   - NIS-7
@@ -34,3 +36,9 @@ Architecture §3.2. `processFile(path)` streams the CSV, validates each row agai
 - [ ] #4 rows_posted + rows_quarantined = rows_total for every finished run (constraint and test)
 - [ ] #5 A bad header rejects the whole file and posts nothing
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 (Services, nisource-interview-58): added NIS-4 as a dependency. NIS-19 calls POST /internal/payments:batch, which NIS-4's internal spec (contracts/cis-internal.openapi.yaml) ratifies with per-row outcomes POSTED | DUPLICATE | ACCOUNT_NOT_FOUND; a DUPLICATE carries the original runId and postedOn so the processor can recognise its own retries. Counsel finding (class 3), John agreed 2026-12-05.
+<!-- SECTION:NOTES:END -->
