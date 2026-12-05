@@ -80,10 +80,19 @@ class SampleFilesTest {
             if (!RUN.find()) {
                 throw new IllegalStateException("no getPaymentRuns example for PAY-20261204.csv in " + API);
             }
+            // Only getQuarantinedRows' own example: from its operationId to the next operation's.
+            int from = api.indexOf("operationId: getQuarantinedRows");
+            int to = api.indexOf("operationId:", from + 1);
+            String quarantine = api.substring(from, to < 0 ? api.length() : to);
             Map<String, Integer> at = new TreeMap<>();
-            Matcher q = Pattern.compile("rowNumber: (\\d+), .*reasonCode: (\\w+),").matcher(api);
+            Matcher q = Pattern.compile("rowNumber: (\\d+), .*reasonCode: (\\w+),").matcher(quarantine);
             while (q.find()) {
-                at.put(q.group(2), Integer.parseInt(q.group(1)));
+                if (at.put(q.group(2), Integer.parseInt(q.group(1))) != null) {
+                    throw new IllegalStateException("getQuarantinedRows example has two " + q.group(2) + " rows");
+                }
+            }
+            if (from < 0 || !at.keySet().equals(Set.of("ACCOUNT_NOT_FOUND", "DUPLICATE_PAYMENT_ID", "BAD_AMOUNT"))) {
+                throw new IllegalStateException("getQuarantinedRows example should hold one row per planted code, has " + at);
             }
             NOT_FOUND = at.get("ACCOUNT_NOT_FOUND");
             DUPLICATE = at.get("DUPLICATE_PAYMENT_ID");

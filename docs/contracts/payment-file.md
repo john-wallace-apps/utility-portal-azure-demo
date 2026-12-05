@@ -46,7 +46,7 @@ The header is line 1, so row 212 is line 213.
 |---|---|---|
 | `payment_id` | the bank's unique id, `^[A-Z0-9-]{6,40}$` | `BANK-20261202-000117` |
 | `account_id` | `^\d{4}-\d{4}-\d{2}$` | `0000-1234-56` |
-| `amount` | `^\d{1,10}(\.\d{1,2})?$` and greater than zero. Parsed as a decimal, never a float. No sign, currency symbol or thousands separator. | `96.20` |
+| `amount` | `^\d{1,10}(\.\d{1,2})?$` and greater than zero. Parsed as a decimal, never a float. No sign, currency symbol or thousands separator. A valid amount is **sent to the CIS as a two-place decimal string** (`96.2` → `96.20`, `96` → `96.00`), because the batch API's `Money` is `^-?\d+\.\d{2}$` and one malformed row is a 422 for the whole batch. | `96.20` |
 | `paid_on` | `YYYY-MM-DD`, a real date, not after today's business date in America/New_York at processing | `2026-12-01` |
 | `method` | `BANK_BILL_PAY` \| `ACH` \| `LOCKBOX` | `BANK_BILL_PAY` |
 
