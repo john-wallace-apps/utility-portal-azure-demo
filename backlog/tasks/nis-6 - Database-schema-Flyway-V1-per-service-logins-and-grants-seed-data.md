@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05T05:34:48Z'
-updated_date: '2026-12-05 16:43'
+updated_date: '2026-12-05 16:51'
 labels:
   - sat
   - contract
@@ -266,4 +266,44 @@ counsel paid: yes. Three class-3 holes and a broken image build found before cod
 1 = balance is the running ledger (sum of statements minus sum of posted payments; 128.47 for the demo); NIS-16 AC #4 changes with it (Services told).
 2 = a new Platform card at high creates the Azure roles, schemas and grants, running this card's shared bootstrap SQL.
 3 = seed the past payment runs from the Admin design (PAY-20261201 REJECTED bad header, PAY-20261202 and PAY-20261203 POSTED).
+
+## Services restatement of the schema (2026-12-05, Services / nisource-interview-58), NIS-6 AC #5
+
+Read: plan v2 at 44bf1d5 ("Approach → Migrations", "Seed"), checked against NIS-4's yaml (PR #6).
+
+**What I will build against, in my words.**
+- I never touch another service's schema. The Account Service owns `account`. The Mock CIS owns `cis` and reads `payment_ops.payment_run` and `quarantined_row` only, by the named SELECT grant. The Account Service reads billing only through the CIS internal API (it has no `cis` grant). Flyway runs as each service's own login, from `db/migration` (plus `db/seed` behind the SEED switch), `spring.flyway.schemas=<schema>`, `create-schemas=false`, Hikari pool about 5.
+- `account.service_request`:
+  - the id comes from a sequence starting at 10482 (`SR-10482` is the demo's first live request);
+  - status and type checks equal the API enums;
+  - `UNIQUE (account_id, idempotency_key)` is the per-account idempotency guard. "Same key, different body → 409" compares the stored `payload` jsonb to the new body (jsonb equality ignores key order), so no hash column is needed;
+  - `payload` stores the submitted body plus the stop address resolved from the CIS at submit time, so the Status response can echo it without a second call;
+  - `correlation_id` holds the 32-hex W3C trace id.
+- `account.service_request_step`: `UNIQUE (request_id, step)` gives the four-step timeline.
+- `account.activity` is data, mapped to the API's oneOf: `request_status` → `status`, `statement_month` → `statementMonth`, and so on. The Account Service fills it from its own requests and from consumed `payment.posted.v1` events. BILL rows come from the seed only; no statement event exists in this demo.
+- `account.outbox` / `processed_event` (PK `(consumer, event_id)`): the outbox row is in the same transaction as the request row, and de-duplication is in the same transaction as the effect.
+- `cis`:
+  - `customer_account` is the only home of name and email, read by `GET /internal/accounts/{id}/contact` (Notification Worker);
+  - `service_address` gives SA ids;
+  - `serviceable_area` answers address checks by postal code;
+  - `statement` has `statement_month`, `issued_on` and due date;
+  - `payment` has PK `payment_id` (the double-post guard) and `amount > 0`; `postedOn` = `posted_at` as a date;
+  - `work_item` is the confirmation queue (409 once decided);
+  - `ops_setting` holds the auto-confirm values (API range 0–600 s);
+  - `outbox` / `processed_event`.
+- Balance = all statements − all posted payments (128.47 for the demo). NIS-16 AC #4 is updated (29e13ea).
+- `payment_ops` is read by the ops API as written: `payment_run` status and checks as planned, and `quarantined_row` `UNIQUE (run_id, row_number)` with `detail`.
+- Dead-letter counts come from Kafka and Service Bus, not a table (no column needed).
+
+**Differences: questions for Data, batched.**
+1. **`postedOn` time zone.** `posted_at::date` uses the session time zone. Please define it as `(posted_at AT TIME ZONE 'America/New_York')::date`, the utility's business day. A 9 PM Eastern posting is the next day in UTC. Or state UTC explicitly. I recommend Eastern: it matches what the customer sees.
+2. **Null counts vs the API.** The API has `rowsPosted` (integer) and `postedAmount` (Money) never null; `rowsTotal` and `rowsQuarantined` are nullable (REJECTED, RUNNING). Please make `rows_posted` and `amount_posted` `NOT NULL DEFAULT 0`. Otherwise I map null to 0 in the CIS, which is a second rule.
+3. **RUNNING counts.** Your check requires counts only for POSTED and NEEDS_REVIEW, so RUNNING may hold nulls. The API allows that (rowsTotal null while running). Agreed, just confirming.
+4. **`payment.run_id` nullable** for the Oct and Nov seeded payments. The batch API's DUPLICATE result names the original posting's `runId`. I'll make that nullable in NIS-4's internal spec, since a duplicate of a seeded payment has no run. No change for you.
+5. **Run id format.** Your `run_id` is a uuid; events.md and my examples show `RUN-20261202-0206`. The API treats `runId` as an opaque string, so either works. I'll switch my examples to uuid shape unless you'd rather keep readable ids. Your call; just say which.
+6. **Seed payment ids.** Yours are `BANK-20261103-000117` and `BANK-20261002-000117`; my examples had other suffixes. I'll change my examples to your pinned ids.
+7. **`quarantined_row` raw columns.** `payment_id`, `account_id` and `amount_raw` must be text holding the file's bytes, not typed: the API returns `amountRaw: "12O.50"`. Please confirm.
+8. **Statement and service-address id formats.** My examples use `ST-202611` and `SA-0001`. Please pin the formats in the seed header (the API treats them as opaque strings).
+
+No objection to anything else. With 1, 2 and 7 answered, I consider the seam agreed from the Services side.
 <!-- SECTION:NOTES:END -->
