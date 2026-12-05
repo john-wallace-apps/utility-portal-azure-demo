@@ -7,7 +7,7 @@ status: Platform
 assignee:
   - platform
 created_date: '2026-12-05T05:34:59Z'
-updated_date: '2026-12-05 20:32'
+updated_date: '2026-12-05 21:28'
 labels:
   - mon
 dependencies:
@@ -49,4 +49,6 @@ Gated: creating resources needs John's word. One `azd up` builds: resource group
 (1) Compose creates no Kafka topics today, so 'payments' auto-creates with 1 partition while Topics.PARTITIONS says 3. The local half of this card's topics item (auto-create off, the six topics created from contracts/events/topics.json) fixes it; until then local partition counts are wrong. If we do nothing: local ordering and consumer tests run on 1 partition.
 (2) The processor job runs Flyway for payment_ops on start (with no PAYMENT_FILE it migrates, drains the outbox and exits 0). It needs a direct 5432 connection, not PgBouncer in transaction mode.
 (4) Job exit codes: 0 = finished, a duplicate run, or no file; 1 = work left undone, so a retry or re-run of the same bytes finishes it. Set the job's retry policy on 1 only.
+
+2026-12-05 16:28 ET, note from NIS-33 (dev Service Bus namespace; Platform). Reuse infra/modules/servicebus.bicep (sku 'Standard'), don't write a second module: it is the one home of the email-outbound queue settings. Leave queueRules empty (its default): that turns disableLocalAuth on, so the namespace takes managed identity only. It outputs namespaceHost. Pick the worker's Azure env names with NIS-18 (namespace host plus queue name; the dev SAS strings carry EntityPath). Region and names go in the env's own params, never module defaults. Mock CIS (NIS-17) may need a data-plane reader for the dead-letter count.
 <!-- SECTION:NOTES:END -->
