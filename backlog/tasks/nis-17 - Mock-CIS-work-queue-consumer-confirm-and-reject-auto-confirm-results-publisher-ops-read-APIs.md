@@ -7,6 +7,7 @@ status: Services
 assignee:
   - services
 created_date: '2026-12-05T05:34:54Z'
+updated_date: '2026-12-05 17:29'
 labels:
   - sun
 dependencies:
@@ -32,4 +33,6 @@ ADR-007. Consume `service-request.requested.v1` into `cis.work_item` (idempotent
 - [ ] #2 Confirm or reject publishes exactly one result event, even on retry
 - [ ] #3 Auto-confirm confirms after the delay when on, and never when off
 - [ ] #4 Duplicate requested-event delivery creates one work item
+- [ ] #5 On consuming service-request.requested.v1, fetches the details from GET /internal/service-requests/{id} (ACCOUNT_SERVICE_INTERNAL_URL, internal ingress, never APIM); 5xx or timeout retried with backoff 1s/10s/60s outside the 3 poison attempts; 404 or an accountId mismatch → service-requests.dlt; never logs the response (NIS-5)
+- [ ] #6 Rejected events carry the canned reasonText for each reasonCode from contracts-java (John, 2026-12-05: no clerk free text in events); every consumer uses EventGuards.requireAccountMatch (NIS-5)
 <!-- AC:END -->
