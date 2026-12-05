@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:48Z'
-updated_date: '2026-12-05 17:29'
+updated_date: '2026-12-05 17:39'
 labels:
   - sat
   - contract
@@ -231,4 +231,10 @@ John, verbatim: "1. agreed 2. granted 3. no". Meaning:
 2. Size band up to ~1,200 counted lines; re-plan at ~1,600 or review round 3.
 3. No change to NIS-4 for `original.postedAt`; the processor uses the fallback (original.postedOn at the run's start time).
 Building now.
+
+2026-12-05 Build: PR #9 opened (head 09b756b); review round 1 running.
+- Reactor verify is green (43 Java tests, 35 new); portal 7; lint 3 files clean; the Docker image builds with the new module.
+- Seven guards proven by deletion (each restored): allowlist (add start.address), closed data, the canned reason if/then, the positive amount, the account guard, pinned EventIds (fixture ids from Python uuid5), the closed envelope. Commands and failures are in the PR body.
+- Size: 975 code / 56 comment / 373 test (band ~1,200).
+- Platform (nisource-interview-fa) agreed the lanes.md row and put notes on NIS-21, NIS-25, NIS-26 and NIS-27.
 <!-- SECTION:NOTES:END -->
