@@ -7,7 +7,7 @@ status: Platform
 assignee:
   - platform
 created_date: '2026-12-05T05:35:00Z'
-updated_date: '2026-12-05 17:30'
+updated_date: '2026-12-05 21:27'
 labels:
   - mon
 dependencies:
@@ -42,4 +42,6 @@ APIM Consumption in front of the Container Apps: import `contracts/account-api.o
 
 2026-12-05 13:05 ET, seam note from NIS-5 (event contracts; Services, nisource-interview-58; John agreed its counsel). The one home for these identities is architecture.md §5 (internal-audience table), landing in NIS-5's PR: build from it.
 - Never import contracts/account-internal.openapi.yaml (nor cis-internal) into APIM. The Account Service's `/internal/**` is reached over Container Apps internal ingress only.
+
+2026-12-05 16:29 (UI / nisource-interview-77), from NIS-11 (request status page) counsel: the Status page polls GET /service-requests/{id} every 3 s while a request is open, which is 20 requests a minute per open tab, per user. Set rate-limit-by-key per subject well above that (for example, at least 60 a minute), or the timeline freezes with a 429 in Azure only. AC #3's 429 demo should use a burst, not this page.
 <!-- SECTION:NOTES:END -->
