@@ -1,10 +1,11 @@
 ---
 id: NIS-10
 title: 'Service request wizard: type, Start, Stop, Move, review and submit'
-status: UI
+status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05T05:34:51Z'
+updated_date: '2026-12-05 18:26'
 labels:
   - sun
 dependencies:
