@@ -12,7 +12,7 @@ dependencies:
   - NIS-2
   - NIS-4
 priority: medium
-ordinal: 4000
+ordinal: 3400
 ---
 
 ## Description
