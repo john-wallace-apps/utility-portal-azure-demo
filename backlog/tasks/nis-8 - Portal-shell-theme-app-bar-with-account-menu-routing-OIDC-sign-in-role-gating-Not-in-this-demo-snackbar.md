@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05T05:34:50Z'
-updated_date: '2026-12-05 16:57'
+updated_date: '2026-12-05 17:14'
 labels:
   - sat
 dependencies:
@@ -257,4 +257,21 @@ counsel paid: yes. The runtime config would have broken CI's port check and left
 **Waiting on John:**
 1. Who owns the sign-in screen: NIS-8 (built) or NIS-9?
 2. If NIS-21 is late, may AC #1's live Keycloak check move to NIS-9?
+
+## Progress (2026-12-05, UI / nisource-interview-2d): Phase B built
+- Rebased onto NIS-4's merge (6c7afe9). The lock file was regenerated from main's copy plus our two dependencies, not hand-merged. Head 1e43b92, pushed to draft PR #7.
+- `npm test`: 10 files, 86 tests, all passing; `npm run build`: green. `setupWorker` does not appear in dist, so the dev mock is not in the production bundle.
+- Added:
+  - the API client (access token; problem details as ApiError; 401 → renew once and retry once → sign-in);
+  - `useSession` (GET /api/me → session; a failed /me is an error page);
+  - cache safety: a change of user resets every query, and sign-out clears the cache before the redirect;
+  - roles typed from the generated `Me.roles`;
+  - the generated handlers in tests, and the dev mock behind `VITE_API_MOCKS=true` (dev builds only).
+- **Found by the cross-user test:** `queryClient.clear()` leaves a mounted screen showing user A's data, so a change of user uses `resetQueries()`.
+- **Proven by deletion** (each mutated, run, restored):
+  - no reset on a user change: the cross-user test fails;
+  - no cache clear on sign-out: 1 test fails;
+  - a failed /me treated as ready: the fail-closed test fails;
+  - no renew-and-retry: 1 test fails.
+- **Driving:** a throwaway Keycloak (container `nis8-keycloak-throwaway`, port 17101, realm `demo`, PKCE client `portal`, users jordan and ops; never committed) and the portal dev server on ui.localhost:5184 are running. It is BLOCKED on the browser: the shared debug Chrome is running on the old port 9513 and holds the profile, while the MCP expects 9515. Asked John to restart it.
 <!-- SECTION:NOTES:END -->
