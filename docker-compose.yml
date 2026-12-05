@@ -217,10 +217,26 @@ services:
       SERVICEBUS_SEND_CONNECTION: ${SERVICEBUS_SEND_CONNECTION:-}
       SERVICEBUS_LISTEN_CONNECTION: ${SERVICEBUS_LISTEN_CONNECTION:-}
 
+  # NIS-19: a JOB, not a server. It runs once and exits (0 = nothing left undone, 1 = re-run the same
+  # file); services/payment-processor/README.md. Locally:
+  #   docker compose run --rm -e PAYMENT_FILE=/samples/PAY-20261204.csv payment-processor
   payment-processor:
     <<: *service
     build: { context: ./services, args: { MODULE: payment-processor } }
-    ports: ["127.0.0.1:${PAYMENT_PROCESSOR_PORT:?}:8080"]
+    restart: "no"
+    volumes: [./local/sample-files:/samples:ro]
+    environment:
+      <<: *service-env
+      PAYMENT_DB_URL: jdbc:postgresql://postgres:5432/utility
+      PAYMENT_DB_USER: payment_svc
+      PAYMENT_DB_PASSWORD: ${PAYMENT_DB_PASSWORD:-local-only-payment-db}
+      SEED: ${SEED:-true}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      CIS_BASE_URL: http://mock-cis:8080
+      CIS_TOKEN_URI: http://keycloak:8080/realms/demo-utility/protocol/openid-connect/token
+      CIS_CLIENT_ID: payment-processor
+      CIS_CLIENT_SECRET: ${PAYMENT_PROCESSOR_CLIENT_SECRET:-local-only-payment-processor}
+      PAYMENT_FILE: ${PAYMENT_FILE:-}
 
   # Optional, off by default: the emulator alone wants 8 GB+ (more than Docker has here).
   servicebus-emulator:
