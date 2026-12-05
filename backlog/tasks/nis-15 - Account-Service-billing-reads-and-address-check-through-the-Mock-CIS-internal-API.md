@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:53Z'
-updated_date: '2026-12-05 20:17'
+updated_date: '2026-12-05 20:24'
 labels:
   - sat
 dependencies:
@@ -140,4 +140,76 @@ Plan (2026-12-05 15:50 ET, Services, nisource-interview-45). Counselled: the pla
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-05 13:45 ET, seam note from NIS-21 (Keycloak realm; Platform, nisource-interview-95): the Account Service's Keycloak client is account-service (aud cis-internal, realm role cis.internal). Its secret is in .env as ACCOUNT_SERVICE_CLIENT_SECRET. The one home for client ids and secret keys is architecture.md §5 (lands with NIS-21): restate from there. Open for Azure (with NIS-26): the token source is managed identity or a Key Vault-referenced secret. Choose it by configuration so one image works. If we do nothing: the token code works only against Keycloak on Monday.
+
+## Senior Counsel — plan (2026-12-05)
+Seats: Investigator; core four (User advocate, Risk steward, Architect, Pragmatist); Compliance and security (trigger: auth, roles, tokens, secrets, customer data). Operator not triggered (no Azure resources, deploy or schedule). Plan read at 7f3126e. Reports: docs/evidence/NIS-15/counsel/*.md (in the PR).
+
+**Facts that changed the plan (Investigator)**
+- The decoder planned with only account-api turns every service token into a 401, but the contract says 403.
+- NIS-27 (APIM) does no account scoping, and the CIS trusts our service token for any account. So `CurrentAccount` is the only class-2 guard here.
+- A 403 does not land on the portal's not-authorised page. It shows as NIS-9's panel error with Try again.
+- The account-service Keycloak client and its secret exist only on the unmerged NIS-21 branch. The lane stack runs neither account-service nor mock-cis.
+- NIS-14 carries no seed-switch item. No endpoint in NIS-15 takes a serviceAddressId.
+- account-service has had two earlier cards (NIS-2, NIS-6), not one. The card header still says "Counsel: no".
+
+**Agreement**
+- The shape is right: passthrough of CIS shapes, forwarding the address check, Spring's client-credentials support, the account from one place.
+- Nothing is irreversible, and no never-exempt gap is open.
+- AC #4 has no endpoint here, and its HTTP 422 belongs to NIS-14.
+
+**Splits**
+- **Decoder audiences.** Architect: accept [account-api, account-internal], as mock-cis does, so a service token gets the contract's 403. Security: do not widen the decoder to cis-internal for a status code. Resolved as a FACT (author checked): account-internal is this service's OWN audience (§5; NIS-14 serves it), so accepting it is not taking another service's tokens. A cis-internal token stays 401; the 401-vs-403 wording for foreign-audience tokens is noted for NIS-41.
+- **Open-request fields.** Pragmatist (optional): return 0/null until NIS-14. User advocate: read live, because the demo's beat is 0 → 1 after the move. VALUE, author's call: read live (the Pragmatist left it to the author).
+- **AC #4.** Pragmatist: move `owned()` to NIS-14. Others: keep the lookup here, reworded. Kept: the author also holds NIS-14, which was the Pragmatist's own change-of-mind condition.
+- **Done waiting on NIS-21.** Pragmatist: do not block on it. User advocate: drive using the NIS-21 branch's realm and the `all` profile. Both kept: try the drive; if it is blocked, record a gap rather than hold the merge.
+
+**Slope.** Flat. The one risk is three hand-rolled token clients by Monday (NIS-15, NIS-18, NIS-19), removed by change 2.
+
+**Recommendation: the smallest changes, ranked (all taken)**
+1. Decoder [account-api, account-internal]. Tests: an account-internal token on /api → 403; cis-internal → 401; account-api with no customer → 403.
+2. `ServiceTokens` in service-security (the outbound twin of ServiceJwt), with CIS_TOKEN_SCOPE. CisClient takes it as a bean. Tell NIS-18 and NIS-19 to reuse it (MINOR, fixed here).
+3. Class 4:
+   - read CIS responses without the default error handler, so a body never becomes an exception message;
+   - the fixed-500 handler logs only the exception class and frame (as mock-cis's does);
+   - the log-safety marker goes through a CIS 5xx body, an unparseable 200, the 422 and the address body;
+   - the 422 is relayed as problem+json with no CIS headers;
+   - no DEBUG logging on the client packages.
+4. Class 2:
+   - `CurrentAccount.from(jwt)` owns the claim name, pattern and extraction, and the authorization manager calls it (one home, NIS-26's oid fallback plugs in there);
+   - deletion and mutation proofs: a constant account, `sub` instead of the claim, a request-param account;
+   - a malformed claim → zero CIS calls, including the token endpoint;
+   - OpenRequests is scoped: rows for two accounts, each sees only its own, proven by deleting the predicate; the account is a bound parameter.
+5. Fixed service principal on the token manager. The "fetched once" test runs under two customers' tokens.
+6. Wording:
+   - drop NIS-27 as a holder;
+   - reword "the way out";
+   - AC #4 reworded to the lookup;
+   - header "Counsel: yes";
+   - ACCOUNT_SERVICE_CLIENT_SECRET's source is NIS-21;
+   - traceparent is NIS-22's;
+   - the oid fallback goes to NOT DOING (NIS-26);
+   - "open" means "not CONFIRMED or REJECTED", in one named constant;
+   - the 503 body is checked against the Problem schema directly, with a note on NIS-41;
+   - the seed-switch note goes on NIS-14;
+   - the size is re-estimated at 450-500 code lines (still L; re-plan at 700).
+
+**Dropped**
+- Return 0 open requests until NIS-14 (it breaks the demo's 0 → 1 beat).
+- Move `owned()` to NIS-14 (the same author holds both).
+- Drop the "token fetched once" test (kept, reshaped by change 5: it now tests our principal resolver, not only Spring's cache).
+- The NIS-31 resilience moment (not this card; offered to the demo-script card as a line).
+
+**Mechanism.** The plan claimed a holder (NIS-27) from memory. The cheapest fix: nothing new, because the Investigator caught it. That is its job.
+
+changed:
+- kind: defect · else: code review · seat: investigator · decoder audiences: service token 403 per contract (account-internal accepted)
+- kind: wording · else: nobody · seat: investigator · NIS-27 removed as account-scoping holder; CurrentAccount named the only class-2 guard
+- kind: risk · else: nobody · seat: counsel-risk · OpenRequests account filter tested and proven by deletion
+- kind: risk · else: code review · seat: counsel-security · CIS error bodies kept out of exception messages and logs; marker through every handler
+- kind: defect · else: code review · seat: counsel-risk · token manager principal fixed to the service, tested with two customers
+- kind: scope-add · else: nobody · seat: counsel-architect · ServiceTokens in service-security with CIS_TOKEN_SCOPE, shared by NIS-18/19
+- kind: wording · else: code review · seat: counsel-user-advocate · AC #4 reworded to the ownership lookup; HTTP 422 stays on NIS-14
+- kind: wording · else: nobody · seat: investigator · seed switch note added to NIS-14
+became: nothing
+counsel paid: <written at Done>
 <!-- SECTION:NOTES:END -->
