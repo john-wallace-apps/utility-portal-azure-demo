@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05T05:34:48Z'
-updated_date: '2026-12-05 16:41'
+updated_date: '2026-12-05 16:43'
 labels:
   - sat
   - contract
@@ -41,84 +41,148 @@ From `docs/contracts/database.md` (DRAFT): Flyway `V1__*.sql` under each owning 
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-## Plan v1 (2026-12-05, Data: nisource-interview-d4)
+## Plan v2 (2026-12-05, Data: nisource-interview-d4). Folds in the counsel synthesis and John's three answers. v1 is in git history (9c4820d).
 
-**Still wanted?** Yes. If we do nothing, NIS-14, 15, 16, 17 and 19 (every Services feature and the payment processor) have no tables, and the database seam stays unratified, so no lane can build across it.
+**Still wanted?** Yes. If we do nothing, NIS-14, 15, 16, 17 and 19 have no tables and the database seam stays unratified.
 
-**Scope.** The smallest version that ratifies the seam: (1) a Postgres init script that creates the three service logins and their schemas (each login owns its own schema and nothing else); (2) one Flyway `V1__` per owning service, creating exactly the tables in `docs/contracts/database.md`, with the constraints that guard money and de-duplication; (3) seed migrations, kept in a separate Flyway location that an environment switch turns on, holding ~50 accounts, the demo customer and the design's figures; (4) one Testcontainers test module that runs the real init script and all three services' migrations, each under its own login, and proves the grants and constraints; (5) `database.md` updated to match what landed, then RATIFIED after the Services lane restates it. Done means AC #1–#6 are checked.
+**Scope.** The smallest version that ratifies the seam and survives Azure:
+1. A shared, idempotent bootstrap SQL file (schemas, ownership, CONNECT, revokes) that runs unchanged on local and Azure, plus a thin local initdb wrapper that creates the three logins.
+2. One Flyway `V1__` per owning service, matching the contract and NIS-4's fields, with the constraints that guard money and de-duplication.
+3. An idempotent `R__seed.sql` per service in a separate seed location, matching the design.
+4. One Testcontainers module that proves all of it, the bootstrap run as a non-superuser as on Azure.
+5. `database.md` rewritten to what landed, RATIFIED after the Services lane restates it.
+Done = AC #1–#6.
 
-**Goal served.** Milestone 1 (Saturday): contracts first, then parallel lanes. This seam unblocks the most cards.
+**Goal served.** Milestone 1 (Saturday): contracts first. This is the seam that unblocks the most cards.
 
 **Approach.**
-- `local/postgres/init/01-logins.sh`, mounted in `docker-compose.yml` at `/docker-entrypoint-initdb.d`. It creates `account_svc`, `cis_svc` and `payment_svc` as LOGIN roles with passwords from env (`ACCOUNT_DB_PASSWORD`, `CIS_DB_PASSWORD`, `PAYMENT_DB_PASSWORD`; local-only placeholders added to `.env.example` beside `POSTGRES_PASSWORD`). It creates schemas `account`, `cis` and `payment_ops`, each `AUTHORIZATION <its login>`. It revokes `CREATE` on `public` and revokes the database's default `TEMP`/`CONNECT` from PUBLIC, granting `CONNECT` to the three logins only.
-- Migrations live under each owning service at `src/main/resources/db/migration/<schema>/` (a folder per schema, so the classpath locations never collide): `account-service` → `account`, `mock-cis` → `cis`, `payment-processor` → `payment_ops`. Each runs as its own login, so every table it creates is owned by that login.
-- `payment_ops` V1 also holds the one cross-schema grant (`GRANT USAGE ON SCHEMA payment_ops TO cis_svc`, `GRANT SELECT ON ALL TABLES`, and `ALTER DEFAULT PRIVILEGES … GRANT SELECT` so later tables follow). The grant is versioned with the tables it covers, and runs in Azure the same way.
-- Constraints: `cis.payment` PK `payment_id`, `amount numeric(12,2) CHECK (amount > 0)`. `payment_run.file_name` UNIQUE, with `CHECK (finished_at IS NULL OR rows_posted + rows_quarantined = rows_total)` and a status check. `service_request` gets `UNIQUE (account_id, idempotency_key)` and a status check equal to the API enum (`SUBMITTED|CHECKED|SENT_TO_BILLING|CONFIRMED|REJECTED`). `service_request_step` gets `UNIQUE (request_id, step)`. `processed_event` PK `(consumer, event_id)` in all three schemas. `work_item.status` check. An outbox index where `published_at IS NULL`.
-- Seed under `src/main/resources/db/seed/<schema>/V1000__seed.sql`, applied only when the service's Flyway locations include it. The Services lane sets that from env, e.g. `SPRING_FLYWAY_LOCATIONS=classpath:db/migration/cis,classpath:db/seed/cis`. `generate_series` makes it deterministic. All names are fake, all emails `@example.com`.
-  - `cis`: 50 accounts, including the demo `0000-1234-56` (Jordan Rivera, 42 Elm Street, Columbus OH 43215, gas, active), `0000-4410-77` and `0000-2307-15`. `0000-9981-02` must NOT exist (the ops screen's "account not found"). There are four statements per account, Aug–Nov 2026; the demo's are the design's ($58.12, $64.85, $96.20, $128.47; November issued Nov 28, due Dec 18). The design's payments are posted: Oct 2 $58.12 (PAY-20261002.csv), Nov 3 $64.85 (PAY-20261103.csv) and Dec 2 $96.20 (PAY-20261202.csv), all BANK_BILL_PAY. One more is posted for `0000-4410-77`, $120.00 on Dec 3 in PAY-20261203.csv: that is the payment NIS-7's 1,845-row file duplicates. Serviceable areas are 43215, 43054 and 43023. `ops_setting`: `auto_confirm=false`, `auto_confirm_delay_seconds=10` (ADR-007).
-  - `account`: the demo's Overview feed. It has `activity` rows for the November bill, the Dec 2 payment and SR-10311 (start service, completed Nov 15), plus the `service_request` SR-10311 itself (CONFIRMED) and its steps, so the feed's DETAILS link resolves.
-  - `payment_ops`: none (see NOT DOING).
-- `services/db-schema-tests/`: a test-only Maven module, added to the reactor. JUnit 5 with Testcontainers `postgres:16-alpine`; it mounts the real `local/postgres/init/01-logins.sh` and runs Flyway three times, each as its login, over `filesystem:` locations of the three services' folders, migration and seed. That makes one test run cover the real init script and the real files.
-- Contract doc: `database.md` updated to what landed (folders, seed switch, login names and env, the added `statement.issued_on`, the balance rule below), then RATIFIED after the Services restatement.
+- **Bootstrap** in `local/postgres/` (Platform path, touched through this seam card; Platform told):
+  - `bootstrap.sql`: idempotent. Grants its runner membership of each service role (needed on Azure, where the admin is not a superuser; checked by test), then `CREATE SCHEMA IF NOT EXISTS account|cis|payment_ops AUTHORIZATION <login>`, then revokes `CONNECT`/`TEMP` on the database from PUBLIC and grants `CONNECT` to the three logins.
+  - `initdb/01-roles.sh`: local only. Creates the three LOGIN roles with passwords passed as psql variables (`-v pw=…`, `PASSWORD :'pw'`), never echoed, no `set -x`, and fails on an empty password. Then it runs `bootstrap.sql`.
+  - `docker-compose.yml` mounts `initdb/` and `bootstrap.sql` on postgres and passes `${ACCOUNT_DB_PASSWORD:-local-only-account}` and so on. These are `:-` defaults, not `:?`, so existing checkouts whose `.env` predates the keys keep working (Platform, 2026-12-05). The values are obviously fake and local-only; the script still refuses an empty one.
+  - `.env.example` gets three local-only placeholders.
+  - On Azure, NIS-34 (Azure Postgres roles, at high, created on John's word) creates the roles and runs the same `bootstrap.sql`.
+- **Migrations** go under each owning service at `src/main/resources/db/migration/` (the Spring default, as architecture.md says; each jar ships only its own). `account-service` holds `V1__account_schema.sql`, `mock-cis` holds `V1__cis_schema.sql` and `payment-processor` holds `V1__payment_ops_schema.sql`. Contract rule: Flyway always runs as the owning login, never an admin.
+  - `account`:
+    - `service_request`: id text `SR-#####` from a sequence starting at 10482; status check = the API enum `SUBMITTED|CHECKED|SENT_TO_BILLING|CONFIRMED|REJECTED`; type check `START|STOP|MOVE`; `UNIQUE (account_id, idempotency_key)`.
+    - `service_request_step`: `UNIQUE (request_id, step)`.
+    - `activity` as data (NIS-4 D4): `kind` (REQUEST|PAYMENT|BILL), `request_id`, `request_type`, `request_status`, `payment_id`, `statement_id`, `amount`, `file_name`, `statement_month`, `occurred_at`. No title, subtitle or chip: the copy stays in the portal.
+    - `outbox` with an index on unpublished rows.
+    - `processed_event`: PK `(consumer, event_id)`.
+  - `cis`:
+    - `customer_account`.
+    - `service_address`: FK to the account.
+    - `serviceable_area`.
+    - `statement`: adds `statement_month` char(7) and `issued_on`.
+    - `payment`: PK `payment_id`, FK to the account, `amount numeric(12,2) CHECK (> 0)`, `paid_on`, `posted_at`, `method` check, `file_name`, `run_id` nullable.
+    - `work_item`: status check.
+    - `ops_setting`.
+    - `outbox` and `processed_event`.
+  - `payment_ops`:
+    - `payment_run`:
+      - `run_id` uuid, `file_name UNIQUE`, `received_at`, `started_at`, `finished_at`, `status`, `status_reason`, counts and `amount_posted`.
+      - Checks (Risk #3): `(status = 'RUNNING') = (finished_at IS NULL)`. When status is POSTED or NEEDS_REVIEW, the counts are NOT NULL and `rows_posted + rows_quarantined = rows_total`. REJECTED may have null counts. NEEDS_REVIEW has quarantined > 0, POSTED has 0.
+    - `quarantined_row`: `UNIQUE (run_id, row_number)`, plus `detail`.
+    - `outbox` and `processed_event`.
+    - The cross grant names its tables: `GRANT USAGE ON SCHEMA payment_ops TO cis_svc` and `GRANT SELECT ON payment_run, quarantined_row TO cis_svc`. No ALL TABLES and no default privileges, so cis_svc cannot read the outbox or the Flyway history.
+- **Seed** goes in `src/main/resources/db/seed/R__seed.sql` per service. It is idempotent (`ON CONFLICT DO NOTHING`) and applied only when the location is configured (a SEED switch in env, the Services wiring). Each file states its pinned values at the top.
+  - `cis` has 50 accounts:
+    - Demo `0000-1234-56`: Jordan Rivera, j.rivera@example.com, 42 Elm Street, Columbus OH 43215, GAS, active.
+    - `0000-4410-77` and `0000-2307-15` (rows in NIS-7's files).
+    - 47 visibly synthetic accounts ("Sample Customer 004", `customer004@example.com`).
+    - `0000-9981-02` is absent.
+  - Four statements per account (Aug–Nov 2026). The demo's are $58.12, $64.85, $96.20 and $128.47, with the design's periods. issued_on = period end + 2 (November: Nov 28), due the 18th of the next month.
+  - Pinned payments:
+    - `BANK-20261002-000117` (demo, $58.12, paid Oct 1, posted Oct 2, PAY-20261002.csv, no run row);
+    - `BANK-20261103-000117` (demo, $64.85, Nov 3, PAY-20261103.csv, no run row);
+    - `BANK-20261202-000117` (demo, $96.20, paid Dec 1, posted Dec 2, PAY-20261202.csv, its run);
+    - `BANK-20261203-000877` (`0000-4410-77`, $120.00, paid Dec 2, posted Dec 3, PAY-20261203.csv, its run): the payment NIS-7's PAY-20261204 duplicates.
+  - Demo balance by the ledger rule (John: "yes") = 347.64 − 219.17 = **128.47**.
+  - Serviceable areas: 43215, 43054, 43023.
+  - `ops_setting`: `auto_confirm=false` (the clerk confirms live in the demo), `auto_confirm_delay_seconds=10` (ADR-007).
+  - `work_item` for SR-10311 is CONFIRMED.
+  - `payment_ops` (John: "yes"): runs from the Admin design.
+    - PAY-20261201.csv: REJECTED, status_reason BAD_HEADER, null counts, Dec 1 2:09 AM.
+    - PAY-20261202.csv: POSTED, 1,977/1,977/0, Dec 2 2:06 AM.
+    - PAY-20261203.csv: POSTED, 1,611/1,611/0, Dec 3 2:05 AM.
+    - Fixed run uuids, which the cis payments reference.
+    - Re-dropping a seeded file is reported as a duplicate run, never re-posted.
+  - `account`: SR-10311 (START, CONFIRMED Nov 15) with its four steps, and activity rows for SR-10311, the Dec 2 payment and the November bill. No SR-10482: the demo creates it live, and the sequence starts there so it gets the design's id.
+- **Tests:** `services/db-schema-tests/` is a test-only module in the reactor. `services/Dockerfile` gets its pom COPY line, or every image build breaks. JUnit 5 + Testcontainers `postgres:16-alpine`.
+  - As the superuser, create an Azure-like admin (`LOGIN CREATEROLE CREATEDB`, not superuser) and a database it owns.
+  - As that admin, create the three roles and run the real `bootstrap.sql`.
+  - Run Flyway three times via its Java API, each as its login, over `filesystem:` locations of the real migration and seed folders.
+- **Contract doc:** rewrite `database.md` to what landed. That covers:
+  - the folders and seed switch;
+  - the bootstrap and the owner-only Flyway rule;
+  - the ledger balance rule;
+  - the NIS-4 columns, with postedOn = `posted_at::date`;
+  - the resume rule: a run with `finished_at IS NULL` is resumed under its run_id, and only a finished run makes a re-drop a duplicate (NIS-19);
+  - pinned seed ids;
+  - addresses and phone numbers also live in `service_request.payload`, `work_item.payload` and outbox payloads, scoped by account_id, and no payload or raw column is ever logged;
+  - each runtime login owns its tables (a DDL-capable login, a known gap).
+
+  It is marked RATIFIED after the Services lane restates it.
 
 **Options considered.**
-1. *Schemas and grants in the init script; Flyway as each login* (chosen). Every object is owned by the login that uses it, and the one cross grant lives in the migration of the schema it opens.
-2. *One superuser Flyway run for all schemas.* Simpler to test, but tables would be owned by the superuser and grants would need hand-maintaining. It also breaks "each service runs its own migrations" (architecture.md).
-3. *Seed as `R__` repeatable migrations in the main location.* Seed would then go into every environment with no switch. In a real utility, seed data in the production migration path is a defect; the separate location costs nothing.
+1. Shared bootstrap SQL plus per-env role step, with Flyway as each login (chosen): one copy of schemas and grants for every environment.
+2. Schemas created by Flyway: needs CREATE on the database for every login, wider than ADR-005 (Architect probe). Rejected.
+3. One superuser migration run: tables owned by the admin, which breaks "each service runs its own migrations". Rejected.
+Seed: `R__` idempotent in a separate location (chosen) over `V1000__`, which blocks every later V2 (Investigator probe).
 
-**Reversibility.** The schema is a persisted format and a contract between lanes. Until anything stores real data (nothing does; demo only), V1 can still be edited in place. After this card merges and other lanes build on it, a change is a V2 plus a contract card (gated). Care goes into matching the contract and the API enum exactly, and into the money and de-duplication constraints.
+**Reversibility.** The schema is a persisted, cross-lane contract. Nothing holds real data, but after merge any change is a V2 and a contract card (gated). That is why the NIS-4 columns and class-3 checks go in now.
 
 **What already knows this.**
-- Sources: `docs/contracts/database.md` (DRAFT, the spec); `docs/contracts/account-api.md` (the status enum, the `SR-#####` ids); `docs/contracts/payment-file.md` (payment id format, file names, the duplicate rule); `docs/contracts/events.md` (the outbox and `processed_event` shape); ADR-005 (logins), ADR-007 (auto-confirm); the UI design canvas (the seed figures: Billing, Overview, Admin and Status screens).
-- Holders after this card: the migrations are the one source of truth for the schema (the contract says so once they land). `database.md` keeps the summary and points at the folders. The demo account id and figures will also live in NIS-21's Keycloak user (`account_id` claim) and NIS-7's sample files: those two read the seed, they do not redefine it.
-- Inherited rules: one login per service with rights on its own schema only (ADR-005: least privilege, blast radius); `cis.payment` PK on `payment_id` (never-exempt class 3); names and emails only in `cis.customer_account` (class 4).
+- Sources: `database.md`, `account-api.md` plus NIS-4's plan (D3, D4, D5, D13), `payment-file.md`, `events.md`, ADR-005, ADR-007, the design canvas (Billing, Overview, Admin, Status).
+- Holders after this card: the migrations (source of truth) and `database.md` (summary, pointing at them).
+- Readers that must agree:
+  - NIS-16 AC #4 (balance rule): Services is changing it.
+  - NIS-7's sample files (the pinned ids): a note goes on NIS-7.
+  - NIS-21's Keycloak `account_id` (the demo id).
+- Inherited rules: ADR-005 least privilege; PK on `payment_id` (class 3); names and emails only in `customer_account` (class 4).
 
-**Forest signals and grade.** `tools/forest` is not adopted yet (dev-practices.json: "no history"), so there are no signals. Judgement alone: CLEAN. The card creates the one holder and adds no second definition.
+**Forest signals and grade.** The forest tool is not adopted (no history). Architect's grade: MINOR (several holders per concern, the measured half unavailable). It is answered in this card: the readers are told, and the contract names the one source.
 
-**Debt.** Adds one: the seed figures and NIS-7's sample files must agree on the `0000-4410-77` duplicate (account, amount, date). The NIS-7 generator should read the seed's values from one place; I will note that on NIS-7. Removes none.
+**Debt.** Seed values are read by NIS-7's generator and NIS-21's realm. The seed file's header is the one place they come from, so no second definition. Removes v1's per-schema folders and the broad grant.
 
 **NOT DOING.**
-- Service wiring (JDBC, Flyway dependencies and datasource config in each service's pom and `application.yml`). *If we do nothing:* no service runs its migrations at boot until the Services lane's first card for that service adds it; the seam note on this card gives them the exact properties.
-- Azure logins (managed-identity Entra roles on Flexible Server, passwords in Key Vault). *If we do nothing:* the Azure database has no service roles until the Platform lane's database card creates them; the migrations already assume the roles exist and run unchanged.
-- Seeded payment runs in `payment_ops`. *If we do nothing:* the ops payment-runs screen starts empty until the demo drops its first file, which is also when that screen is shown.
-- Keycloak users (NIS-21).
+- Service wiring (JDBC, Flyway config). *If we do nothing:* no service migrates at boot until the Services lane's first card for it, which has the properties in the seam note.
+- Azure roles: NIS-34 (Azure Postgres roles). *If we do nothing:* no Azure service can connect as its own role; NIS-34 at high priority owns it.
+- The main stack's existing volume. *If we do nothing:* `upd-main` keeps a database without the logins until its postgres volume is removed once; the step goes in the PR notes. Lane stacks start fresh.
 
 **The way out.** None: it refuses no user anything.
 
 **Other handlers on the same event.** None: no input handling.
 
-**Conflicts with the project's principles.** One, for John. The contract's balance rule ("latest statement amount minus payments posted since it") contradicts the design: the Dec 2 $96.20 payment comes after the November bill (Nov 28), so the rule gives $32.27, but the design shows $128.47 due. I propose instead: **balance = sum of all statements − sum of all posted payments**, which gives $128.47 from the seed (347.64 − 219.17). That is also a running ledger, which is how a utility actually bills. Also: `statement` needs `issued_on` (the feed shows "Bill issued · Nov 28").
+**Conflicts with the project's principles.** The balance rule conflicted with the design. Resolved by John ("yes": the ledger).
 
 **For the implementer.**
-- Never-exempt 1: passwords only from env; `.env.example` holds local-only placeholders labelled as such, as `POSTGRES_PASSWORD` does now.
-- Never-exempt 3: PK on `cis.payment.payment_id`; the run count check; `file_name` unique. Each one proven by deleting it and watching a test fail.
-- Never-exempt 4: names and emails only in `cis.customer_account`, the only table holding them. `account_svc` and `payment_svc` cannot read `cis` (tested), and `cis_svc` cannot write `payment_ops` (tested).
-- Fake brand and sample data: fake names, `@example.com` emails.
-- Stay in lane: the migration folders and `local/` are Data paths. The `docker-compose.yml` mount and `.env.example` are a two-line Platform-owned touch, made through this seam card (I'll tell Platform). The new test module is under `services/`, owned by Data per `lanes.md` ("Flyway migrations under every service").
+- Class 1: passwords only from env, as psql variables, never echoed. Tests use random passwords.
+- Class 3: the payment PK, the run status/count checks, `file_name` unique, pinned seed ids. Each guard proven by deletion.
+- Class 4: names and emails only in `customer_account`. The other logins cannot read `cis` (tested). Fake data only, `@example.com`.
+- Stay in lane: `local/postgres/`, `docker-compose.yml`, `.env.example` and `services/Dockerfile` are Platform paths (told, through the seam). `services/pom.xml` adds one module line.
 
 **Tests (flagged).**
-1. Each service's migrations (and its seed) apply cleanly as its own login.
-2. `account_svc` cannot SELECT, INSERT or CREATE in `cis` or `payment_ops`.
-3. `payment_svc` cannot read `cis`.
-4. `cis_svc` can SELECT `payment_ops.payment_run` and `quarantined_row`, including a table created after the grant (default privileges), and cannot INSERT, UPDATE or DELETE them.
-5. A duplicate `payment_id` insert fails.
-6. A finished run whose counts do not add up fails; a running one is allowed.
-7. A duplicate `file_name` fails.
-8. A duplicate `(account_id, idempotency_key)` fails.
-9. A bad status fails.
-10. The seed: the demo account's statements and payments equal the design's; balance by the agreed rule = 128.47; `0000-9981-02` is absent; `0000-4410-77`'s Dec 3 payment is present.
+1. All three schemas' migrations and seeds apply as their own logins.
+2. The bootstrap runs twice without error (idempotent), as the non-superuser admin.
+3. Grant matrix: 3 logins × 3 schemas × {SELECT, INSERT, CREATE} each allowed only where intended. cis_svc may SELECT `payment_run` and `quarantined_row`, but not `payment_ops.outbox`, and may not write them.
+4. Each login is NOSUPERUSER, NOCREATEDB, NOCREATEROLE and NOBYPASSRLS. A fourth role cannot CONNECT.
+5. A duplicate `payment_id` is refused. A payment for an unknown account is refused.
+6. Run checks: POSTED with null counts, counts that don't add up, RUNNING with `finished_at` set, and POSTED with quarantined > 0 are each refused. A valid RUNNING run and a REJECTED run with null counts are accepted.
+7. A duplicate `file_name` is refused. A duplicate `(account_id, idempotency_key)` is refused. A bad request status is refused.
+8. Seed: the demo's statements and payments equal the design and the pinned ids; the ledger balance = 128.47; `0000-9981-02` is absent; every account id in the account seed exists in cis; the seed re-applied changes nothing.
 
-Guards 2–8 are each proven by deletion, with the command and failure recorded on the card.
+Guards 3–7 are proven by deletion (or by adding the forbidden grant), with the commands on the card.
 
-**Drive it.** `tools/dev/lane-stack.sh up data` (Postgres with the real init script). Then the `flyway/flyway` container runs the three folders as the three logins against it, and `psql` as each login shows the denials and the seed balance. Output goes on the card.
+**Drive it.** `tools/dev/lane-stack.sh up data` (a fresh volume; the real initdb wrapper). Then the `flyway/flyway` container runs each folder as its login against it, and `psql` as each login shows the denials and `128.47`. Output on the card.
 
-**Size band.** L (301–1,000 code lines; SQL counts as code). Estimate: ~350 SQL and shell plus ~40 pom. Tests are about 300, reported beside the band.
+**Size band.** L. Estimate about 500 code lines (SQL, shell, pom); tests 400–450, reported beside the band.
 
-**Re-plan trigger.** About 2,000 code lines, or review round 3 not converging.
+**Re-plan trigger.** 1,000 code lines (about 2x the estimate, the project gate), or review round 3 not converging.
 
-**Counsel.** Yes (contract, seam, L). The core four, plus Compliance and security (logins, grants, customer data) and Operator (the same roles must work on Azure Flexible Server).
+**Counsel.** Done (synthesis above). John's answers recorded.
 
-**Seam: Services lane owes.** A restatement on this card of the schema it will build against, and the wiring properties per service: `spring.flyway.locations=classpath:db/migration/<schema>[,classpath:db/seed/<schema>]`, `spring.flyway.schemas=<schema>`, `spring.flyway.create-schemas=false`, `spring.datasource.username=<login>`, password from env.
+**Seam: Services owes.** A restatement of this schema on this card (AC #5); NIS-16 AC #4 changed to the ledger rule; wiring per the seam note (sent 2026-12-05).
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
