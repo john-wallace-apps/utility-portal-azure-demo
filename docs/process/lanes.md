@@ -64,6 +64,9 @@ until the successor claims it, and put every open promise on a card.
 
 ## Concurrency hazards (from Stocker and Shoebox)
 
+- **Never run `backlog cleanup` (or the board's "clean up done") before the demo:** `tools/board/ready.sh`
+  reads only `backlog/tasks/`, so a Done card moved to `completed/` or `archive/` reads as missing and
+  holds back every card that depends on it (NIS-1 review round 1, F3).
 - Never work in the shared root checkout; it serves every session's skills and this file.
 - Never `git checkout -- <file>`, `git restore` or `git stash` a file you did not modify.
 - Never `git add -A` or a directory; stage explicit paths.
