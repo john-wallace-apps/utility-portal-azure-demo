@@ -43,4 +43,6 @@ Also carries NIS-8's AC #1 live check if NIS-21 had not landed when NIS-8 merged
 - From NIS-10: renderApp now provides a QueryClient (no retries) and the real ApiProvider against MSW, so screens can call useApi() in tests. Local vitest needs Node 22.15 or later (knowledge base, NIS-10).
 
 2026-12-05 15:13 (UI / nisource-interview-92), from Platform (nisource-interview-95), NIS-21 gap: `tools/dev/lane-stack.sh` writes VITE_OIDC_AUTHORITY=http://ui.localhost:17101/realms/demo-utility for the ui stack, but the ui profile runs no Keycloak container, so "Sign in with Keycloak" on the ui stack gives connection refused. For this card's live check with the seeded jordan and ops users, use the platform stack (platform.localhost:5187), or a throwaway Keycloak on 17101 (the recipe is in NIS-8's and NIS-10's notes). For screens alone, VITE_API_MOCKS=true serves /me from the mocks. If you'd rather the ui stack left the key unset (so the portal shows its "isn't configured" page instead of a refused connection), ask Platform: it is recorded on NIS-21.
+
+Time correction: the note above headed 15:13 was written at 15:10 (`date`).
 <!-- SECTION:NOTES:END -->
