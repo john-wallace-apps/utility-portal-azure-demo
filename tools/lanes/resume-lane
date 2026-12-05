@@ -1,0 +1,10 @@
+#!/usr/bin/env python3
+# resume-lane: see lanes.py beside this file (ported from Stocker by NIS-1). Not installed on PATH: run it as
+# tools/lanes/resume-lane from the root checkout.
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+# NIS-1 addition (a): this repo's roster by default, so a terminal run after a crash reads the same
+# roster as the agents (whose settings.json sets it too). --project or the env var still win.
+os.environ.setdefault('CLAUDE_LANES_PROJECT', 'utility-portal-azure-demo')
+import lanes
+sys.exit(lanes.main_resume_lane(sys.argv[1:]))

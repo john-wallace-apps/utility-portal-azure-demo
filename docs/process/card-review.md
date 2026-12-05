@@ -31,7 +31,7 @@ CONFIRMED with a small fix is FIX NOW, otherwise escalated to John, and nothing 
 
 ## 2. The reviewer
 
-`.claude/agents/reviewer.md` (ported by NIS-1). It cannot edit code. It reviews against the card's plan:
+`.claude/agents/reviewer.md`, spawned by `/nis-implement` step 7. It cannot edit code. It reviews against the card's plan:
 code beyond the plan is a finding, a gap listed under NOT DOING is not (unless it is never-exempt).
 
 ## 3. Where to look first

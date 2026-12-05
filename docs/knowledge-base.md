@@ -19,3 +19,11 @@ during implementation; group by topic.
 
 - John: messages follow `.claude/rules/messages-to-john.md`; card ids always with a parenthetical
   summary; questions last, numbered, each with a recommendation.
+- Lane tools run by path (`tools/lanes/claude-lane`), never from `~/.local/bin`: those links serve
+  Stocker. The roster is `~/.claude-data/utility-portal-azure-demo/` (NIS-1).
+- `tools/board/card-lock` keeps its lock in the git common dir (`.git/nis-card.lock`), so the root
+  checkout and every worktree share it; a busy lock refuses after 30 s with exit 75: run it again.
+- `tools/board/ready.sh <Lane>` treats a dependency id with no card file as not Done and names it on
+  stderr; empty output means nothing in the lane is unblocked.
+- A session started before `.claude/agents/*` landed does not have those agent types; spawning one
+  silently becomes general-purpose. Spawn general-purpose with "follow .claude/agents/<name>.md".

@@ -43,21 +43,22 @@ card in that lane; the parent lists its children and cannot close while one is o
 
 ## The roster
 
-`claude-lane <Lane>` (ported from Stocker by NIS-1) records which session holds which lane;
-`claude-lane` alone prints the roster; `resume-lane <lane>` brings a lane back after a crash. Until
-NIS-1 lands, the holder writes its session name next to the lane in this table:
+`tools/lanes/claude-lane <Lane>` (ported from Stocker by NIS-1) records which session holds which lane,
+in `~/.claude-data/utility-portal-azure-demo/lanes.json`; `tools/lanes/claude-lane` alone prints the
+roster; `tools/lanes/claude-lane --holder <Lane>` names the holder; `tools/lanes/resume-lane <lane>`
+brings a lane back after a crash. They are not installed on PATH (`~/.local/bin/claude-lane` belongs
+to Stocker): run them by path from the root checkout. The roster name defaults to
+`utility-portal-azure-demo` in the wrappers and in `.claude/settings.json`, because the checkout's
+folder is still named `NiSource-interview`.
 
-| Lane | Held by (until NIS-1) |
-|---|---|
-| UI | |
-| Services | |
-| Data | |
-| Platform | |
+After a compaction, the `compact-reorient` SessionStart hook (`.claude/settings.json`) tells the
+session which lane it holds, its In Progress card and queue top, and any rule file changed since it
+started. Stocker's collision holds are not ported: each lane runs its own stack on its own port block.
 
 ## Handoff
 
 At a card's end, or at the context ceiling, wrap up per `docs/process/shared/lane-handoff.md`
-(`/nis-wrapup` and `/nis-pickup` after NIS-1): write the handoff doc to `docs/handoffs/`, keep the lane
+(`/nis-wrapup` and `/nis-pickup`): write the handoff doc to `docs/handoffs/`, keep the lane
 until the successor claims it, and put every open promise on a card.
 
 ## Concurrency hazards (from Stocker and Shoebox)

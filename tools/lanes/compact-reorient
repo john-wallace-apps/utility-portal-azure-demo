@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""compact-reorient: a SessionStart hook (matcher "compact") that re-orients an agent after a
+compaction from the board, not from its summary (Stocker TASK-885 Part 1; ported by NIS-1 without
+Stocker's collision holds).
+
+Claude Code adds this script's stdout to the model's context after an auto or manual compaction.
+For the session named on stdin (the hook's `session_id`, else $CLAUDE_CODE_SESSION_ID) it prints the
+lane(s) the roster says it holds, that lane's In Progress cards and queue top on MAIN's board, its
+badge cards and any rule file changed since it started, then the instruction to re-read them.
+
+The roster is utility-portal-azure-demo's unless CLAUDE_LANES_PROJECT says otherwise (NIS-1: the main
+checkout's folder name is not the project's name).
+
+A session that holds no lane gets nothing. ANY failure (no roster, a torn file, not in a repo)
+prints nothing and exits 0: this must never block or slow a session start.
+"""
+import glob
+import json
+import os
+import re
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+
+QUEUE_TOP = 3
+
+
+def main_checkout(where):
+    """The MAIN checkout around <where> (a worktree resolves to main, whose board John drags)."""
+    common = subprocess.run(['git', '-C', where, 'rev-parse', '--path-format=absolute', '--git-common-dir'],
+                            capture_output=True, text=True, check=True, timeout=3).stdout.strip()
+    return os.path.dirname(common)
+
+
+def board_cards(root, status, lane=None):
+    """(id, title) of every card with <status> on <root>'s board, in queue order (ordinal ascending,
+    no ordinal last), read with the board's own frontmatter parser (tools/board/frontmatter.py) over
+    the whole file. With <lane>, only cards assigned to that lane."""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), '..', 'board'))
+    import frontmatter
+    out = []
+    for path in sorted(glob.glob(os.path.join(root, 'backlog', 'tasks', '*.md'))):
+        try:
+            with open(path) as f:
+                m = re.match(r'---\n(.*?)\n---', f.read(), re.S)
+        except OSError:
+            continue
+        if not m:
+            continue
+        d = frontmatter.parse(m.group(1))
+        if str(d.get('status', '')).lower() != status.lower():
+            continue
+        if lane is not None:
+            assignees = d.get('assignee') or []
+            if isinstance(assignees, str):
+                assignees = [assignees]
+            if lane.lower() not in [a.lstrip('@').lower() for a in assignees]:
+                continue
+        try:
+            o = float(d.get('ordinal'))
+        except (TypeError, ValueError):
+            o = float('inf')
+        out.append((o, d.get('id') or os.path.basename(path), d.get('title') or ''))
+    out.sort(key=lambda r: r[0])
+    return [(c, t) for _, c, t in out]
+
+
+# THE ONE LIST of the rule files a running session does not reload (Stocker TASK-938/1176):
+# .claude/CLAUDE.md's "Rules change while you run" and nis-pickup's rules-currency check read it through
+# `compact-reorient --rule-files`, never a copy.
+RULE_FILES = ['.claude/CLAUDE.md', '.claude/rules', '.claude/skills', '.claude/agents', '.claude/settings.json',
+              'docs/process', 'dev-practices.json']
+
+
+def session_start(hook):
+    """When this session began: its transcript file's birth time. None when unknown."""
+    t = hook.get('transcript_path')
+    try:
+        st = os.stat(t)
+        return getattr(st, 'st_birthtime', None) or st.st_mtime
+    except (TypeError, OSError):
+        return None
+
+
+def rules_changed_since(root, since):
+    """TASK-938: the rule files whose last commit on main is newer than <since>. A running session
+    does not reload them, so a rule landed after it started is invisible to it."""
+    out = []
+    for f in RULE_FILES:
+        try:
+            ct = subprocess.run(['git', '-C', root, 'log', '-1', '--format=%ct', 'main', '--', f],
+                                capture_output=True, text=True, timeout=3).stdout.strip()
+        except Exception:
+            continue
+        if ct and int(ct) > since:
+            out.append(f)
+    return out
+
+
+def report(stdin_text, env):
+    try:
+        hook = json.loads(stdin_text) if stdin_text.strip() else {}
+    except ValueError:
+        hook = {}
+    sid = hook.get('session_id') or env.get('CLAUDE_CODE_SESSION_ID')
+    # The session's project dir first: the hook's cwd is the shell's, which may have wandered into
+    # another repo (mercury).
+    where = env.get('CLAUDE_PROJECT_DIR') or hook.get('cwd') or os.getcwd()
+    if not sid:
+        return ''
+    import lanes
+    project = lanes.project_of(where=where)
+    roster = lanes.read_roster(project)
+    mine = sorted(k for k, e in roster['lanes'].items() if e.get('session_id') == sid)
+    if not mine:
+        return ''
+    root = main_checkout(where)
+    lines = ['[compact-reorient] You were just compacted. The roster (%s) says this session'
+             ' holds: %s.' % (project, ', '.join(mine))]
+    for lane in mine:
+        cards = board_cards(root, 'In Progress', lane)
+        lines.append('- %s In Progress on main\'s board: %s' % (
+            lane, '; '.join('%s %s' % (c, t[:90]) for c, t in cards) or 'none'))
+        # A card parked at the top of the lane (built, waiting on a peer or the reopen) can carry
+        # live promises too; three lanes hit this restating Part 2.
+        top = board_cards(root, lane)[:QUEUE_TOP]
+        lines.append('- %s queue top %d (a parked card may carry live promises): %s' % (
+            lane, QUEUE_TOP, '; '.join('%s %s' % (c, t[:60]) for c, t in top) or 'none'))
+    badge = lanes.cards_of(sid)
+    if badge:
+        lines.append('- Status-line badge: %s' % badge)
+    started = session_start(hook)
+    changed = rules_changed_since(root, started) if started else []
+    if changed:
+        lines.append('- RULES CHANGED since this session started: %s. Re-read them (Read tool) before your'
+                     ' next plan or build step, and say so on your card.' % ', '.join(changed))
+    lines.append('Before acting, re-read your In Progress card\'s notes, and the last notes of any queue-top card you were'
+                 ' waiting on (backlog task <id> --plain in main\'s checkout). Where your summary and'
+                 ' the card disagree, the card wins, EXCEPT for anything in your summary newer than the'
+                 ' card\'s last note (above all John\'s words): check it against the transcript and'
+                 ' write it to the card verbatim first.')
+    return '\n'.join(lines) + '\n'
+
+
+if __name__ == '__main__':
+    os.environ.setdefault('CLAUDE_LANES_PROJECT', 'utility-portal-azure-demo')   # NIS-1 addition (a)
+    if sys.argv[1:] == ['--rule-files']:   # the list, one per line, for CLAUDE.md and nis-pickup
+        sys.stdout.write('\n'.join(RULE_FILES) + '\n')
+        sys.exit(0)
+    try:
+        sys.stdout.write(report(sys.stdin.read(), os.environ))
+    except Exception:
+        pass
+    sys.exit(0)

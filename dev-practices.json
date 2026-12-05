@@ -56,7 +56,9 @@
         "(^|/)src/test/",
         "Test\\.java$",
         "IT\\.java$",
-        "^e2e/"
+        "^e2e/",
+        "(^|/)test_[^/]*\\.py$",
+        "(^|/)test-[^/]*\\.sh$"
       ],
       "exclude": [
         "^backlog/",
@@ -106,5 +108,5 @@
       "base": "a1535fa3021a5bf3de38450fd9c0f97782ba415f"
     }
   ],
-  "notes": "Adopted 2026-12-05. forest and review-card are not adopted yet (no history). Lane tooling is ported from Stocker by NIS-1 because it is not yet in dev-practices (inventory #5)."
+  "notes": "Adopted 2026-12-05. forest and review-card are not adopted yet (no history). Lane tooling (tools/lanes, tools/board/card-lock) was ported from Stocker main 244d8f2ba by NIS-1 on 2026-12-05, without Stocker's collision holds, because it is not yet in dev-practices (inventory #5): a known fork until dev-practices takes it."
 }
