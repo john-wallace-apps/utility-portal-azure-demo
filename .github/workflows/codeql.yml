@@ -7,7 +7,7 @@ name: CodeQL
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, NIS-3-probe-throwaway]   # PROBE: push run on the probe branch
     paths-ignore:
       - 'backlog/**'
       - 'docs/handoffs/**'
