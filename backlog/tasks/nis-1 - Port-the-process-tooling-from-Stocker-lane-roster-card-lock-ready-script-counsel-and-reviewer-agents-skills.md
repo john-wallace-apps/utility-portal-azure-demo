@@ -3,11 +3,11 @@ id: NIS-1
 title: >-
   Port the process tooling from Stocker: lane roster, card-lock, ready script,
   counsel and reviewer agents, skills
-status: In Progress
+status: Done
 assignee:
   - platform
 created_date: '2026-12-05T05:34:46Z'
-updated_date: '2026-12-05 07:50'
+updated_date: '2026-12-05 08:02'
 labels:
   - sat
   - foundation
@@ -37,12 +37,12 @@ First, if `.claude/CLAUDE.md` does not exist yet, follow `setup/README.md` (the 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 setup/README.md has been run: .claude/CLAUDE.md and .claude/rules/messages-to-john.md are in place and setup/ is gone
-- [ ] #2 claude-lane, resume-lane and compact-reorient work for this repo, with their ported tests passing
-- [ ] #3 tools/board/card-lock serialises card edits; tools/board/ready.sh <Lane> lists only cards whose dependencies are all Done, in ordinal order
-- [ ] #4 The seven counsel agents and the reviewer agent exist, adapted to this repo's docs and never-exempt class
-- [ ] #5 nis-implement, nis-counsel, nis-pickup and nis-wrapup skills exist; nis-implement lands by PR per card
-- [ ] #6 docs/process/lanes.md no longer carries the stopgap roster table
+- [x] #1 setup/README.md has been run: .claude/CLAUDE.md and .claude/rules/messages-to-john.md are in place and setup/ is gone
+- [x] #2 claude-lane, resume-lane and compact-reorient work for this repo, with their ported tests passing
+- [x] #3 tools/board/card-lock serialises card edits; tools/board/ready.sh <Lane> lists only cards whose dependencies are all Done, in ordinal order
+- [x] #4 The seven counsel agents and the reviewer agent exist, adapted to this repo's docs and never-exempt class
+- [x] #5 nis-implement, nis-counsel, nis-pickup and nis-wrapup skills exist; nis-implement lands by PR per card
+- [x] #6 docs/process/lanes.md no longer carries the stopgap roster table
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -165,4 +165,25 @@ Resulting dispositions (e84f71f): r4 F1 FIXED (refuses on unresolved conflicts; 
 - No FIX NOW. Clean.
 Checks: none configured (before NIS-3; origin/main has 0 workflow files); local at e84f71f: lanes 75 OK, ready 6 OK, card-lock PASS, board-commit 14 PASS, card-size 20 pass (Python 3.14.6, node v26.5.1). CodeQL: not configured.
 Size: planned L -> actual 804 code / 208 comment / 1,235 test / 719 prose.
+
+## Merge-resolution checks, then merge (2026-12-05 ~03:05)
+- NIS-2's PR #2 landed first; PR #1 conflicted in .gitignore and docs/journal.md (two appends). Merged main into the branch keeping both sides (b72cafe). Independent check: resolutions correct, nothing lost; auto-merged lanes.md and knowledge-base.md correct; suites green. It found F1: nis-implement step 0 ran `<root>/tools/dev/bootstrap-worktree.sh <wt>`, but NIS-2's script ignores its argument and prepares the checkout it lives in (so every card would npm ci in the shared root) (CONFIRMED, FIX NOW): FIXED in 6c146cd — `(cd <wt> && tools/dev/bootstrap-worktree.sh)`, plus `lane-stack.sh up <lane>` named in step 5. Second independent check of that diff: clean.
+- card-lock suite flaked once in 15 runs after the merge (case not captured; 14 passes before and after, incl. 3 by the checker): GAP — Stocker's timing-based cases under load; if we do nothing: an occasional red local run. Next time capture the FAIL line.
+- Round 1 F2 (`gh pr merge --delete-branch` erroring with the branch in a worktree): did not happen (gh 2.94.0, rc=0, remote branch deleted). Closed.
+- Merged PR #1 as 997f2b1 (squash, --match-head-commit 6c146cd). Shared root fast-forwarded to 997f2b1 and read back.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Shipped (PR #1, 997f2b1): this repo's process machinery.
+- tools/lanes: claude-lane, resume-lane, compact-reorient (SessionStart compact hook in .claude/settings.json), ported from Stocker without collision holds; roster in ~/.claude-data/utility-portal-azure-demo (wrappers and settings default it); run by path, not on PATH.
+- tools/board: card-lock (lock in the git common dir, shared by every worktree, tested); ready.sh (a lane's unblocked cards in queue order); board-commit.sh (John's round-4 design: one board file, under card-lock, stops on any failure, PUSHED only after verifying the commit is on origin/main and origin's copy matches; refuses on unresolved conflicts).
+- .claude/agents: seven counsel seats + reviewer. .claude/skills: nis-implement (PR per card; no-CI merge path; board-commit.sh everywhere; worktree bootstrap), nis-counsel, nis-pickup, nis-wrapup.
+- Docs: stopgaps removed; lanes.md says never run backlog cleanup before the demo.
+Before: no roster, unlocked card edits, no counsel/reviewer agents, hand-written push loops.
+Proof: lanes 75, ready 6, card-lock PASS (incl. two worktrees), board-commit 14 PASS in throwaway clones, guards proven by deletion; hook and roster driven against the real board.
+Review: 4 rounds + 3 narrow checks, every finding dispositioned on this card; no open FIX NOW. Checks: none configured (before NIS-3), local suites at 6c146cd. CodeQL: not configured.
+Size: planned L -> actual 804 code / 208 comment / 1,235 test / 719 prose.
+Gaps carried: test 12's card-C leg sed (one word); flaky card-lock timing case; ready.sh vs backlog cleanup (documented); autostash-conflict recovery needs John.
+<!-- SECTION:FINAL_SUMMARY:END -->
