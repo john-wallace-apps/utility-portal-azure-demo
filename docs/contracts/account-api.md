@@ -75,6 +75,8 @@ batch with nothing posted. Each row commits on its own, so a 5xx or timeout is s
 
 `apps/portal/scripts/gen-api.mjs` (run by `predev`, `prebuild`, `pretest`, `pretypecheck`) writes
 `src/api/generated/schema.ts` (openapi-typescript) and `mocks.ts`: every operation's named examples,
-one MSW handler per operation answering its default example, and `respondWith(op, name)` for tests.
+one MSW handler per operation answering its default example (the example named `default`, else the
+first-listed 2xx example: `getMe` serves `customer`, `checkAddress` serves `serviceable`; the order
+in the yaml is part of the contract), and `respondWith(op, name)` for tests.
 The output is gitignored. `npm run lint:api` (Redocly, `contracts/redocly.yaml`) runs in `prebuild`,
 so CI's portal job lints every PR.

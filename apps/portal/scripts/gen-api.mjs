@@ -101,7 +101,7 @@ export function respondWith<O extends OperationId>(op: O, name: ExampleName<O>):
   return http[method](\`\${API_BASE}\${path}\`, () => HttpResponse.json(body as never, { status, headers }));
 }
 
-/** One handler per operation, answering with its default example. */
+/** One handler per operation, answering with its default example: the FIRST-LISTED 2xx example in the spec (so getMe serves 'customer', checkAddress 'serviceable'). */
 export const handlers: HttpHandler[] = [
 ${defaults.join('\n')}
 ];

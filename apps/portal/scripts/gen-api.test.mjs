@@ -23,6 +23,9 @@ describe('gen-api', () => {
     expect(Object.keys(ops)).toHaveLength(specOps.length);
     expect(handlers).toHaveLength(specOps.length);
     for (const op of Object.values(ops)) expect(op.examples[op.defaultExample].status).toBeLessThan(300);
+    // The default is the first-listed 2xx example: part of the contract with the UI lane.
+    expect(ops.getMe.defaultExample).toBe('customer');
+    expect(ops.checkAddress.defaultExample).toBe('serviceable');
   });
 
   it('turns path templates into MSW params and names error examples by status', () => {
