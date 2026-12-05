@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:46Z'
-updated_date: '2026-12-05 06:00'
+updated_date: '2026-12-05 06:22'
 labels:
   - sat
   - foundation
@@ -40,6 +40,7 @@ The empty but running skeleton every lane builds into.
 - [ ] #4 tools/dev/lane-stack.sh up <lane> runs a second stack on its own port block alongside the first
 - [ ] #5 README explains setup, the profiles and the memory the Service Bus emulator needs
 - [ ] #6 The main stack's portal answers on :5183 and each lane's block avoids the ports listed above; README covers tools/dev/chrome-debug.command and the chrome-devtools MCP setup
+- [ ] #7 No fixed container_name; each lane stack runs under its own compose project name
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -100,4 +101,12 @@ Plan v1, 2026-12-05 (Platform, second session for the foundation).
 **Re-plan trigger.** Over about 1,300 code lines, or review round 3.
 
 **Counsel.** The card says yes. The counsel agents and skill are NIS-1's and not landed; question 1.
+
+**Plan v2 additions (John, 2026-12-05; approved, inside the band).** Counsel: John reviewed the plan with Claude as second reader; no counsel for this card.
+- **8 GB Docker, capped.** Services: `-Xmx192m -XX:+UseSerialGC`; Kafka heap 512m; Keycloak `-Xmx384m`; a `mem_limit` on every container. Measured `docker stats` of the capped main stack go in `docs/knowledge-base.md`. The limit is raised only on evidence (an OOM kill or swapping).
+- **Per-lane compose profiles**: each container lists the profiles that need it, plus `all`. `ui`: none (it uses MSW; `lane-stack.sh up ui` runs only Vite). `data`: postgres, kafka, azurite. `services`: postgres, kafka, keycloak. `platform` and `all`: everything. `.env.example` sets `COMPOSE_PROFILES=all`, so a plain `docker compose up` is the full main stack (AC #3); `lane-stack.sh` sets `COMPOSE_PROFILES=<lane>`.
+- **Service Bus**: locally a real Basic namespace (NIS-33 (dev Service Bus namespace) creates it). This card only passes `SERVICEBUS_SEND_CONNECTION` / `SERVICEBUS_LISTEN_CONNECTION` from `.env` to the Notification Worker and leaves them as empty placeholders in `.env.example`. The emulator moves to an optional `servicebus-emulator` profile, off by default.
+- **No fixed `container_name:`** anywhere; names come only from each stack's compose project name. New AC #7.
+- **JDK 21 pinned for this repo only**: `tools/dev/mvn` sets `JAVA_HOME=$(/usr/libexec/java_home -v 21)` and runs `services/mvnw`; the parent pom's enforcer requires Java 21, so a wrong JDK fails with a clear message. The global default is untouched. README documents it.
+- **README "Running alongside live trading"**: John trades live from this machine on weekdays in market hours, and Stocker must not be starved. During market hours: at most one full stack, prefer Testcontainers tests, stop extra lane stacks.
 <!-- SECTION:PLAN:END -->
