@@ -3,10 +3,11 @@ id: NIS-33
 title: >-
   Dev Service Bus namespace (Basic) with the email-outbound queue, for local
   runs
-status: Platform
+status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T06:20:06Z'
+updated_date: '2026-12-05 21:18'
 labels:
   - sat
 dependencies: []
