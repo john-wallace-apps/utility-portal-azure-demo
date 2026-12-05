@@ -15,6 +15,23 @@ during implementation; group by topic.
 - APIM self-hosted gateway needs a Developer or Premium instance; not useful for local dev here.
 - Blob SFTP is billed hourly while enabled.
 
+## Local stack (NIS-2)
+
+- Measured 2026-12-05, `docker stats` of the capped main stack, idle about 1 minute after healthy
+  (Docker Desktop then still at 4 GB): keycloak 459 MiB of 700, kafka 249 of 900, mock-cis 72,
+  notification-worker 66, payment-processor 60, account-service 59 (each of 320), azurite 35,
+  jaeger 21, postgres 15, sftp 10, mailpit 8, gateway 4. Total about 1.06 GB; no OOM kills, no
+  restarts. Cold build and start (images pulled, Maven cache cold): about 3.5 minutes. The `data`
+  lane stack (postgres, kafka, azurite) starts beside it in about 25 seconds.
+- Compose interpolates `${VAR:?}` across the whole file, inactive profiles included, so `.env` must
+  carry every required variable (the emulator's SQL password too).
+- MSW 3 renamed `onUnhandledRequest` to `onUnhandledFrame` (`server.listen({ onUnhandledFrame: 'error' })`).
+- Health checks without curl: Keycloak's image has only bash (`/dev/tcp` to the management port
+  9000, `/health/ready`); Kafka, Azurite, SFTP have `nc`; Jaeger v2 serves `:13133/status`; Mailpit
+  has `/mailpit readyz`.
+- Homebrew's `temurin@21` cask needs sudo (a pkg installer), so an agent cannot install it; John runs
+  it. Until then `docker run eclipse-temurin:21-jdk ./mvnw verify` proves the build.
+
 ## Process
 
 - John: messages follow `.claude/rules/messages-to-john.md`; card ids always with a parenthetical

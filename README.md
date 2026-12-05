@@ -12,8 +12,100 @@ all data is sample data.**
 
 ## Run it locally
 
-Setup instructions land with the scaffold card (NIS-2): `docker compose up`, then the portal at the
-URL it prints.
+### Prerequisites
+
+- **Docker Desktop with 8 GB** (Settings → Resources). The stack is capped to fit: every container has
+  a `mem_limit` and every JVM a capped heap (the four services `-Xmx192m -XX:+UseSerialGC`, Kafka
+  512m, Keycloak 384m). Measured use is in `docs/knowledge-base.md` ("Local stack"); the limit is
+  raised only on evidence (an out-of-memory kill or swapping).
+- **JDK 21**, for this repo only: `brew install --cask temurin@21`. Your global Java default is not
+  changed: `tools/dev/mvn` selects JDK 21 for each run and uses the committed Maven wrapper, so Maven
+  itself needs no install. The parent pom refuses any other JDK with a message saying so.
+- **Node 20.19+ or 22.12+** for the portal.
+
+### The main stack
+
+```bash
+tools/dev/bootstrap-worktree.sh        # .env from .env.example, portal packages, Maven cache
+docker compose up -d --build --wait    # every container, healthy (COMPOSE_PROFILES=all in .env)
+npm --prefix apps/portal run dev       # the portal on http://localhost:5183/
+tools/dev/mvn verify                   # the services' build and tests
+npm --prefix apps/portal test          # the portal's tests
+```
+
+Health through the gateway: `curl http://localhost:17000/account-service/actuator/health` (also
+`mock-cis`, `notification-worker`, `payment-processor`). The gateway exposes health only; the API
+routes come with NIS-21. Stop with `docker compose down` (`-v` also deletes the data).
+
+### Lane stacks
+
+Each lane runs its own copy of the stack, so lanes never share a database, topics or cookies:
+
+```bash
+tools/dev/lane-stack.sh up <lane>      # ui | services | data | platform (also: main)
+tools/dev/lane-stack.sh status <lane>
+tools/dev/lane-stack.sh down <lane> [--wipe]
+tools/dev/lane-stack.sh env <lane>     # the lane's ports, to run a service from the host
+```
+
+A lane stack is the same `docker-compose.yml` under its own compose project (`upd-<lane>`), on its
+own port block and hostname (`http://<lane>.localhost:<port>`; cookies are per host). No container
+has a fixed `container_name`. `up` refuses if any port in the block is taken, and names what holds
+it. Run it from the lane's own worktree: it builds and serves that checkout.
+
+**Profiles** (what each stack starts):
+
+| Profile | Containers |
+|---|---|
+| `ui` | none (the portal uses MSW); `lane-stack.sh up ui` runs only the portal |
+| `data` | postgres, kafka, azurite |
+| `services` | postgres, kafka, keycloak |
+| `platform`, `all` (main) | everything: also sftp, mailpit, jaeger, the gateway and the four services |
+| `servicebus-emulator` | the Service Bus emulator and its SQL Server; off by default, it needs 8 GB+ on its own |
+
+**Service Bus.** Locally the Notification Worker uses a real Azure Service Bus Basic namespace (NIS-33):
+its queue-scoped connection strings go in `.env` (`SERVICEBUS_SEND_CONNECTION`,
+`SERVICEBUS_LISTEN_CONNECTION`), never in a commit. The emulator profile stays for anyone with the
+memory to spare.
+
+**Port map** (the one home is `tools/dev/ports.sh`; this table and `.env.example` are copies, and
+`tools/dev/test-ports.sh` checks `.env.example`). Stack N: main 0, ui 1, services 2, data 3,
+platform 4.
+
+| What | Port |
+|---|---|
+| portal | 5183 + N (main 5183) |
+| gateway, keycloak, mailpit UI, jaeger UI | 17N00, 17N01, 17N02, 17N03 |
+| account-service, mock-cis, notification-worker, payment-processor (direct) | 17N10 to 17N13 |
+| postgres, kafka, azurite blob, sftp, mailpit SMTP | 17N20 to 17N24 |
+| Service Bus emulator, OTLP gRPC, OTLP HTTP | 17N25 to 17N27 |
+
+All ports bind to 127.0.0.1 only. The blocks avoid the other projects on this machine (Stocker,
+Shoebox, this board on 9503 and the debug Chrome on 9513).
+
+### Debug Chrome and the chrome-devtools MCP
+
+`tools/dev/chrome-debug.command` (double-click) starts one debug Chrome on port 9513 with its own
+profile and opens the main portal on :5183 (`PORTAL_URL=… ` to open another). Add the MCP once, from
+the repo root:
+
+```bash
+claude mcp add chrome-devtools --scope local -- npx chrome-devtools-mcp@latest --browser-url=http://127.0.0.1:9513
+```
+
+Use `127.0.0.1`, not `localhost`. One debug Chrome serves every lane: each lane opens its pages with
+`new_page(url, isolatedContext: "<lane>")` so it keeps its own cookies.
+
+## Running alongside live trading
+
+John trades live from this machine on weekdays during market hours, and Stocker must not be starved
+of CPU or memory. During market hours:
+
+- run **one full stack at most** (main or `platform`); stop extra lane stacks
+  (`tools/dev/lane-stack.sh down <lane>`);
+- prefer **Testcontainers tests** (`tools/dev/mvn verify`, which start and stop their own containers)
+  over keeping a lane stack up;
+- check `docker stats` before starting another stack.
 
 ## Quality bar for this sprint
 
