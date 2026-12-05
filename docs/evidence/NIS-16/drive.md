@@ -27,3 +27,11 @@ batch with a 0.00 amount (whole batch refused): 422
 Log lines naming the demo customer (name, email, street) after the drive: 0 (`grep -cE "rivera|Jordan|Elm Street"` on the service log).
 Tokens were real Keycloak client-credentials tokens from a throwaway realm (`drive-nis16`, in the Services lane stack's local Keycloak only); only decoded iss/aud/azp/role are recorded here, never a token or a client secret. All data is the Demo Utility Co. sample seed.
 Startup on the host took 208 s against the lane stack's Postgres (Flyway 55 s, first connection 17 s); in the Testcontainers suite it starts in about 14 s.
+
+## Re-drive after review F1 (2026-12-05 14:23 EST, fix 92e6378)
+### batch with an over-precision amount in row 2
+{"type":"about:blank","title":"Unprocessable Entity","status":422,"detail":"The request is not valid.","instance":"/internal/payments:batch","errors":[{"pointer":"/payments/1/amount","message":"must be a decimal with two places and at most 10 digits before the point"}]}
+HTTP 422
+### same batch with the amount corrected (row 1 was not posted by the refused batch)
+{"runId":"7c65fc24-72bd-49a9-969d-3a543ea0926f","results":[{"paymentId":"DRIVE-20261205-000101","outcome":"POSTED","postedAt":"2026-12-05T19:23:50.523813Z","original":null},{"paymentId":"DRIVE-20261205-000102","outcome":"POSTED","postedAt":"2026-12-05T19:23:52.501525Z","original":null}]}
+HTTP 200
