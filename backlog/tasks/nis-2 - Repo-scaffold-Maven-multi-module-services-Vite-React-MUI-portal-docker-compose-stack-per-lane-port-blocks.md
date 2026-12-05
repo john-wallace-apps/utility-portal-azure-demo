@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:46Z'
-updated_date: '2026-12-05 06:22'
+updated_date: '2026-12-05 06:47'
 labels:
   - sat
   - foundation
@@ -110,3 +110,20 @@ Plan v1, 2026-12-05 (Platform, second session for the foundation).
 - **JDK 21 pinned for this repo only**: `tools/dev/mvn` sets `JAVA_HOME=$(/usr/libexec/java_home -v 21)` and runs `services/mvnw`; the parent pom's enforcer requires Java 21, so a wrong JDK fails with a clear message. The global default is untouched. README documents it.
 - **README "Running alongside live trading"**: John trades live from this machine on weekdays in market hours, and Stocker must not be starved. During market hours: at most one full stack, prefer Testcontainers tests, stop extra lane stacks.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+**Review round 1** (independent reviewer, PR #2 at 0cbadbf; full report in the session): 5 FIX NOW, 4 DEFER, 3 DROP. Never-exempt: nothing. CodeQL: not configured (NIS-3). Inner /code-review high: 10 findings, all mapped below.
+- F1 FIX NOW, `down` from another checkout left the lane's Vite running: fixed (down also stops a Vite on the stack's portal port, never a non-Vite). Verified: Vite from a scratch copy on :5185, `down services` from the worktree, port free.
+- F2 FIX NOW, root `.env`'s `VITE_API_BASE_URL` never reached Vite: fixed (`envDir: '../..'`). Verified: loadEnv gives http://localhost:17000.
+- F3 FIX NOW, Kafka wrote to /tmp/kafka-logs, not the volume: fixed (`KAFKA_LOG_DIRS`). Verified: a topic survives `--force-recreate`.
+- F4 FIX NOW, SFTP inbox owned by root: fixed (`local/sftp/chown-inbox.sh` in /etc/sftp.d). Verified: inbox `demo:users`, write as demo succeeds.
+- F5 FIX NOW, architecture.md local Queue row still said emulator: no change needed, NIS-33's board commit already updated it on main; branch rebased.
+- F6 DEFER→fixed (cheap): worktree `.env` names upd-main; comment in `.env.example` and README line: bare `docker compose` only in the root checkout.
+- F7 DEFER→fixed: lane-stack unsets the stack's variables before compose.
+- F8 DEFER→fixed: `down` includes the `servicebus-emulator` profile.
+- F9 DEFER→fixed: emulator 1g, its SQL 2g mem_limit.
+- F10 DROP→fixed with F1 (`pwd -P`). F11, F12 DROP: agreed (macOS only; CI sets JAVA_HOME; the no-network guarantee holds).
+Fix commit e267549. Also verified: `tools/dev/mvn verify` on the host's new JDK 21, 8 tests pass; JDK 11 is refused with the enforcer message.
+<!-- SECTION:NOTES:END -->
