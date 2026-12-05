@@ -13,3 +13,4 @@ PROVEN       run id hashes the file's bytes  (PaymentRunTest.aChangedFileUnderAR
 PROVEN       a 4xx leaves the run RUNNING (never quarantines the chunk)  (PaymentRunTest.a422LeavesTheRunRunningAndQuarantinesNothingFromTheChunk throws: java.lang.NullPointerException: Cannot invoke "com.demoutility.payments.cis.CisPayments$Result.outcome()" because "res" is null)
 PROVEN       the header check rejects the whole file  (PaymentRunTest.aBadHeaderRejectsTheWholeFileAndPostsNothing fails)
 # Where a plant makes the test THROW, the exception is the guard's absence: a duplicate outbox key (ExecutionException wrapping it), the payment_run_counts CHECK (DataIntegrityViolationException), a missing result (NullPointerException).
+# After the switch to ServiceTokens (commit after 6d57ca8) the token-log plant became 'a logging interceptor added to the CIS RestClient'; re-run: PROVEN (RelayAndLogsTest.logsNeverCarryTheSecretTheTokenOrARawRow fails).

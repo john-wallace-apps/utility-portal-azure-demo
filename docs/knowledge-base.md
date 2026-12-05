@@ -168,6 +168,15 @@ during implementation; group by topic.
   `^-?\d+\.\d{2}$` and it 422s the WHOLE batch on one bad row, so anything the file allows but the
   CIS refuses must be decided (or normalised) before sending.
 
+- Payment job (NIS-19): make a resumable batch job deterministic before making it fast. Pin the
+  business date to the run's start, key the run by name + content hash, write counts once at finish,
+  and treat every row outcome already recorded as final. Then a crash anywhere is just "run it again".
+- Guard proofs (NIS-19): run each plant's NAMED test method alone (`-Dtest=Class#method`); a whole
+  class mixes in sibling errors. On a shared 4 GB Docker, re-run setup errors on their own rather than
+  counting them.
+- zsh does not word-split a command held in a variable (`$DC up` is "command not found", exit 127).
+  Use bash -c, or an array.
+
 ## Portal: tests and driving (NIS-10)
 
 - **Local Node must be 22.15 or later.** Undici (via MSW and jsdom) calls `zlib.createZstdDecompress`, so

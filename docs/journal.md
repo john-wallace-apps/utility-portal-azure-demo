@@ -235,3 +235,16 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
   - a wrong client secret logged only an exception class; it now logs the token endpoint's status.
 - Issues: the `backlog` CLI is not on a non-login shell's PATH (it lives under nvm). Stopping a stale process
   from another worktree was refused by the auto-mode classifier, so the lane's Keycloak was not restarted.
+
+## 2026-12-05 15:00 (Sat) — NIS-19 (Payment Processor), Data, nisource-interview-3a
+- Plan, an amendment from NIS-21's review of the NIS-7 contract (resume across midnight, file-name bound), then counsel (Investigator plus six seats).
+- Counsel changed:
+  - a 422 or any 4xx fails the run (stays RUNNING), never quarantines the chunk. Quarantining up to 500 valid payments into a finished run would strand them;
+  - run id = v5(name + SHA-256), so a changed file can't be resumed under a RUNNING name (Risk F1, class 3);
+  - counts written once at finish; the advisory lock dropped (the CIS key, ON CONFLICT and the guarded finish make two instances safe);
+  - exit codes 0 or 1 only; no-file mode drains and exits.
+- Swapped the interim token code for service-security's ServiceTokens when NIS-15 merged.
+- Driven on the Data lane stack plus keycloak and mock-cis (--profile all services in the same project):
+  - PAY-20261204 NEEDS_REVIEW 1842/3, 171306.18; Jordan's balance 0.00; 1,842 ledger rows; 1,842 events on `payments`;
+  - re-drop: duplicate run, exit 0; bad header REJECTED; clean file 60/0.
+- Guard proofs: 11/11. Shared Docker (4 GB, other lanes' stacks) made one proof run hit setup errors; re-running those plants alone proved them.
