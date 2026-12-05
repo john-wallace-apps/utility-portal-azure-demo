@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05T05:34:48Z'
-updated_date: '2026-12-05 17:31'
+updated_date: '2026-12-05 17:41'
 labels:
   - sat
   - contract
@@ -338,4 +338,16 @@ Reviewer: typed `reviewer` agent.
 - examined: all 29 files in the range; NIS-4's two yaml specs at 6ab072c1; payment-file.md; the card's plan, the synthesis and the restatement; code-review.md, card-review.md, nis-implement §3. Commands: git diff/show, gh pr view/checks, the code-scanning API, CI logs, the worktree suite, two planted-guard runs in a scratch clone, /code-review high.
 - Re-driven after the fixes (fresh lane stack): the 3 migrations and seeds applied as their logins; balance 128.47; contact "Jordan Rivera / Jordan"; SR-10311 "AUTO CIS-771093"; account_svc denied schema cis; cis_svc denied payment_ops.outbox.
 - Suite: 62 run, 0 failed.
+
+## Review dispositions — round 2 (6aa1bd2..2bde242)
+- F1 CI and CodeQL had not run on 2bde242: the PR conflicted with main (journal, knowledge base), so round-1 F3 was unverified. FIXED in 088db87: merged origin/main, kept both sides of the append-only files. I'm reading CI and CodeQL on 088db87 before merge. Round-1 F3's "FIXED" is corrected to "fixed in code, verified on 088db87's checks".
+- F2 No test caught one service login being made a member of another (SET ROLE bypasses has_*_privilege): FIXED in 088db87. GrantsTest#noServiceLoginIsAMemberOfAnyRole asserts that pg_auth_members holds no row whose member is a service login. Proven by planting `GRANT cis_svc TO account_svc WITH INHERIT FALSE, SET TRUE`: "Expecting empty but was: account_svc in cis_svc". The contract line is added to database.md.
+- F3 The catalog test misses column grants and materialized or foreign relations: CARDED NIS-37 (DEFER).
+- F4 work_item lacks the rejection and order-number checks: CARDED NIS-37 (DEFER).
+- F5 The seeded SR-10311 correlation_id breaks the API pattern: CARDED NIS-37 (DEFER).
+- F6 The rejection check's second clause is unproven: CARDED NIS-37 (DEFER).
+- Inner items 4 (reason enums: already NIS-37), 5 (createLogin attributes: test-only, fails loudly), 8 (evidence spliced, disclosed) and 10 (hard-coded test names): DROPPED, for the reviewer's reasons.
+- AC #6: database.md marked RATIFIED in 088db87 (Services restated and agreed the seam).
+- examined: all 11 files in the range plus SchemaDatabase, ConstraintsTest's REQUEST template, 01-roles.sh and database.md; the card, NIS-37, the reviewer and review docs; the account-api and cis-internal specs. Commands: gh pr view, code-scanning, actions runs, the worktree suite (62/0), two planted runs in a scratch clone, /code-review high.
+- Suite on 088db87: 63 run, 0 failed; the full reactor passes.
 <!-- SECTION:NOTES:END -->
