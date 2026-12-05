@@ -25,7 +25,7 @@ Every card, however small. The root serves every session's skills and rules, and
 ```bash
 git -C <root> fetch origin main && git -C <root> merge --ff-only origin/main
 git -C <root> worktree add ../wt/<NIS-N> -b <NIS-N>-<slug> main
-<root>/tools/dev/bootstrap-worktree.sh <wt>      # once NIS-2 has landed it
+(cd <wt> && tools/dev/bootstrap-worktree.sh)   # the worktree's OWN copy: it prepares the checkout it lives in (.env, npm ci, Maven)
 ```
 
 A `cd` does not persist between Bash calls outside the working directories: carry the location in
@@ -113,7 +113,7 @@ worth keeping; both ride in the card's PR.
 ## 5 · Drive it: observe the behaviour, not the assertion
 
 A green suite is not evidence the change ran (`docs/process/shared/evidence.md`). Exercise the entry
-point the real system takes: the lane's own stack on its port block, the endpoint with a real token,
+point the real system takes: the lane's own stack on its port block (`(cd <wt> && tools/dev/lane-stack.sh up <lane>)`), the endpoint with a real token,
 the portal in the debug Chrome (`docs/process/lanes.md` "Concurrency hazards"). After an Azure deploy,
 ask which component answered: revision, logs, `/actuator/health` through the gateway with a real
 token, consumer-group lag. Write what you observed, with the command and its output. UI cards: a
