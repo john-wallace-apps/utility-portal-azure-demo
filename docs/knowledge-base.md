@@ -58,3 +58,13 @@ during implementation; group by topic.
   the card edit with `&&`. `PUSHED` means verified on origin; `STOPPED:` means the change is NOT on
   origin (read the reason). Three hand-written confirmation lines failed review in turn because the
   flow went on after a failed step (NIS-1 rounds 1-3); one script with `set -euo pipefail` fixed it.
+- GitHub rulesets (NIS-3): a branch ruleset applies to the whole branch; it cannot exempt file paths.
+  Layer two rulesets to give rules different bypass lists (history rules with no bypass, merge gate
+  with admin bypass). Pin required checks to GitHub Actions with `integration_id: 15368`. `evaluate`
+  mode is Enterprise-only. Every agent pushes as the one admin, so a merge gate with admin bypass binds
+  Dependabot and outsiders, not agents: the process is their gate (`docs/process/ruleset.md`).
+- CI (NIS-3): the process tools run in a `macos-latest` job (BSD shlock, `sed -i ''`, `ps` formats);
+  services and portal on ubuntu. Required check names are the job names: renaming one blocks merges.
+- CodeQL (NIS-3): `pull_request` runs upload SARIF without `security-events: write`. Push and schedule
+  runs need it, and fail with "Resource not accessible by integration" otherwise. To prove that guard,
+  use a push run, not a PR. `build-mode: none` for Java still catches `java/sql-injection`.

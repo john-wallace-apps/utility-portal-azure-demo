@@ -40,3 +40,18 @@ discoveries. Summary level. Newest at the bottom.
   John's round-4 design: one script, `tools/board/board-commit.sh`, under card-lock, stop on any
   failure, verify ancestor + file on origin. 11 throwaway-clone tests (lock busy, rebase stop,
   mistyped path, nothing to commit, rejected-then-retried push, push error, re-run, not on main).
+
+## 2026-12-05 (NIS-3, Platform)
+
+- 03:08 NIS-3 (CI and governance) picked up by nisource-interview-f4 from the Platform handoff.
+  Plan, then counsel (six seats). Counsel changed: one ruleset became two (`main-history` with no
+  bypass, so even the admin cannot force-push main; `main-merge-gate` with admin bypass for board
+  commits), the `tools` job moved to macOS (no shlock skip list), push-to-main ignores board paths,
+  Dependabot majors ignored until after the demo, Node 22 from `.nvmrc`.
+- Found: secret scanning and push protection were already on; the plan's ask was dropped.
+  Path-scoped exemptions do not exist in branch rulesets, so "board paths bypass the PR rule" was not
+  an option.
+- 03:20-03:30 Throwaway PR #4 (closed unmerged): the planted SQL concatenation raised `java/sql-injection` (high)
+  under `build-mode: none`, and a failing test turned CI red. Surprise: on a `pull_request` run the
+  CodeQL upload succeeds without `security-events: write`, so that guard was proven on a push run
+  instead (`docs/evidence/NIS-3/probe.md`).
