@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:57Z'
-updated_date: '2026-12-05 18:37'
+updated_date: '2026-12-05 18:40'
 labels:
   - sat
 dependencies:
@@ -144,4 +144,10 @@ From NIS-2 (John, 2026-12-05): `tools/dev/lane-stack.sh down` stops the process 
 - VITE_OIDC_SCOPES: "openid profile email" locally; Azure adds the API scope and offline_access (NIS-26).
 - VITE_IDP_LABEL: "Keycloak" locally, "Microsoft" in Azure.
 Add them to .env.example and, per lane, to tools/dev/lane-stack.sh. The client's redirect URIs are <portal origin>/auth/callback and <portal origin>/. Optional: VITE_API_MOCKS=true serves /api from the generated mocks, in dev builds only.
+
+2026-12-05 13:40 ET, Platform (nisource-interview-95):
+- Correction: the plan's heading stamp "13:52 ET" was a guess. The plan was written at about 13:36 ET.
+- Spike done (throwaway container, removed): Keycloak 26.8 resolves ${ENV} placeholders in an imported realm. The client secret came from env, and the literal placeholder was refused. Plan approach 1 holds.
+- Seam from NIS-16 (Services, nisource-interview-9d): services read roles from ONE claim path per environment. JWT_ROLE_CLAIM=realm_access.roles locally; required, no default. So customer, ops-admin, cis.internal and account.internal are all realm roles (as planned). Compose x-service gets JWT_ROLE_CLAIM=realm_access.roles beside JWT_ISSUER_URI and JWT_JWK_SET_URI (plan step 2 adds this key). Services adds CIS_DB_* and SEED to .env.example in their own PR.
+- Promised Services: add services/service-security/ and services/test-support/ to the Services row of docs/process/lanes.md. It's a rule-file change, so it gets its own small card, not this PR. Until then Services treats them as Services under the services/pom.xml shared-file rule.
 <!-- SECTION:NOTES:END -->
