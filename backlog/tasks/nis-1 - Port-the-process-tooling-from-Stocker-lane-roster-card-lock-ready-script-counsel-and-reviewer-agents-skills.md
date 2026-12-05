@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:46Z'
-updated_date: '2026-12-05 06:27'
+updated_date: '2026-12-05 06:33'
 labels:
   - sat
   - foundation
@@ -122,4 +122,13 @@ Reviewer: general-purpose standing in for .claude/agents/reviewer.md (John's ins
 - F9 RULE_FILES comment overstates CLAUDE.md's use: DROPPED — misleads no one.
 - CodeQL: not configured (404 no analysis found); no checks before NIS-3.
 - examined: the card; code-review.md, card-review.md; card-lock, test-card-lock.sh, ready.sh, frontmatter.py, test_ready.py, claude-lane, resume-lane, compact-reorient, lanes.py head + diff vs Stocker 244d8f2ba, settings.json, nis-implement, nis-counsel, counsel-security; parts of nis-pickup/nis-wrapup; doc diffs; suites; personal-path/secret grep; path-existence check; hand-driven claude-lane and compact-reorient on a scratch data dir; ready.sh on all four lanes; CodeQL API; gh pr checks; scratch-clone repro; /code-review high. Range origin/main...904e86e, 34 files, +3,224/−20.
+
+## Review dispositions — round 2 (904e86e..6f87d9b)
+- F1 the new PUSHED check compares HEAD with origin/main, so a failed commit (held index.lock, card-lock 75, stopped rebase) still prints PUSHED (CONFIRMED, FIX NOW): FIXED in f5b6b17 — nis-implement step 1, nis-wrapup step 3 and CLAUDE.md now check the FILE: `git diff --quiet origin/main -- <file>` and empty `git status --porcelain -- <file>`. Proven in a scratch clone: held index.lock → NOT PUSHED; normal → PUSHED.
+- F2 CLAUDE.md's commit-by-path had no `git add`, so a new card stub fails (CONFIRMED, DEFER): FIXED alongside F1 — the same CLAUDE.md sentence was being rewritten; it now reads `git add <file> && git commit -m "…" -- <file>`.
+- F3 --autostash runs outside card-lock; a card write in the milliseconds between snapshot and reset could be lost (PLAUSIBLE, DEFER): GAP — if we do nothing: a very rare lost card note. Cheap later fix: run the pull under card-lock.
+- F4 autostash conflict freezes all lanes' board commits: DROPPED — refuted by the reviewer's run (the next lane's commit by path succeeded).
+- Inner nits (CLAUDE.md loop without tee; third rejection ends without a final push): DROPPED — pre-existing; the new check now ends loudly in NOT PUSHED.
+- CodeQL: not configured. Convergence: yes (reviewer).
+- examined: card, code-review.md, reviewer.md, full diff (3 files, +15/−6), nis-implement 30-55/140-160/205-225, nis-wrapup 50-75, lanes.md, card-lock header; greps of every commit/push/rebase site; four suites green; scratch-clone runs; CodeQL API; gh pr checks; /code-review high.
 <!-- SECTION:NOTES:END -->
