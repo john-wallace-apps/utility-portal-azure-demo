@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:48Z'
-updated_date: '2026-12-05 08:11'
+updated_date: '2026-12-05 08:15'
 labels:
   - sat
   - contract
@@ -234,4 +234,48 @@ Every difference accepted as the UI recommended; answers where a question was as
 - `GET /api/service-requests` (the list) is **dropped**: no screen calls it. If we do nothing: nothing.
 - The portal's idempotency rule (one key per reviewed body, a new key after editing) is accepted as the UI wrote it.
 Next: counsel synthesis, then the yaml draft goes back to UI for a check against this list.
+
+## Senior Counsel — plan (2026-12-05)
+
+**Seats:** Investigator, then the core four, plus Compliance and security (trigger: auth, roles, tokens, internal exposure, customer data in responses). All were the dedicated agent types. Inputs: the card at 05b3b80. Reports: `docs/evidence/NIS-4/counsel/` (in the PR). Extra fact check: Microsoft Learn "API import restrictions" (page dated 2025-09-26).
+
+**Facts that changed something:**
+- APIM imports OpenAPI 3.1 as **import-only, not feature-compatible** ("for full fidelity, use 2.0 or 3.0.x"). It **ignores `security` and `securitySchemes` entirely**, drops unknown extensions, and cannot follow external `$ref`.
+- `architecture.md` §5 says the account comes from the token's "subject"; the draft and NIS-21 say claim `account_id` (a conflicting holder).
+- NIS-15 AC3 already requires contract tests (the plan's NOT DOING line was wrong).
+- No `.github/` exists yet, so AC #1 ("lint in CI") cannot be checked until NIS-3 (CI) runs the build.
+- No endpoint serves name and email (they exist only in `cis.customer_account`).
+- NIS-19 (Payment Processor) calls the batch API but does not depend on NIS-4.
+- `database.md` activity columns are display strings, which contradicts D4.
+
+**Agreement:** right card, right lane, frame holds. Every seat accepts the customer and ops authorization rules (account from the token, 404 cross-account, 403 without the claim, per-account keys, `ops-admin`). Two files is right. Fix `architecture.md` §5 in this PR.
+
+**Splits:**
+- Example set: the Pragmatist would trim the named examples (drop empty lists; 404/409/429 written once) to save about 200 lines; the UI asked for a minimum set (D12a). **VALUE, mine:** trim the empty-list examples only; keep the rest of D12a. UI to be told.
+- Ratify only after John answers NIS-6's balance rule (User advocate) vs not blocking (Pragmatist). **VALUE:** I recommend not blocking. The contract says `amountDue` is the balance as `database.md` defines it, with the design's $128.47 as the example; the rule is NIS-6's.
+- OpenAPI version: the card says 3.1; the Architect asked to check APIM. **FACT, checked:** 3.0.3 gets full fidelity. Recommend 3.0.3 (`nullable: true`); this changes the card's description, so it needs John's word.
+
+**Never-exempt findings, for John (fix in this card, or card at high):**
+- **Class 2 (Security):** internal endpoints had no caller identity. A user token from the same Keycloak issuer could read any account via `/internal/accounts/{id}`, and the Mock CIS may need external ingress in Azure. Fix: a separate audience per spec file, a required service role on internal (`cis.internal`), and the rule "a user token on `/internal/**` → 403; a service token on `/api/**` → 403", tested in NIS-15/16/17 with guards proven by deletion.
+- **Class 2 (Security, Architect):** the account claim is admin-set and never editable by the user. Its NAME comes from configuration (default `account_id`); the Entra fallback maps `oid` server-side, never a client value. Notes on NIS-21 and NIS-26.
+- **Class 3 (Risk):** the batch API lacked the rules that stop a row being lost or misread. Fix: exactly one result per row keyed by `paymentId`, with `POSTED | DUPLICATE | ACCOUNT_NOT_FOUND`. A DUPLICATE carries the original posting's `runId` and `postedOn`, so a retry of the processor's own batch is recognisable. The same id with a different amount is still DUPLICATE and the ledger is never updated. Over 500 rows → 422 for the whole batch; a 5xx is safe to resend. NIS-4 is added to NIS-19's dependencies.
+
+**Also folded in (no split):** `servers: [{url: /api}]`, relative. The internal file `$ref`s the public components. The quarantine `reasonCode` is an enum from `payment-file.md`. Calendar dates use `format: date`. `correlationId` is the W3C trace id (the UI picks its display form). Work-queue rows echo the resolved stop address. `/me` name/givenName/email come from token claims (realm and seed must match), and a new `GET /internal/accounts/{id}/contact` serves the Notification Worker. The Problem `detail` and `errors[].message` never echo submitted values. Lint rule: every public operation declares `x-required-role` (kept: 3.0.3 cannot list roles, and APIM ignores security anyway). The generator reads the public file by explicit path. `architecture.md` §8 lists the new file.
+
+**Carried to other cards:** NIS-5 (status enum, reason codes, `finalReading`). NIS-6 (activity columns hold data, not copy). NIS-7 (`RUNNING`). NIS-3 (portal job also on `contracts/**`). NIS-21/26 (claim). NIS-27 (prefix routing: `/api/ops/**` → Mock CIS, the rest → Account Service; `ops-admin` check in policy, since import drops security). `lanes.md` (Platform's): one line adding the internal file.
+
+**For John, not this card:** Risk notes `events.md` puts addresses and a phone number in `service-request.requested.v1`, while class 4 lists addresses "into events". To settle on NIS-5.
+
+**Slope:** flat. Every addition is a screen field or a closed failure path; nothing speculative.
+
+**Recommendation:** proceed with the fixes above in this card.
+**Size:** the Pragmatist's estimate is 1,300-1,750 counted lines with the examples (the Architect's about L). This is over the 1,000-line gate, so the band needs John's word: up to about 1,800, with the re-plan trigger at about 2,200 or review round 3.
+
+**Dropped:** Java stubs from the spec (NIS-5/NIS-15's job). Three files by backend (prefix routing does it). `duplicateOfPostedOn` (covered by the DUPLICATE result's `postedOn` and the quarantine `detail`). Splitting the generator out pre-emptively (only if review on it passes round 2).
+
+**Mechanism:** none new; the restatement and counsel caught these as designed.
+
+changed: version 3.0.3; internal audience and role; batch outcome rules; claim name configurable; /me from claims plus an internal contact endpoint; NIS-19 dependency
+became: band L→up to ~1,800 (pending John)
+counsel paid: yes (two class-2 gaps and one class-3 gap found before the yaml)
 <!-- SECTION:NOTES:END -->
