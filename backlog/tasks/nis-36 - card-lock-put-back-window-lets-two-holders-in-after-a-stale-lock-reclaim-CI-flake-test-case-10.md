@@ -3,11 +3,11 @@ id: NIS-36
 title: >-
   card-lock: put-back window lets two holders in after a stale-lock reclaim (CI
   flake, test case 10)
-status: In Progress
+status: Done
 assignee:
   - platform
 created_date: '2026-12-05 17:05'
-updated_date: '2026-12-05 18:19'
+updated_date: '2026-12-05 18:23'
 labels: []
 dependencies: []
 priority: medium
@@ -42,9 +42,9 @@ Lane: Platform. Risk flag: flagged (the board lock; a lost card edit). Counsel: 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A deterministic test reproduces two holders after a stale reclaim, and fails without the fix
-- [ ] #2 Case 10 passes 50 consecutive local runs and in CI
-- [ ] #3 John's word recorded before card-lock changes (NIS-1 mechanism)
+- [x] #1 A deterministic test reproduces two holders after a stale reclaim, and fails without the fix
+- [x] #2 Case 10 passes 50 consecutive local runs and in CI
+- [x] #3 John's word recorded before card-lock changes (NIS-1 mechanism)
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -187,4 +187,11 @@ Clean round: no FIX NOW. Round 1's fixes verified: F1 (CI run 47551661663 on 278
 - Guard proofs re-run on post-fix code at 278b5b2 (docs: scratch proofs2): no 9>&- fails 4 (incl. the background-child case); fail-open fails case 14; the lock outside the common dir fails case 13; no trap fails case 16.
 - CodeQL: 0 open alerts on refs/pull/10/merge (java-kotlin 0, javascript-typescript 0, merge b5ceea80).
 - examined (the reviewer's list): the card; reviewer.md; code-review.md; card-review.md; nis-implement §3; card-lock and test-card-lock.sh (full); the knowledge-base and journal diffs; the board-commit.sh call site. Commands: gh pr view; git log --graph and diff stats; git grep; both suites; a 25-run loop (25/0); trap-deletion and no-op-trap checks in a scratch clone; gh api (alerts, analyses, run head_sha, merge parents); gh run view --log (tools job); /code-review high.
+
+2026-12-05 13:23 ET, DONE: PR #10 squash-merged as e313f54 (--match-head-commit 278b5b2).
+Shipped: card-lock takes a kernel flock via lockf on fd 9 (nis-card.flock in the git common dir); the command runs with 9>&-; trap INT/TERM/HUP holds the lock until the edit ends; fail closed (2) on an unopenable path or an unexpected lockf status. No pid files, no reclaim. Tests: 19 checks, including the deterministic two-holder case (fails on the old card-lock), a killed holder, inode kept, fail closed, background child, TERM. Case 9 retired and case 11 replaced (John "2. yes").
+AC #1: case 7 fails on the old card-lock, passes on the new. AC #2: 50/50 locally on a frozen 278b5b2; CI 47551661663 green. AC #3: John "1. yes".
+Size: planned S -> actual 40 code / 29 comment / 132 test (plus evidence and counsel reports, not banded).
+Review: 2 rounds (r1: F1 conflict and F2 TERM, both FIXED; r2 clean). GAPs: rollout via old worktree copies; case 16's fixed sleep; exit 130 after a TERMed successful edit; the knowledge base's kill advice.
+Stocker carded the same window as Stocker TASK-1299; Shoebox is unaffected. The first card using the new lock is this Done edit, from the refreshed root.
 <!-- SECTION:NOTES:END -->
