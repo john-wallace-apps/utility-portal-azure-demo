@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05T05:34:50Z'
-updated_date: '2026-12-05 17:14'
+updated_date: '2026-12-05 17:27'
 labels:
   - sat
 dependencies:
@@ -274,4 +274,11 @@ counsel paid: yes. The runtime config would have broken CI's port check and left
   - a failed /me treated as ready: the fail-closed test fails;
   - no renew-and-retry: 1 test fails.
 - **Driving:** a throwaway Keycloak (container `nis8-keycloak-throwaway`, port 17101, realm `demo`, PKCE client `portal`, users jordan and ops; never committed) and the portal dev server on ui.localhost:5184 are running. It is BLOCKED on the browser: the shared debug Chrome is running on the old port 9513 and holds the profile, while the MCP expects 9515. Asked John to restart it.
+
+## John's decisions (2026-12-05)
+John: "1a / 2. done / 3. yes / 4. yes".
+- **1a:** force-push with lease allowed once for the rebased PR branch. Pushed: 3eab41e...1e43b92 (forced update). Correction to my previous note: Phase B was not on the PR until this push.
+- **3:** NIS-8 owns the designed sign-in screen; NIS-9's description is updated.
+- **4:** if NIS-21 has not landed when NIS-8 merges, AC #1's live check against the seeded jordan and ops users moves to NIS-9; until then, the throwaway realm drives the OIDC code.
+- **2 (restart the debug Chrome):** still listening on 9513 (`pgrep` shows `--remote-debugging-port=9513` on every process with that profile), while the MCP and `tools/dev/chrome-debug.command` use 9515. Asked John again.
 <!-- SECTION:NOTES:END -->
