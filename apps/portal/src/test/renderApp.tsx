@@ -33,7 +33,8 @@ export function fakeAuth(overrides: Partial<AuthClient> = {}): AuthClient {
     signIn: vi.fn(async () => {}),
     completeSignIn: vi.fn(async () => '/'),
     signOut: vi.fn(async () => {}),
-    accessToken: vi.fn(async () => 'token'),
+    currentUser: vi.fn(async () => ({ accessToken: 'token-jordan', subject: 'sub-jordan' })),
+    renew: vi.fn(async () => false),
     ...overrides,
   };
 }

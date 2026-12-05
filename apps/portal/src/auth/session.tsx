@@ -1,19 +1,27 @@
 import { createContext, useContext, type ReactNode } from 'react';
+import type { components } from '../api/generated/schema';
 
-// The portal's own view of the signed-in user. Phase B fills it from GET /api/me (the one place
-// the API shape touches it); until then tests provide it directly. There is NO fallback or mock
+// The portal's own view of the signed-in user, filled from GET /api/me by fromMe() (the one place
+// the API shape touches it; useSession.ts loads it). Tests provide it directly. There is NO fallback or mock
 // session in production code (NIS-8 plan revision 6): with no provider value the state is
 // "loading", and the guards show a spinner, never a page.
 
-export const ROLE_OPS_ADMIN = 'ops-admin';
-export const ROLE_CUSTOMER = 'customer';
+type Me = components['schemas']['Me'];
+/** The role values come from the ratified contract's enum, so a renamed role fails to compile. */
+export type Role = Me['roles'][number];
+export const ROLE_OPS_ADMIN: Role = 'ops-admin';
+export const ROLE_CUSTOMER: Role = 'customer';
 
 export interface Session {
   name: string;
   givenName: string;
   email: string;
   accountId: string | null;
-  roles: string[];
+  roles: Role[];
+}
+
+export function fromMe(me: Me): Session {
+  return { name: me.name, givenName: me.givenName, email: me.email, accountId: me.accountId, roles: [...me.roles] };
 }
 
 export type SessionState =

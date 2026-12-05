@@ -7,10 +7,12 @@ import { StrictMode, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { App } from './App';
+import { ApiProvider } from './api/ApiProvider';
+import { createApiClient } from './api/client';
 import { AuthProvider, type AuthClient } from './auth/auth';
 import { createOidcClient } from './auth/oidcClient';
 import { SessionProvider } from './auth/session';
-import { useSessionFromAuth } from './auth/useSessionFromAuth';
+import { clearingCacheOnSignOut, useSession } from './auth/useSession';
 import { readConfig } from './config';
 import { ConfigProvider } from './configContext';
 import { NotInDemoProvider } from './feedback/NotInDemo';
@@ -19,38 +21,52 @@ import { theme } from './theme';
 
 const queryClient = new QueryClient();
 
-function Session({ client, children }: { client: AuthClient; children: ReactNode }) {
-  return <SessionProvider value={useSessionFromAuth(client)}>{children}</SessionProvider>;
+function Session({ auth, children }: { auth: AuthClient; children: ReactNode }) {
+  return <SessionProvider value={useSession(auth)}>{children}</SessionProvider>;
 }
 
-const result = readConfig(import.meta.env);
-let body: ReactNode;
-if (!result.ok) {
-  body = <ConfigErrorPage missing={result.missing} />;
-} else {
-  const client = createOidcClient(result.config);
-  body = (
-    <ConfigProvider config={result.config}>
-      <AuthProvider client={client}>
-        <BrowserRouter>
-          <Session client={client}>
-            <NotInDemoProvider>
-              <App />
-            </NotInDemoProvider>
-          </Session>
-        </BrowserRouter>
-      </AuthProvider>
-    </ConfigProvider>
+async function startDevMocks() {
+  // Dev only, and only when asked: a production build drops this branch entirely.
+  if (import.meta.env.DEV && import.meta.env.VITE_API_MOCKS === 'true') {
+    const { worker } = await import('./mocks/browser');
+    await worker.start({ onUnhandledFrame: 'bypass' });
+  }
+}
+
+function render(body: ReactNode) {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider theme={theme}>
+          <CssBaseline />
+          {body}
+        </ThemeProvider>
+      </QueryClientProvider>
+    </StrictMode>,
   );
 }
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <ThemeProvider theme={theme}>
-        <CssBaseline />
-        {body}
-      </ThemeProvider>
-    </QueryClientProvider>
-  </StrictMode>,
-);
+const result = readConfig(import.meta.env);
+if (!result.ok) {
+  render(<ConfigErrorPage missing={result.missing} />);
+} else {
+  const auth = clearingCacheOnSignOut(createOidcClient(result.config), queryClient);
+  const api = createApiClient(result.config.apiBaseUrl, auth, () => window.location.pathname + window.location.search);
+  void startDevMocks().then(() =>
+    render(
+      <ConfigProvider config={result.config}>
+        <AuthProvider client={auth}>
+          <ApiProvider client={api}>
+            <BrowserRouter>
+              <Session auth={auth}>
+                <NotInDemoProvider>
+                  <App />
+                </NotInDemoProvider>
+              </Session>
+            </BrowserRouter>
+          </ApiProvider>
+        </AuthProvider>
+      </ConfigProvider>,
+    ),
+  );
+}

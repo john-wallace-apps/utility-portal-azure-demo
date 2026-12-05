@@ -7,7 +7,8 @@ const manager = {
   settings: undefined as unknown,
   signinRedirect: vi.fn(async () => { calls.push('signinRedirect'); }),
   signinRedirectCallback: vi.fn(async () => ({ state: { returnTo: '//evil.example' } })),
-  getUser: vi.fn(async () => ({ id_token: 'id-token-1', access_token: 'access-1', expired: false })),
+  getUser: vi.fn(async () => ({ id_token: 'id-token-1', access_token: 'access-1', expired: false, profile: { sub: 'sub-1' } })),
+  signinSilent: vi.fn(async () => ({}) as unknown),
   removeUser: vi.fn(async () => { calls.push('removeUser'); }),
   signoutRedirect: vi.fn(async () => { calls.push('signoutRedirect'); }),
 };
@@ -53,10 +54,17 @@ describe('createOidcClient', () => {
     expect(manager.signoutRedirect).toHaveBeenCalledWith({ id_token_hint: 'id-token-1' });
   });
 
-  it('gives no access token once it has expired', async () => {
+  it('gives the access token (never the id token) and subject, and nothing once expired', async () => {
     const client = createOidcClient(testConfig, origin);
-    expect(await client.accessToken()).toBe('access-1');
-    manager.getUser.mockResolvedValueOnce({ id_token: 'x', access_token: 'old', expired: true });
-    expect(await client.accessToken()).toBeNull();
+    expect(await client.currentUser()).toEqual({ accessToken: 'access-1', subject: 'sub-1' });
+    manager.getUser.mockResolvedValueOnce({ id_token: 'x', access_token: 'old', expired: true, profile: { sub: 'sub-1' } });
+    expect(await client.currentUser()).toBeNull();
+  });
+
+  it('renew reports whether a silent renewal worked', async () => {
+    const client = createOidcClient(testConfig, origin);
+    expect(await client.renew()).toBe(true);
+    manager.signinSilent.mockRejectedValueOnce(new Error('no refresh token'));
+    expect(await client.renew()).toBe(false);
   });
 });

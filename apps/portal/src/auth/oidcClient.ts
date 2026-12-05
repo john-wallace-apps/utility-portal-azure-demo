@@ -32,9 +32,16 @@ export function createOidcClient(config: PortalConfig, origin: string = window.l
       await manager.removeUser();
       await manager.signoutRedirect({ id_token_hint: user?.id_token });
     },
-    async accessToken() {
+    async currentUser() {
       const user = await manager.getUser();
-      return user && !user.expired ? user.access_token : null;
+      return user && !user.expired ? { accessToken: user.access_token, subject: user.profile.sub } : null;
+    },
+    async renew() {
+      try {
+        return (await manager.signinSilent()) !== null;
+      } catch {
+        return false;
+      }
     },
   };
 }

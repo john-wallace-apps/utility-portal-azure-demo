@@ -10,8 +10,16 @@ export interface AuthClient {
   completeSignIn(): Promise<string>;
   /** Forget the local user, then end the identity provider's session too. */
   signOut(): Promise<void>;
-  /** The current access token, or null when signed out. */
-  accessToken(): Promise<string | null>;
+  /** The signed-in user's access token and subject (`sub`), or null when signed out or expired. */
+  currentUser(): Promise<CurrentUser | null>;
+  /** Renew the access token silently (refresh token); false when that is not possible. */
+  renew(): Promise<boolean>;
+}
+
+export interface CurrentUser {
+  accessToken: string;
+  /** The token's `sub`: tells one user from the next, so cached data never crosses users. */
+  subject: string;
 }
 
 const AuthContext = createContext<AuthClient | null>(null);

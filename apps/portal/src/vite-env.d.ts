@@ -12,6 +12,8 @@ interface ImportMetaEnv {
   readonly VITE_OIDC_SCOPES?: string;
   /** The sign-in button's provider name: "Microsoft" or "Keycloak". */
   readonly VITE_IDP_LABEL?: string;
+  /** Dev only: "true" serves the API from the generated mocks (src/mocks/browser.ts). */
+  readonly VITE_API_MOCKS?: string;
 }
 
 interface ImportMeta {
