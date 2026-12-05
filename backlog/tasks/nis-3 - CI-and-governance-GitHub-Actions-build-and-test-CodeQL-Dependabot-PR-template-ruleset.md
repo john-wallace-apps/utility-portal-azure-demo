@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:47Z'
-updated_date: '2026-12-05 08:18'
+updated_date: '2026-12-05 08:28'
 labels:
   - sat
   - foundation
@@ -154,4 +154,18 @@ counsel paid: yes — the force-push hole under admin bypass and the board-commi
 - Reviewer round 1 is running on PR #3.
 - Next: watch CI and CodeQL on both PRs. Then probe commits 2 (planted SQL concat, fake code) and 3 (failing test).
 - Waiting on John only for the ruleset application, after merge.
+
+## Review dispositions — round 1 (eb23b82..8d3c7c4)
+Reviewer: `reviewer` agent type, confirmed loaded.
+- F1 Guard (1) cannot be proven on a PR. FIXED: proven on push runs instead. Run 47498512261, without the permission, failed with "Resource not accessible by integration". Run 47498895153, restored, succeeded. The codeql.yml comment now says this. Evidence: docs/evidence/NIS-3/probe.md, commit 30b733e.
+- F2 No evidence yet for AC #5 or guard (3). FIXED: AC #5 is code-scanning alert #1 (java/sql-injection, high) under build-mode none, so no fallback was needed. Guard (3) is CI run 47499074547: the services job failed on the deliberate test. Probe PR #4 is closed unmerged and its branch deleted.
+- F3 ruleset.md named an `--admin` ban that does not exist, and understated the bypass. FIXED (upgraded from DEFER: a false claim in this card's own new doc). It now says that under `always`, a plain merge over red checks is not refused, and that step 8's "red means stop" is the agent's gate. Commit 30b733e.
+- F4 ruleset.md overstated the flagged path. FIXED (same reason, wording only): only workflow permissions are flagged. Commit 30b733e.
+- F5 Dependabot will not be quiet until Wednesday. FIXED: the header now says one check runs at merge (up to four grouped minor/patch PRs), then weekly. Commit 30b733e.
+- F6 Concurrency on main can replace a pending run. GAP. If we do nothing: an occasional main commit gets no post-merge run, but its PR run already gated it.
+- F7 No CodeQL `actions` language. ROUTED Platform: a note on NIS-28 (deploy pipeline), the next card to add workflows, to add the `actions` matrix leg along with its ruleset check name.
+- F8 docker-compose images are not watched. DROPPED: already in NOT DOING.
+- CodeQL: PR #3 has no open alerts (refs/pull/3/merge). Both categories were analysed at merge commit 9fee777.
+- Note on AC #4 (the ruleset needs John's word, which comes after merge): put to John.
+- examined: the reviewer's list, verbatim. "Files read in full: ci.yml, codeql.yml, dependabot.yml, main-history.json, main-merge-gate.json, pull_request_template.md, .nvmrc, docs/process/ruleset.md, journal + KB hunks, tools/dev/mvn, head of test-board-commit.sh, card-review.md, shared/code-review.md, reviewer.md, nis-implement §3 and §8, the card. Not read line by line: counsel reports. Commands: git diff --stat, local suites, YAML/JSON parse, gh pr view/checks 3 and 4, gh run view --log 47498340578, gh api GETs (alerts and analyses PR 3/4, merge parents, action tag shas, job log 145607010123, PR 4 files), greps. Inner /code-review high: 6 findings."
 <!-- SECTION:NOTES:END -->
