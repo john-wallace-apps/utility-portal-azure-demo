@@ -183,6 +183,26 @@ during implementation; group by topic.
 - **The generated `respondWith`** serves a fixed example and records nothing. To count calls or read
   a header (Idempotency-Key), add your own `http.post(`${API_BASE}/...`)` handler in the test.
 - **MUI 9** has no `fontWeight` prop on `Typography`; use `sx={{ fontWeight: 500 }}`.
+## Portal: account screens (NIS-9)
+
+- **Times show in America/New_York, not the viewer's zone** (John, 2026-12-05, "1. fixed Eastern
+  time"): a deliberate change to NIS-4's "browser's time zone". It agrees with Payment.postedOn (a New
+  York business day) and keeps tests stable on a UTC runner. The formatters are in
+  `apps/portal/src/format/display.ts`. Calendar days (`format: date`) are formatted at UTC midnight in
+  UTC, so they never shift.
+- **Money is the contract's decimal string end to end**: `formatMoney` groups the string; nothing
+  calls `Number()` on an amount. Compare a balance with `nothingOwed()`, never `< 0`.
+- **One source per displayed fact:** Billing's CURRENT BILL and LAST PAYMENT come from
+  `/account/summary`, like Overview's, so the balance agrees on both screens after the nightly file
+  posts a payment. The newest statement supplies only its month label (counsel, NIS-9).
+- **A worktree made before a merge keeps its old `.env`:** after `git merge origin/main`, compare
+  `.env` with `.env.example`. A missing `VITE_*` key shows the portal's "isn't configured" page.
+- **The real realm on the ui stack:** the ui profile runs no Keycloak. NIS-21's realm runs in a
+  throwaway container on 127.0.0.1:17101 with `KC_HOSTNAME=http://ui.localhost:17101` and
+  `PORTAL_ORIGIN=http://ui.localhost:5184` (the compose service's other variables at their local-only
+  defaults), mounted from `local/keycloak`. Count a client's sessions with `kcadm.sh get
+  clients/<id>/user-sessions` to prove a sign-out.
+
 ## Services: JWT guards and their proofs (NIS-16)
 
 - **A deletion proof can pass with the guard deleted.** Each guard's test must use a token that passes EVERY other guard: aud `account-api` + role `cis.internal` proves the /internal audience check; aud `cis-internal` with no role proves the role check. A user token fails both, so it proves neither.

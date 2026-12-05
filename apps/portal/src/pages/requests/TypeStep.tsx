@@ -1,7 +1,7 @@
 import { Alert, Box, Card, FormControlLabel, Radio, RadioGroup, Typography } from '@mui/material';
+import { REQUEST_TYPE_TITLES } from '../../format/display';
 import type { RequestType } from '../../requests/model';
 
-export const TYPE_TITLES: Record<RequestType, string> = { START: 'Start service', STOP: 'Stop service', MOVE: 'Move service' };
 
 const TYPES: { type: RequestType; description: string }[] = [
   { type: 'START', description: 'Add gas service at another address on your account.' },
@@ -20,7 +20,7 @@ export function TypeStep({ value, onChange, error }: { value: RequestType | null
               value={type} control={<Radio />} sx={{ m: 0, p: 2, width: '100%', alignItems: 'flex-start' }}
               label={
                 <Box>
-                  <Typography sx={{ fontWeight: 500 }}>{TYPE_TITLES[type]}</Typography>
+                  <Typography sx={{ fontWeight: 500 }}>{REQUEST_TYPE_TITLES[type]}</Typography>
                   <Typography variant="body2" color="text.secondary">{description}</Typography>
                 </Box>
               }

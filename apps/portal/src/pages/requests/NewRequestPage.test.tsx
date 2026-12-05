@@ -268,7 +268,7 @@ describe('NewRequestPage', () => {
     await user.click(screen.getByRole('button', { name: 'Continue' }));
     expect(screen.getByText('Choose a request type.')).toBeInTheDocument();
     await user.click(screen.getByRole('link', { name: 'Cancel' }));
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Account overview' })).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: /^Good (morning|afternoon|evening), Jordan$/ })).toBeInTheDocument());
   });
 
   it('SUBMIT waits for the authorization box', async () => {

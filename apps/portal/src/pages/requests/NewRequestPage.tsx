@@ -10,7 +10,8 @@ import { emptyForm, localToday, toBody, validate, type FieldErrors, type WizardF
 import { useAddressCheck } from './AddressFields';
 import { MoveDetails, StartDetails, StopDetails } from './DetailsStep';
 import { ReviewStep } from './ReviewStep';
-import { TYPE_TITLES, TypeStep } from './TypeStep';
+import { REQUEST_TYPE_TITLES } from '../../format/display';
+import { TypeStep } from './TypeStep';
 
 type ServiceRequest = components['schemas']['ServiceRequest'];
 type Step = 0 | 1 | 2;
@@ -154,7 +155,7 @@ export function NewRequestPage() {
     { label: '← Change request type', onClick: () => go(0) },
     { label: '← Back to details', onClick: () => go(1) },
   ][step];
-  const title = step === 0 ? 'New service request' : step === 2 ? 'Review your request' : TYPE_TITLES[form.type!];
+  const title = step === 0 ? 'New service request' : step === 2 ? 'Review your request' : REQUEST_TYPE_TITLES[form.type!];
   const detailsProps = { form, update, errors, email, accountId, check };
 
   return (
