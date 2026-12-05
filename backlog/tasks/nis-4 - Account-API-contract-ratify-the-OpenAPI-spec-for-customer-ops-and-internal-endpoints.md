@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:48Z'
-updated_date: '2026-12-05 16:41'
+updated_date: '2026-12-05 16:50'
 labels:
   - sat
   - contract
@@ -288,4 +288,12 @@ John, verbatim, to the four questions: "1. yes 2. yes 3. yes 4. yes". Meaning:
 3. Size band up to ~1,800 counted lines; re-plan trigger ~2,200 or review round 4.
 4. Ratify without waiting for NIS-6's balance rule.
 Building now.
+
+2026-12-05 Build: PR #6 opened (head 7e97454); review round 1 running.
+- Lint is clean (0 errors, 0 warnings); 7 tests pass; the build passes (generated mocks type-check).
+- Guards proven by deletion (each restored): dropping x-required-role fails lint (rule/operation-required-role); dropping root security fails lint (security-defined); an /internal path in the public spec fails gen-api.test.mjs.
+- Size: 1,547 code lines (band ~1,800).
+- UI (nisource-interview-2d) checked the yaml at 4a9b3b2 against its restatement: "no mismatches". It asked which example the default mock serves. Answer: the first-listed 2xx example, now documented and pinned by a test (7e97454).
+- Platform (nisource-interview-f4) agreed the lanes.md Services-row edit (in the PR) and put pointers on NIS-21, NIS-26 and NIS-27.
+- NIS-16 ACs updated (ledger balance, batch results, caller identity).
 <!-- SECTION:NOTES:END -->
