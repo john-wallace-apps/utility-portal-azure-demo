@@ -50,7 +50,7 @@ during implementation; group by topic.
   Stocker. The roster is `~/.claude-data/utility-portal-azure-demo/` (NIS-1).
 - `tools/board/card-lock` takes a kernel flock (`lockf(1)` on an open fd) on `.git/nis-card.flock` in the
   git common dir, so the root checkout and every worktree share it; a busy lock refuses after 30 s
-  with exit 75: run it again. A crashed holder frees it by itself (NIS-36). **Never delete
+  with exit 75: run it again. A crashed holder frees it by itself (NIS-36); a SIGKILLed card-lock frees it even if its edit is still running, so kill the whole process group, not the wrapper. **Never delete
   `nis-card.flock`, and never run `lockf <it> <cmd>` without `-k`** (the file form deletes the file):
   a flock belongs to the inode, so a deleted lock file lets a second editor in. The old
   `.git/nis-card.lock` is inert since NIS-36.
@@ -72,7 +72,7 @@ during implementation; group by topic.
   with admin bypass). Pin required checks to GitHub Actions with `integration_id: 15368`. `evaluate`
   mode is Enterprise-only. Every agent pushes as the one admin, so a merge gate with admin bypass binds
   Dependabot and outsiders, not agents: the process is their gate (`docs/process/ruleset.md`).
-- CI (NIS-3): the process tools run in a `macos-latest` job (BSD shlock, `sed -i ''`, `ps` formats);
+- CI (NIS-3): the process tools run in a `macos-latest` job (BSD lockf, `sed -i ''`, `ps` formats);
   services and portal on ubuntu. Required check names are the job names: renaming one blocks merges.
 - CodeQL (NIS-3): `pull_request` runs upload SARIF without `security-events: write`. Push and schedule
   runs need it, and fail with "Resource not accessible by integration" otherwise. To prove that guard,

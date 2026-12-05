@@ -48,4 +48,8 @@ case $rc in
   75) echo "card-lock: BUSY: waited ${wait_s}s for the board lock ($lock); nothing was run. Run it again." >&2; exit 75 ;;
   *) echo "card-lock: lockf failed (exit $rc) on $lock; nothing was run" >&2; exit 2 ;;
 esac
+# A TERM, INT or HUP aimed at card-lock alone: bash runs the trap only after the foreground command
+# ends, so the lock is held until the edit finishes (test case 16). Only SIGKILL of card-lock alone
+# frees the lock while its edit runs on, as the old pid-file design did once the pid was gone.
+trap 'exit 130' INT TERM HUP
 "$@" 9>&-

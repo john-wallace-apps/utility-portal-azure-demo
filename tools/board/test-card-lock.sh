@@ -122,6 +122,16 @@ out=$(PATH="$tmp/badbin:$PATH" "$LOCKCMD" sh -c "touch '$tmp/unlocked-ran'" 2>&1
 "$LOCKCMD" sh -c 'sleep 3 & exit 0'; sleep 0.2
 lock_free "$L" && ok "a background child does not keep the board lock" || fail "a background child kept the lock"
 
+# 16. A SIGTERM to card-lock alone (a tool timeout, a `kill <pid>`) does not free the lock while its
+#     edit still runs: card-lock waits for the command, then exits (NIS-36 review r1 F2).
+rm -f "$tmp/order"
+"$LOCKCMD" sh -c "sleep 1.5; echo first-done >> '$tmp/order'" & holder=$!; sleep 0.4
+kill -TERM $holder; sleep 0.1
+CARD_LOCK_WAIT=5 "$LOCKCMD" sh -c "echo second-ran >> '$tmp/order'" 2>/dev/null
+wait $holder 2>/dev/null; rc=$?
+[ "$(head -1 "$tmp/order" 2>/dev/null)" = "first-done" ] && [ $rc -ne 0 ] \
+  && ok "a TERMed card-lock keeps the lock until its edit ends (exit $rc)" || fail "TERM freed the lock mid-edit: order=$(tr '\n' ' ' < "$tmp/order") rc=$rc"
+
 # 13. NIS-1 addition (b): with no CARD_LOCK_FILE, main's checkout and a worktree take ONE lock, in the
 #     git common dir. Two copies of card-lock (one per checkout, as on the real board) race edits of one card.
 (
