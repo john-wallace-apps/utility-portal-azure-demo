@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:57Z'
-updated_date: '2026-12-05 19:10'
+updated_date: '2026-12-05 19:51'
 labels:
   - sat
 dependencies:
@@ -215,4 +215,10 @@ counsel paid: yes. The KeyProvider leak, ops profile dead end and missing ops-ad
   - nginx quoted regexes eat a literal \\; the reject rule uses PCRE \x5c and \x3b.
   - Keycloak's jboss-logging still logs LOGIN_ERROR events with eventsEnabled=false. They hold the clientId and the error; the typed username appears only when a login uses it, and email login is off.
 - Next: the CI stack job, architecture.md §5, guard proofs, the drive on the platform stack, the PR.
+
+2026-12-05 14:51 ET, Platform: PR #14 open at 57447e4 (rebased on NIS-16's merge; .env.example and the journal resolved by keeping both sides). Reviewer round 1 spawned (reviewer type loaded). CI is running.
+- Guard proofs: all realm and gateway guards were removed alone, their tests failed, and they were restored. Index: docs/evidence/NIS-21/guard-proofs/README.md. The explicit /internal/ block is redundant with the default 404: no failure on deletion, recorded.
+- Drive: platform stack, real Chrome login as jordan, then the callback, a 204 preflight, and GET /api/me through the gateway to account-service (Spring 404; /me is NIS-9's). No PII or token in the gateway or Keycloak logs. docs/evidence/NIS-21/drive.md. The platform stack is stopped afterwards.
+- Size: L, 477 code / 19 comment / 368 test (card-size before rebase).
+- Promised: tell UI (NIS-9) and Services the PR number.
 <!-- SECTION:NOTES:END -->
