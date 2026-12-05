@@ -58,7 +58,7 @@ jobs:
       - run: npm run build
 
   # REQUIRED CHECK: tools
-  # macOS because the process tools run on John's Mac and use BSD shlock(1), BSD sed and ps formats;
+  # macOS because the process tools run on John's Mac and use BSD lockf(1) (card-lock, NIS-36), BSD sed and ps formats;
   # on macOS every suite runs, card-lock and board-commit included, with no skip list.
   tools:
     runs-on: macos-latest

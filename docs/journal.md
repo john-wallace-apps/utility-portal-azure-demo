@@ -98,6 +98,22 @@ discoveries. Summary level. Newest at the bottom.
 - Found: networknt json-schema-validator maps `$id` URIs to the classpath with `mapPrefix`, so schemas
   can `$ref` each other by relative `$id` without network access.
 
+
+## 2026-12-05 (NIS-36, Platform)
+
+- 12:24 Platform lane picked up by nisource-interview-fa from nisource-interview-f4 (handoff doc
+  HANDOFF-2026-12-05-platform-f4). NIS-36 (card-lock two-holder race; the CI flake) taken on John's
+  earlier word.
+- Reproduced deterministically before any change: a slow-`ln` PATH shim plus the existing race hook
+  shows a waiter entering while a live holder holds (3 of 3; the control is clean). Counsel (Investigator
+  plus the core four) found a second reclaim path (macOS shlock removes a dead-pid lock after about
+  1 s) and two traps in the fix (a lock file deleted by `lockf` without `-k`; running unlocked on an
+  unexpected lockf status). Data reported a second flake (case 13, no stale lock): most likely the
+  `ps` liveness check misreading a live holder.
+- Fix: a kernel flock via `lockf` on fd 9, the command run with `9>&-`; no pid files, no reclaim.
+  Case 9 retired and case 11 replaced (John: "2. yes"). Stocker has the same window (carded as
+  Stocker TASK-1299); Shoebox runs no card-lock.
+- Times on my first card notes were guessed, not read from `date`; corrected on the card.
 ## 2026-12-05 (NIS-6, Data)
 
 - 03:04 Data lane picked up by nisource-interview-d4: doc-only pickup, since the lane had never been

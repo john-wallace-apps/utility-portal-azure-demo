@@ -1,0 +1,20 @@
+card-lock (bash 3.2.57(1)-release)
+  ok   control: without the lock 1 of 6 notes survive (the race is real)
+  FAIL with card-lock only 1 of 6 survive; overlaps:        5
+  ok   the lock is free after the last edit
+  ok   the lock file stays after release (never deleted)
+  ok   exit status passes through (7)
+  ok   a failing command releases the lock
+  ok   a SIGKILLed holder frees the lock; the next editor runs
+  FAIL busy: rc=0 out=
+  ok   a waiter runs once the holder finishes
+  FAIL two holders: C ran 'WHILE' A held
+  FAIL stale race: only 1 of 6 survive; overlaps:        5
+  ok   the lock file keeps its inode across releases and a killed holder
+  ok   an unusable lock path refuses (2), nothing run
+  FAIL fail-open: rc=0 out=
+  ok   a background child does not keep the board lock
+  FAIL worktree lock not in the common dir
+  FAIL main and worktree: notes lost (1 of 6) or overlap
+  ok   no command is a usage error (2)
+FAILED (7)
