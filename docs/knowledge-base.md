@@ -118,6 +118,7 @@ during implementation; group by topic.
   missing `testResource` directory is skipped, so the image build (`-DskipTests package`) still works.
 - Deterministic event ids: UUID v5 (SHA-1 of namespace bytes + name). Java has no built-in v5; Python's
   `uuid.uuid5` gives the same value, a cheap second implementation to pin fixtures with.
+## Data: schema, seed and sample files (NIS-6, NIS-7)
 - Postgres 16 roles (NIS-6): a CREATEROLE non-superuser (Azure Flexible Server's admin) can only
   `CREATE SCHEMA … AUTHORIZATION r` after it can `SET ROLE r`. Grant it `WITH SET TRUE, INHERIT FALSE`
   so it creates the schema without gaining r's table rights. PG 16 already denies CREATE on `public`,
@@ -129,6 +130,18 @@ during implementation; group by topic.
   schema, so a broad `GRANT SELECT ON ALL TABLES` there also exposes it.
 - Postgres image (NIS-6): `/docker-entrypoint-initdb.d` runs only on an empty data volume. An existing
   volume never picks up new init scripts; remove the volume once.
+
+- Sample data (NIS-7): a generated sample that names seeded rows keeps its copies honest with a test
+  that checks the committed files against the seeded database, not with a second hand-typed list.
+  Read expected counts from the OpenAPI example when one exists, so the mock and the live run cannot
+  disagree. A deterministic generator needs a fixed-seed PRNG (mulberry32) and an exact total
+  spread a cent at a time. A unique `file_name` means a demo file can be dropped once per database:
+  plan the rehearsal reset.
+- Evidence scripts (NIS-7): a guard-proof script must name the assertion that has to fail. "Any test
+  error" counts a container crash as a proven guard (review round 1 caught exactly that).
+- Seams (NIS-7): read the other side's validator, not just its schema. The CIS batch's Money is
+  `^-?\d+\.\d{2}$` and it 422s the WHOLE batch on one bad row, so anything the file allows but the
+  CIS refuses must be decided (or normalised) before sending.
 
 ## Portal: tests and driving (NIS-10)
 

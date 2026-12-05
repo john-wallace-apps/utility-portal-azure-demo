@@ -159,3 +159,26 @@ discoveries. Summary level. Newest at the bottom.
 - New shared modules: services/service-security (JWT rules) and services/test-support (DB bootstrap, test IdP, oracle). Data carded NIS-40 to move db-schema-tests onto the helper.
 - Drove the service on the Services lane stack with real Keycloak client-credentials tokens (evidence: docs/evidence/NIS-16/drive.md). Host startup took 208 s against the lane Postgres.
 - Review round 1 (PR #13) found a class-3 gap: a row that passes validation but that Postgres can't hold (an amount over numeric(12,2), a NUL in fileName, a far date) gave a 500 on every resend, stranding later rows. Fixed by bounding those fields as whole-batch 422s; reproduced, proven by deletion and re-driven. CodeQL's CSRF alert was dismissed as a false positive (stateless bearer API). Round 2 was clean; the new bounds go to NIS-7 so the processor quarantines such rows first.
+
+## 2026-12-05 13:35 (Sat) — NIS-7 (payment file contract), Data, nisource-interview-3a
+- Picked up Data from nisource-interview-d4 (live handoff). Plan, then counsel (the Investigator plus
+  the core four).
+- Clash wider than the card said: the bad-header sample `PAY-20261201.csv` was also a seeded run, so
+  it would never have reached the header check. All live samples renamed: 1204 (demo), 1206 (clean),
+  1207 (bad header).
+- Counsel changed:
+  - precedence into two stages, by who decides (processor, then CIS). One flat list would have made
+    NIS-19 send in-file repeats, and a payment could count twice in the run record (class 3);
+  - in-file dedupe "against the first occurrence SENT", from NIS-19's note, into the contract;
+  - the re-drop rule now points at database.md;
+  - the demo account left out of the cycled rows (it would have gone about $3,000 negative);
+  - the test reads PAY-20261204's numbers from the account-api example (one home).
+- The generator is Node, no dependencies, a seeded PRNG, byte-identical output. SampleFilesTest checks
+  the files against the seeded database; 8 guards proven by planting.
+- Review round 1 (PR #12):
+  - the file allowed `96.2`, which the CIS's Money pattern refuses for the whole batch. Amounts are
+    now sent as two-place strings;
+  - one recorded guard proof was a container crash. The script now names the assertion that must fail;
+  - from NIS-16's review: paid_on before 1900 became stage-1 BAD_DATE.
+- Round 2 was clean. John: "1. yes" to row 117 paying Jordan's 128.47 (the live drop zeroes the
+  balance).

@@ -155,7 +155,7 @@ services/*/src/main/resources/db/migration/   Flyway migrations (Data lane desig
 contracts/                      account-api.openapi.yaml (gateway), cis-internal.openapi.yaml (internal),
                                 events/*.schema.json, redocly.yaml (machine-readable contracts)
 infra/                          Bicep + azure.yaml (azd) (Platform lane)
-local/                          compose support: nginx, keycloak realm, sample files (Platform lane)
+local/                          compose support: nginx, keycloak realm (Platform lane); sample-files/ (Data lane)
 docker-compose.yml
 tools/                          lanes, board, dev scripts (Platform lane)
 docs/                           this folder
