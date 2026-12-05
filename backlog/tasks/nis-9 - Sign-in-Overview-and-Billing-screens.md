@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05T05:34:50Z'
-updated_date: '2026-12-05 20:12'
+updated_date: '2026-12-05 20:14'
 labels:
   - sat
 dependencies:
@@ -32,6 +32,67 @@ Also carries NIS-8's AC #1 live check if NIS-21 had not landed when NIS-8 merged
 - [ ] #3 Out-of-scope controls (Pay now, View PDF, Set up autopay) show the snackbar
 - [ ] #4 Vitest tests for the activity feed and payment history rendering; screenshot in the PR
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Plan (UI / nisource-interview-80, 2026-12-05 15:32)
+
+**Still wanted?** Yes. With no change, /overview and /billing stay placeholders, the first two screens of the demo after sign-in. NIS-30 waits on this card.
+
+**Scope.** Replace the two placeholders with the design's Overview and Billing screens (canvas artboards Overview and Billing), on the generated client, against MSW until Account Service serves the reads. Overview: a greeting with the given name and the account line; three cards (AMOUNT DUE, LAST PAYMENT, SERVICE); Manage service (three links); Account activity. Billing: three cards (CURRENT BILL, LAST PAYMENT, AUTOPAY); the Statements table; the Payments table with the bank file each payment arrived in. Every data panel has loading, empty and error states, with Try again on error. PAY NOW, VIEW BILL, VIEW PDF, SET UP AUTOPAY and Profile & settings call the existing notInDemo() snackbar. Also carries NIS-8's live sign-in and sign-out check with jordan and ops (John, "4. yes"), which waits on NIS-21 (PR #14). Done = the four ACs, Vitest green, driven in the browser on MSW with a throwaway Keycloak, a screenshot of each screen in the PR, and the live check (or John's word, if NIS-21 is still open at the end).
+
+**The goal it serves.** The demo's customer half (PRD §3, Account overview and Billing): the first screens after sign-in, and the place where a payment from the nightly file becomes visible (RECEIVED VIA), which the payment-file story ends on.
+
+**Approach.**
+- `src/format/display.ts` (pure, unit-tested): `formatMoney` works on the contract's decimal string, never a float ("1234.50" → "$1,234.50", negatives "-$5.00"); `parseDay` for `format: date` strings (a local date, no time-zone shift); `formatDay` and `formatShortDay`; `formatDateTime` for `date-time` in America/New_York (the demo's zone, as Payment.postedOn); `fileLabel` strips ".csv"; labels for PaymentMethod, RequestType and RequestStatus; `greeting(hour)`. `requests/model.ts`'s `formatDate` is moved onto `parseDay`, so the portal has one date parser.
+- `src/pages/overview/OverviewPage.tsx`: two queries, `GET /account/summary` and `GET /account/activity`, keys `['account','summary']` and `['account','activity']`. Cards from the summary: amount due and "Due <month day>" (no line when dueDate is null); last payment "Posted <month day> from the nightly bank file", or "No payments yet" when null (link PAYMENT HISTORY → /billing); service chip "Active · Gas" / "Inactive · Gas", and "1 open request: move service" with VIEW STATUS → /requests/{newestOpenRequest.id}, or "No open requests" with no link. Manage service: the three links go to /requests/new (the wizard has no preselect; NOT DOING). Activity rows by kind: REQUEST "<Type> service · <id>", subtitle by status (Submitted, Checked, Sent to billing system, Confirmed by billing system, Rejected by billing system) and the time, chip In progress / Completed / Rejected, DETAILS → /requests/{id} on every request row (the design shows it on the open one only; a closed request still has a status page in NIS-11); PAYMENT "Payment posted · $x", "Bank file <file> · <day>", chip Posted; BILL "Bill issued · $x", "<Month> statement · <day>", chip Issued.
+- `src/pages/billing/BillingPage.tsx`: two queries, `GET /account/statements` and `GET /account/payments`. CURRENT BILL is the newest statement (amount, "<Month> statement · due <day>"); LAST PAYMENT is the newest payment ("Posted <day> · bank bill pay"); AUTOPAY is static "Off" (no contract field), SET UP AUTOPAY → snackbar. Statements table: STATEMENT, SERVICE PERIOD, AMOUNT, DUE, VIEW PDF. Payments table: DATE, AMOUNT, METHOD, RECEIVED VIA (file label, monospace), STATUS.
+- `src/pages/shared/panels.tsx`: `StatCard`, `StatusChip`, and `QueryPanel`, which renders a query's pending (skeleton), error (Alert + Try again → refetch) or empty (a sentence) state, else its children. Used by every panel on both pages, so each state is written once.
+- `routes.tsx`: the two placeholders replaced. MUI throughout, styled to the design's colours as NIS-10 did (theme.ts holds the palette).
+
+**Options considered.** (1) One `/account/summary` drives every card on both pages: fewer requests, but Billing's CURRENT BILL then mixes the balance with the newest statement's month. (2) Each page reads what its panels show (chosen): Billing reads only statements and payments, each card has the same source as its table, and a failed read greys out one panel, not the page. (3) A page-level loading gate: simpler, but one slow read hides every panel and AC #2 asks for per-panel states.
+
+**Reversibility.** All display code; no persisted format, no contract change, no stored data. Query keys are new and local to the portal.
+
+**What already knows this.**
+- Sources: the four GETs above (contract, ratified; NIS-15 serves them later). MSW serves each operation's default example, and tests swap in their own handlers. The session (`/me`) already holds givenName and accountId; the greeting reads the session, not a new query.
+- Holders and deciders: the contract decides the shapes, the enums and that Money is a decimal string. Display copy is the portal's (account-api.md: "data, no display copy"), so the labels live in `display.ts`, once. The request-status labels are also needed by NIS-11 (timeline) and NIS-12: they live here so NIS-11 imports them instead of writing a second set. `formatAddress` and `formatDate` (requests/model.ts) are existing holders: reused, and formatDate moved onto parseDay.
+- Inherited rules: Money never a float (contract); no account id sent (client.ts, the token decides); ids, never names, in logs (nothing logs here); field limits from the generated schema (not needed: read-only screens); rejections use the canned text for their reasonCode (NIS-11/12; this card shows no reason text).
+
+**Forest signals and grade.** The forest tool is not adopted here (`dev-practices.json` notes). Grade: CLEAN. One holder per concern after this card: date parsing in display.ts, status labels in display.ts, panel states in QueryPanel. No measured signal.
+
+**Debt.** Removes one (the second date parser in model.ts). Adds none knowingly. Risk: NIS-11 writing its own status labels: answered by a note on NIS-11.
+
+**NOT DOING.**
+- Preselecting the request type from Manage service. If we do nothing: the link opens the wizard at step 1, one extra click.
+- A real autopay status. If we do nothing: the card always says "Off" and SET UP AUTOPAY shows the snackbar, as the design intends.
+- A "VIEW ALL" for activity beyond the contract's limit (50). If we do nothing: older items aren't reachable in the demo.
+- Paging the statements and payments tables. If we do nothing: every row shows (a demo account has a handful).
+- Showing a rejection reason in the activity feed. If we do nothing: the status page (NIS-11) shows it.
+
+**The way out.** Nothing is refused. A failed panel offers Try again, and the nav and other panels still work.
+
+**Other handlers on the same event.** None: no change to input handling beyond links and buttons that call notInDemo().
+
+**Conflicts with the project's principles.** None. Fake brand and the contract's sample data only; no Azure service replaced (MSW is the local proof the lens allows until NIS-15).
+
+**For the implementer.**
+- Money as a decimal string end to end; never `Number()` or `parseFloat` it.
+- `format: date` strings are calendar days: never `new Date('2026-12-18')` (UTC midnight shows Dec 17 in Ohio).
+- No account id in any request; no names, addresses or emails logged; no console logging at all.
+- Generated types (`components['schemas']`) for every response; no hand-written shapes.
+- Out-of-scope controls call notInDemo(); none fakes a result.
+- Keep the design's copy exactly (NIS-23 and future tests find things by role and label).
+
+**Tests (unflagged: at completion, happy path and known failures).** display.test.ts: money (thousands, negative, zero), parseDay with no shift, the greeting boundaries, every status label. OverviewPage.test.tsx: the default example renders the cards and the four activity rows in order with their chips and links; null lastPayment and null newestOpenRequest; empty activity; activity 500 shows the error with Try again, which refetches; Pay now shows the snackbar. BillingPage.test.tsx: statements and payments render with the file label; empty payments; a 500 on one panel leaves the other rendered; View PDF, View bill and Set up autopay show the snackbar.
+
+**Size band.** L (301-1,000). Estimate ~420 code lines (display ~70, panels ~70, Overview ~160, Billing ~120). Tests reported beside it.
+
+**Re-plan trigger.** About 800 code lines, or review round 3.
+
+**Counsel.** Convened (L card): the core four. No situational seat: no auth, role, token, secret or Azure change; the screens read account-scoped endpoints through the existing client and log nothing.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
