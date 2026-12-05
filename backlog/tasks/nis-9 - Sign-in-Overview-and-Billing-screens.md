@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05T05:34:50Z'
-updated_date: '2026-12-05 20:15'
+updated_date: '2026-12-05 20:19'
 labels:
   - sat
 dependencies:
@@ -110,4 +110,28 @@ Time correction: the note above headed 15:13 was written at 15:10 (`date`).
 2026-12-05 15:15 (UI / nisource-interview-80): took the UI lane from nisource-interview-92 (handoff HANDOFF-2026-12-05-ui-92.md) and started this card on John's "1. yes". Worktree ../wt/NIS-9, branch NIS-9-overview-billing-screens. Plan written (L, ~420 code lines). Senior Counsel convened, core four, Investigator running. Next: synthesis, then build on MSW.
 
 Time correction: the plan headed 2026-12-05 15:32 was written at about 15:13 (`date`).
+
+## Senior Counsel — plan (2026-12-05 15:20)
+**Seats:** Investigator, then User advocate, Risk steward, Architect, Pragmatist (L card). No situational seat: no auth, role, token, secret or Azure change. Reports: docs/evidence/NIS-9/counsel/ (ride in the PR). Plan read at 5d81bb4; worktree unchanged except the reports.
+**Facts (Investigator):** activity and /me are served by NIS-14, the other reads by NIS-15. NIS-4 recorded that Billing's current bill takes amountDue and dueDate from the summary, and that timestamps show in the browser's zone. formatDate (model.ts) is already the only date parser and zone-safe, so "removes a debt" was stale. The snackbar hook is useNotInDemo(). The account operations have only default examples: empty and error tests need hand-written handlers. The Architect added: TYPE_TITLES in TypeStep.tsx already holds the RequestType labels.
+**Agreement (all four):** Billing reads /account/summary for CURRENT BILL (amount, due date) and LAST PAYMENT, as NIS-4 records. With option 2, after the live drop (PAY-20261204 row 117 → 0.00) Overview shows $0.00 while Billing shows $128.47. The newest statement still supplies the "<Month> statement" label. No contract change: no named examples in the yaml (gated). The seam is respected.
+**Splits:**
+- VALUE (John): timestamps. Architect: a fixed America/New_York zone (postedOn is already a New York day; stable on a UTC CI runner), recorded as a deliberate change to NIS-4's convention. Pragmatist: the browser's zone, as NIS-4 recorded. The two look the same on John's Mac.
+- VALUE (John), changes his "4. yes": the live sign-in check. Pragmatist: move it all now (jordan → NIS-23, ops → NIS-13); it can't finish until NIS-21 merges AND NIS-14 serves /me, and it would hold the card into Sunday. User advocate: do the Keycloak round trip here, and put the half that needs /me on a named later card. Architect: never build a dev-only /me to make it pass.
+**Slope:** clean. One home each for formatting, labels (RequestType moves in from TypeStep), and panel states.
+**Recommendation (adopted into the plan now):**
+1. Billing reads the summary for CURRENT BILL and LAST PAYMENT (one source per fact; cached from Overview). Test: amountDue "0.00" with a newest statement of "128.47" shows $0.00 on Billing.
+2. Amount due at or below 0.00 (compared as a string, never a float): "Nothing due", no due line. Negative: "$x.xx credit".
+3. The open-request line takes its number from openRequestCount.
+4. DETAILS only on open request rows, as the design shows (SR-10311's status page is unrehearsed, NIS-37).
+5. RequestType labels move from TypeStep.tsx into display.ts; TypeStep imports them. A note on NIS-11 to import the status labels and the time formatter (written now).
+6. Risk: the live-check evidence is a written note plus app-viewport screenshots only; no HAR, trace or devtools capture; the password never written. Error panels show fixed copy and Try again, never the response body or error.message.
+7. Activity sends ?limit=20 explicitly (NIS-4's record).
+8. formatDate stays as it is (not moved onto parseDay).
+9. The PR says the mock data shows 4 activity rows and 1 open request, and the live seed shows 3 rows and none until the demo's move.
+**Dropped:** testing every state on every panel (Pragmatist: once on QueryPanel plus one cross-panel case; adopted as the trim); Pragmatist's "send no limit" (NIS-4 recorded limit=20).
+**Mechanism:** a plan that departs from a ratified screen-by-screen record should cite it. Cheapest fix: nothing new. The card-plan's "what already knows this" already asks for every holder; I missed account-api.md's "What the screens call".
+changed: Billing's source (option 2 → the summary), DETAILS rows, zero and credit copy, openRequestCount, the label home, evidence rules.
+became: still L, ~450 code lines.
+counsel paid: yes. It caught a contradiction between the two screens on the demo's last beat.
 <!-- SECTION:NOTES:END -->
