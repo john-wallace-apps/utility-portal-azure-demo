@@ -3,7 +3,7 @@ id: NIS-15
 title: >-
   Account Service: billing reads and address check through the Mock CIS internal
   API
-status: In Progress
+status: Done
 assignee:
   - services
 created_date: '2026-12-05T05:34:53Z'
@@ -27,10 +27,10 @@ Lane: Services. Risk flag: flagged. Counsel: yes (planned L; synthesis in the no
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Every billing read is scoped to the token's account (test)
-- [ ] #2 CIS unavailable returns a problem response the portal can show, not a 500 stack trace
-- [ ] #3 Contract tests against the OpenAPI spec
-- [ ] #4 The service-address ownership lookup gives the identical empty result for an unknown serviceAddressId and another account's, and asks the CIS only for the token's account (no existence oracle; NIS-4 review F9). The HTTP-level identical 422 is NIS-14's, on its POST (counsel 2026-12-05)
+- [x] #1 Every billing read is scoped to the token's account (test)
+- [x] #2 CIS unavailable returns a problem response the portal can show, not a 500 stack trace
+- [x] #3 Contract tests against the OpenAPI spec
+- [x] #4 The service-address ownership lookup gives the identical empty result for an unknown serviceAddressId and another account's, and asks the CIS only for the token's account (no existence oracle; NIS-4 review F9). The HTTP-level identical 422 is NIS-14's, on its POST (counsel 2026-12-05)
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -211,7 +211,7 @@ changed:
 - kind: wording · else: code review · seat: counsel-user-advocate · AC #4 reworded to the ownership lookup; HTTP 422 stays on NIS-14
 - kind: wording · else: nobody · seat: investigator · seed switch note added to NIS-14
 became: nothing
-counsel paid: <written at Done>
+counsel paid: yes, in the build: the decoder audiences (contract 403), the principal fix and the OpenRequests scoping each became a deletion-proven test; ServiceTokens was adopted by Data (NIS-19) before merge
 
 2026-12-05 17:35 ET (Services, nisource-interview-45): built; PR #16 at 035a45d, in review.
 
@@ -266,4 +266,18 @@ Reviewer: the reviewer agent type, loaded; tools Read, Bash, Skill, SendMessage.
 - CodeQL: #8 dismissed as above; javascript-typescript 0 results.
 - examined: the range-diff 3f7eed1..035a45d vs 34e8bb1..05e971b (commits 1-2 identical, 3 differs only in where the journal conflict landed, 4 is one new journal line); the branch's change before and after the rebase (differs only in journal/KB hunks and the end time); SecurityConfig.java 40-75; the journal NIS-15 entry and neighbours; portal queries.ts (NIS-9 calls summary, statements and payments, all mapped); the PR body; gh pr checks, gh api code-scanning, gh run view (CI services: account-service 38, mock-cis 40, db-schema-tests 73, contracts 39); local mvn verify -pl account-service -am (BUILD SUCCESS); /code-review high.
 Checks at 05e971b: CI (tools, portal, services, stack) pass, analyze java-kotlin and javascript-typescript pass, CodeQL pass.
+
+## Closing note (2026-12-05 16:35 ET)
+Shipped in PR #16 (squash 9d87275):
+- the Account Service serves GET /api/account/summary, /statements, /payments, /service-addresses and POST /api/addresses/check through the Mock CIS;
+- the account comes only from the token (CurrentAccount);
+- CIS shapes are passed through, the address check is forwarded and relayed (internal `instance` stripped);
+- 503 and 403 problems with fixed text; logs carry a status, a reason or a class, never a body;
+- the summary's open-request half is read from account.service_request by a bound account id;
+- ServiceTokens in service-security, the one client-credentials client for every CIS caller (NIS-18 and NIS-19 reuse it);
+- compose wires account-service with the CIS_* names agreed with Platform and Data.
+Size: planned L (counsel re-estimate 450-500) -> actual 471 code / 117 comment / 595 test / 31 prose.
+Review: two rounds. Round 1: the PR conflict was FIXED by a rebase; F2 (403 does not evict the token) and F3 (404 logged as an access problem) were CARDED as NIS-47; the Postgres-down 500 is a GAP. Round 2: CodeQL #8 dismissed as a false positive (the same as #7). No open FIX NOW.
+Checks green at 05e971b; CodeQL 0 open.
+Left running: the Services lane stack, plus the account-service and mock-cis containers built from this branch (upd-services). The throwaway realm was deleted.
 <!-- SECTION:NOTES:END -->
