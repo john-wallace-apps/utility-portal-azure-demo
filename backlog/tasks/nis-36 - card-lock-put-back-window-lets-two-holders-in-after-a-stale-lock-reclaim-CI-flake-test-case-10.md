@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05 17:05'
-updated_date: '2026-12-05 17:45'
+updated_date: '2026-12-05 17:53'
 labels: []
 dependencies: []
 priority: medium
@@ -156,4 +156,11 @@ Case 13 starts with NO stale lock, so the put-back window needs a reclaim to beg
 - 1 = change card-lock to lockf as amended (AC #3 met).
 - 2 = retire case 9, replace case 11.
 - 3 = the dev-practices.json fork-note line, after discussing it with Shoebox (shoebox-11) and Stocker (kassandra-v2-76). Messaging both now.
+
+2026-12-05 12:53 ET: built; PR #10 at 8afcc06; reviewer round 1 running; CI running; 50-run loop running in the background.
+- AC #1: the new suite FAILS against main's card-lock (case 7 "two holders: C ran 'WHILE' A held") and PASSES on the new one (18 checks). test-board-commit.sh PASS.
+- Guards proven by deletion (outputs in docs/evidence/NIS-36/guard-proofs/): without 9>&- case 15 fails; without the fail-closed branch case 14 fails; with the lock outside the common dir case 13 fails; without lockf 7 cases fail.
+- Driven on the real common dir: probe 75 while held, 0 after; a concurrent editor gets BUSY with 75.
+- Stocker (kassandra-v2-76) confirmed the same window in its card-lock and commit-lock.sh, carded as Stocker TASK-1299; its fork-note wording is used verbatim. Shoebox (shoebox-11) runs no card-lock; nothing to do there. Both said not upstream: card-lock is not a dev-practices tool.
+- Size: S, 39 code / 26 comment / 123 test.
 <!-- SECTION:NOTES:END -->
