@@ -1,11 +1,11 @@
 ---
 id: NIS-9
 title: 'Sign-in, Overview and Billing screens'
-status: In Progress
+status: Done
 assignee:
   - ui
 created_date: '2026-12-05T05:34:50Z'
-updated_date: '2026-12-05 20:31'
+updated_date: '2026-12-05 20:37'
 labels:
   - sat
 dependencies:
@@ -27,10 +27,10 @@ Also carries NIS-8's AC #1 live check if NIS-21 had not landed when NIS-8 merged
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Screens match the design's layout and content
-- [ ] #2 Loading, empty and error states exist for each data panel
-- [ ] #3 Out-of-scope controls (Pay now, View PDF, Set up autopay) show the snackbar
-- [ ] #4 Vitest tests for the activity feed and payment history rendering; screenshot in the PR
+- [x] #1 Screens match the design's layout and content
+- [x] #2 Loading, empty and error states exist for each data panel
+- [x] #3 Out-of-scope controls (Pay now, View PDF, Set up autopay) show the snackbar
+- [x] #4 Vitest tests for the activity feed and payment history rendering; screenshot in the PR
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -148,4 +148,28 @@ Next: build on MSW.
 - Evidence: this note plus two app-viewport screenshots in docs/evidence/NIS-9/. No HAR, trace or devtools capture; the password is not written down (counsel).
 Tests: 162 passed (17 files), also in TZ=UTC, Pacific/Auckland, America/Los_Angeles. Mutation: CURRENT BILL from the statement fails the paid-balance test. Size so far: 483 code / 41 comment / 309 test (L).
 Next: independent review.
+
+## Review dispositions — round 1 (3f7eed1..a531465)
+Reviewer: the reviewer agent type (loaded in this session). No FIX NOW. Never-exempt check: nothing qualifies.
+- F1 A failed background refetch replaces a loaded panel with its error state (QueryPanel checks isError before data): CARDED NIS-44 (a DEFER; portal query defaults, UI lane).
+- F2 Production QueryClient (main.tsx, unchanged here) retries 4xx and shows errors after ~7 s: CARDED NIS-44 (same card; portal-wide config, not this card's).
+- F3 Unknown activity kind or status crashes the page: DROPPED — the enums come from the ratified contract; a new value needs a gated contract card, which regenerates the types and fails tsc in CI.
+- F4 Current bill shows the balance beside the newest statement's month: DROPPED — exactly NIS-4's ratified screen record (card line 139); a paid balance shows "Nothing due" with no label.
+- F5 The wizard's localToday uses the browser zone, the screens Eastern: DROPPED — outside this diff; John's "1. fixed Eastern time" covers display; counsel item 8 left formatDate alone.
+- F6 Extra blank line in TypeStep.tsx: DROPPED — style, not reported under the reviewer's contract.
+- CodeQL: configured; 0 open alerts on refs/pull/15/merge.
+- Checks: green at a531465 (CodeQL, analyze js-ts and java-kotlin, portal, services, stack, tools).
+- AC #1 (matches the design): the reviewer can't read the canvas; the author compared both screenshots with the Overview and Billing artboards. For John's milestone look.
+- examined: queries.ts, display.ts and its test, OverviewPage and its test, BillingPage and its test, panels.tsx, routes.tsx (in full); the TypeStep, ReviewStep, NewRequestPage and test edits; journal, knowledge base, both screenshots, a grep of the counsel reports; client.ts, main.tsx, AccountMenu.tsx, the contract schemas, account-api.md "What the screens call", NIS-4's Billing record; vitest (full suite, plus TZ Pacific/Kiritimati and Pacific/Pago_Pago), code-scanning alerts, gh pr checks, /code-review high, greps for logging, localhost and secrets. Range origin/main...a531465, 24 files, +1147/-12.
+
+## Closing (PR #15, squash ded8471)
+Shipped: the Overview and Billing screens from the design on the generated client (MSW until NIS-14/NIS-15 serve the reads).
+- Overview: greeting (Eastern clock), three summary cards, Manage service, and the activity feed (DETAILS on open requests only).
+- Billing: Current bill and Last payment from /account/summary (NIS-4's record; one source per fact), the Statements table, and the Payments table with the bank file.
+- Every data panel goes through QueryPanel (loading, empty, error with Try again). Out-of-scope controls show the snackbar.
+- Display copy and formatting live once in apps/portal/src/format/display.ts (RequestType labels moved in from the wizard; times in America/New_York, per John).
+- NIS-8's carried check, scoped by John's "2. yes": the Keycloak round trip with jordan and ops against NIS-21's realm passed (0 portal sessions after each sign-out). The landings are on NIS-23 (jordan) and NIS-13 (ops).
+Size: planned L (~420; ~450 after counsel) -> actual 483 code / 41 comment / 309 test.
+Review: one round, no FIX NOW. F1 and F2 carded as NIS-44 (portal query defaults); F3-F6 dropped with reasons. CodeQL 0 open; checks green.
+Cleaned up: the throwaway Keycloak (nis9-keycloak-throwaway) and the dev server are stopped; the worktree and branch are removed.
 <!-- SECTION:NOTES:END -->

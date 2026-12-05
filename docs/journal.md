@@ -201,3 +201,37 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
   - nginx's quoted regex strings eat `\\`.
   - The account_id test, run with its guard removed, really changed jordan's account and tainted the
     next runs. It now restores the value.
+
+## 2026-12-05 15:10 (Sat) — NIS-9 (Overview and Billing screens), UI, nisource-interview-80
+
+- Took the UI lane from nisource-interview-92 (handoff HANDOFF-2026-12-05-ui-92.md).
+- Plan L (~420 lines), counselled (core four). The counsel's main catch: Billing's CURRENT BILL from
+  the newest statement would show $128.47 while Overview showed $0.00 after the live payment-file
+  drop. Billing now reads the summary, as NIS-4 recorded.
+- John: Eastern time for timestamps; the live sign-in check split (the Keycloak round trip here, the
+  landings to NIS-23 and NIS-13).
+- Built: `format/display.ts` (one home for money, days, times and labels; RequestType labels moved in
+  from the wizard), `account/queries.ts`, `pages/shared/panels.tsx` (QueryPanel writes the loading,
+  error and empty states once), the two pages.
+- Driven on MSW with NIS-21's real realm in a throwaway Keycloak: jordan and ops sign in and out,
+  0 portal sessions after each sign-out.
+- Found: the worktree's `.env` predated the merge and lacked three `VITE_*` keys.
+
+
+## 2026-12-05 15:12–16:10 ET · NIS-15 (Account Service billing reads and address check through the Mock CIS) · Services, nisource-interview-45
+
+- Picked up Services from nisource-interview-9d's handoff. The plan sized at L, not the card's S, so the counsel sat
+  (core four plus Security). It changed the plan:
+  - the decoder takes this service's own two audiences, so a service token is 403 as the contract says;
+  - `ServiceTokens` was added to service-security, the one client-credentials client for every CIS caller,
+    with env names CIS_* agreed with Platform and Data;
+  - a scoped OpenRequests test, CIS bodies kept out of exceptions and logs, and a fixed service principal on the
+    token cache;
+  - AC #4 was reworded to the ownership lookup, with the HTTP-level 422 left on NIS-14.
+- Shipped: five customer operations, passthrough of CIS shapes, the address check forwarded unparsed, 503 and 403
+  problems with fixed text, compose wiring. 38 Account Service tests; 11 guards proven by deletion.
+- Found while driving the real chain (NIS-21's realm loaded through the admin API):
+  - the relayed 422 showed the CIS's internal `instance` route; it is now stripped;
+  - a wrong client secret logged only an exception class; it now logs the token endpoint's status.
+- Issues: the `backlog` CLI is not on a non-login shell's PATH (it lives under nvm). Stopping a stale process
+  from another worktree was refused by the auto-mode classifier, so the lane's Keycloak was not restarted.

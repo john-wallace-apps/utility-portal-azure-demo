@@ -1,7 +1,7 @@
 import { Box, Button, Checkbox, Divider, FormControlLabel, Typography } from '@mui/material';
 import type { ReactNode } from 'react';
 import { formatAddress, formatDate, toBody, type WizardForm } from '../../requests/model';
-import { TYPE_TITLES } from './TypeStep';
+import { REQUEST_TYPE_TITLES } from '../../format/display';
 import { useActiveServiceAddresses } from './DetailsStep';
 
 function Block({ title, onEdit, rows }: { title: string; onEdit: () => void; rows: [string, ReactNode][] }) {
@@ -38,7 +38,7 @@ export function ReviewStep({ form, email, accountId, authorized, onAuthorized, o
   };
   const details = () => onEdit(1);
   const blocks: ReactNode[] = [
-    <Block key="request" title="Request" onEdit={() => onEdit(0)} rows={[['Type', TYPE_TITLES[body.type]], ['Account', accountId]]} />,
+    <Block key="request" title="Request" onEdit={() => onEdit(0)} rows={[['Type', REQUEST_TYPE_TITLES[body.type]], ['Account', accountId]]} />,
   ];
   if (body.type === 'STOP' || body.type === 'MOVE') {
     blocks.push(<Block key="stop" title="Stop service" onEdit={details}

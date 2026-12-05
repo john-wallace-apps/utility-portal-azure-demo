@@ -192,6 +192,19 @@ services:
     <<: *service
     build: { context: ./services, args: { MODULE: account-service } }
     ports: ["127.0.0.1:${ACCOUNT_SERVICE_PORT:?}:8080"]
+    # NIS-15: fails fast without its database, JWT and CIS settings (on purpose). The CIS_* names are
+    # every CIS caller's (agreed with Platform and Data); the secret maps from this client's .env key.
+    environment:
+      <<: *service-env
+      ACCOUNT_DB_URL: jdbc:postgresql://postgres:5432/utility
+      ACCOUNT_DB_USER: account_svc
+      ACCOUNT_DB_PASSWORD: ${ACCOUNT_DB_PASSWORD:-local-only-account-db}
+      CIS_BASE_URL: http://mock-cis:8080
+      CIS_TOKEN_URI: http://keycloak:8080/realms/demo-utility/protocol/openid-connect/token
+      CIS_CLIENT_ID: account-service
+      CIS_CLIENT_SECRET: ${ACCOUNT_SERVICE_CLIENT_SECRET:-local-only-account-service}
+    depends_on:
+      postgres: { condition: service_healthy }
 
   mock-cis:
     <<: *service

@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05T05:34:56Z'
-updated_date: '2026-12-05 20:32'
+updated_date: '2026-12-05 21:00'
 labels:
   - sat
 dependencies:
@@ -241,4 +241,11 @@ It runs as a job: given one file, it processes it, drains the outbox and exits. 
 changed: 422 handling (recover per row → fail the run); run id (random → name + content hash); counts (per chunk → at finish); lock (kept → dropped); exit codes (3 → 0 or 1); no-file mode (hang → drain and exit).
 became: a job whose every exit leaves either a finished run with one outcome per row, or a RUNNING run that a re-run of the SAME bytes finishes.
 counsel paid: yes. The changed-file resume (Risk F1) and the stranded-chunk branch (Architect) were both class-3 holes in the plan as written.
+
+2026-12-05 16:00 (Data): built on branch NIS-19-payment-processor (worktree ../wt/NIS-19), not yet pushed.
+- Module suite: 50 tests green. Parser 31, run 14, relay and logs 3, reason contract 1, app wiring 1.
+- Guard proofs: re-running per test method (docs/evidence/NIS-19/prove-guards.py). In the first run, sibling-test errors masked 4 plants, and the date-pin test was redundant with the quarantined-final rule. That test now simulates a crash right after the run row was created.
+- Services (nisource-interview-45): ServiceTokens refreshes 60 s before expiry and drops a token on 401/403; the outbox-relay lift is noted on NIS-14.
+- Next: drive on `--profile all` (real Mock CIS, Keycloak, Kafka), then PR and review.
+- Context past the 350k ceiling; continuing to the card's end on John's standing word.
 <!-- SECTION:NOTES:END -->

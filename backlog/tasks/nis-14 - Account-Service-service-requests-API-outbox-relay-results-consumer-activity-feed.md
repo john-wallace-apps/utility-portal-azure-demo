@@ -7,7 +7,7 @@ status: Services
 assignee:
   - services
 created_date: '2026-12-05T05:34:53Z'
-updated_date: '2026-12-05 20:24'
+updated_date: '2026-12-05 21:12'
 labels:
   - sat
 dependencies:
@@ -58,4 +58,8 @@ Portal behaviour to honour: after an unknown outcome (network error, timeout, 5x
 2. Identical 422: NIS-15 provides `ServiceAddresses.owned(accountId, id)`, which returns empty for both unknown and foreign ids. This card's POST maps empty to ONE 422 and owns the HTTP-level test that the two bodies are byte-identical (NIS-15 AC #4 reworded).
 3. NIS-15 builds the /api/** chain with decoder audiences [account-api, account-internal]; this card adds only the /internal/** matcher (AudienceAndRole account-internal + account.internal).
 4. "Open request" = not CONFIRMED or REJECTED, one named constant in NIS-15's OpenRequests; keep it next to this card's status machine.
+
+2026-12-05 17:40 ET (Services, nisource-interview-45): outbox relay, agreed with Data (nisource-interview-3a). NIS-19 (Payment Processor) builds a relay with no payment knowledge in it: rows, topic and key in; Kafka send and published_at out. This card needs the same thing. Lift NIS-19's relay into a shared module (beside service-security) rather than write a second copy; if NIS-19 has not merged when this card plans, agree the timing with Data. If we do nothing: two outbox relays to keep correct for class 3 and AC #3.
+
+Correction (16:13 ET): the notes above headed 16:30 ET and 17:40 ET (from NIS-15) were written at about 15:58 and 16:11 ET; the times were guessed, not read from the clock.
 <!-- SECTION:NOTES:END -->

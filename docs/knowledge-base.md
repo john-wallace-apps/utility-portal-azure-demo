@@ -183,6 +183,26 @@ during implementation; group by topic.
 - **The generated `respondWith`** serves a fixed example and records nothing. To count calls or read
   a header (Idempotency-Key), add your own `http.post(`${API_BASE}/...`)` handler in the test.
 - **MUI 9** has no `fontWeight` prop on `Typography`; use `sx={{ fontWeight: 500 }}`.
+## Portal: account screens (NIS-9)
+
+- **Times show in America/New_York, not the viewer's zone** (John, 2026-12-05, "1. fixed Eastern
+  time"): a deliberate change to NIS-4's "browser's time zone". It agrees with Payment.postedOn (a New
+  York business day) and keeps tests stable on a UTC runner. The formatters are in
+  `apps/portal/src/format/display.ts`. Calendar days (`format: date`) are formatted at UTC midnight in
+  UTC, so they never shift.
+- **Money is the contract's decimal string end to end**: `formatMoney` groups the string; nothing
+  calls `Number()` on an amount. Compare a balance with `nothingOwed()`, never `< 0`.
+- **One source per displayed fact:** Billing's CURRENT BILL and LAST PAYMENT come from
+  `/account/summary`, like Overview's, so the balance agrees on both screens after the nightly file
+  posts a payment. The newest statement supplies only its month label (counsel, NIS-9).
+- **A worktree made before a merge keeps its old `.env`:** after `git merge origin/main`, compare
+  `.env` with `.env.example`. A missing `VITE_*` key shows the portal's "isn't configured" page.
+- **The real realm on the ui stack:** the ui profile runs no Keycloak. NIS-21's realm runs in a
+  throwaway container on 127.0.0.1:17101 with `KC_HOSTNAME=http://ui.localhost:17101` and
+  `PORTAL_ORIGIN=http://ui.localhost:5184` (the compose service's other variables at their local-only
+  defaults), mounted from `local/keycloak`. Count a client's sessions with `kcadm.sh get
+  clients/<id>/user-sessions` to prove a sign-out.
+
 ## Services: JWT guards and their proofs (NIS-16)
 
 - **A deletion proof can pass with the guard deleted.** Each guard's test must use a token that passes EVERY other guard: aud `account-api` + role `cis.internal` proves the /internal audience check; aud `cis-internal` with no role proves the role check. A user token fails both, so it proves neither.
@@ -193,3 +213,24 @@ during implementation; group by topic.
 - **Postgres checks the primary key before a foreign key on INSERT**, so a duplicate id with a missing parent raises 23505 on the key (tested in mock-cis).
 - **After a constraint violation inside a transaction, Postgres refuses further statements.** The batch's rows are single autocommitted INSERTs, so the follow-up read of the original is a fresh statement.
 - **Running a service on the host:** use JDK 21 (`/usr/libexec/java_home -v 21`); the default `java` may be older. Host startup against a lane stack's Postgres measured 208 s (Flyway 55 s) on 2026-12-05.
+
+## Services: calling another service (NIS-15)
+
+- **Use `ServiceTokens.clientCredentials(...)` from service-security for every /internal call.** It fixes the token
+  cache's principal to the service; the default `OAuth2ClientHttpRequestInterceptor` keys it by the user in the
+  security context (one token per customer). Its failure handler drops the cached token on a 401/403, so the next
+  call fetches a fresh one.
+- **Read a downstream response with `RestClient...exchange(...)`, not `retrieve()`.** The default status handler's
+  exceptions carry the response BODY in their message, which a log line or a problem detail would then leak.
+- **Spring's token client reports a token endpoint 401 as `invalid_token_response`,** with the real status in a
+  `HttpClientErrorException` two causes down. Log that status (walk the chain), never the message (it quotes the
+  body). The configured `OAuth2ErrorResponseErrorHandler` did not run in Spring Security 6.5.11's
+  `RestClientClientCredentialsTokenResponseClient`.
+- **A relayed problem+json keeps the downstream's `instance`,** which names an internal route. Strip it.
+- **A guard behind a second fail-closed check cannot be proven on a real endpoint.** Probe it on a path with no
+  endpoint: refused is 403, passed is 404 (the account-claim guard in SecurityConfig vs `CurrentAccount.of`).
+- **The lane stack's Keycloak keeps the realm it started with** (no volume, imported only at container start).
+  To drive against a newer realm without a restart, POST the realm file through the admin API with the
+  placeholders substituted (never committed), and delete it afterwards. Check the worktree's `.env` has every key
+  first: a worktree bootstrapped before a key existed silently substitutes an empty secret.
+

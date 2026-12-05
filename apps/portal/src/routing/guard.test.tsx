@@ -91,7 +91,7 @@ describe('customer routes (D2: customer role AND an account)', () => {
 describe('home ("/")', () => {
   it('sends a customer to the overview', () => {
     renderApp('/', ready(customer));
-    expect(screen.getByRole('heading', { name: 'Account overview' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: /^Good (morning|afternoon|evening), Jordan$/ })).toBeInTheDocument();
   });
 
   it('sends an ops-only user to the ops console', () => {
@@ -101,7 +101,7 @@ describe('home ("/")', () => {
 
   it('sends a user with both roles to their account', () => {
     renderApp('/', ready(both));
-    expect(screen.getByRole('heading', { name: 'Account overview' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: /^Good (morning|afternoon|evening), Jordan$/ })).toBeInTheDocument();
   });
 
   it.each([['no account', noAccount], ['no roles', noRoles]])(
