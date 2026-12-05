@@ -76,3 +76,17 @@ jobs:
       - run: bash tools/dev/test-ports.sh
       - run: bash tools/board/test-card-lock.sh
       - run: bash tools/board/test-board-commit.sh
+
+  # NOT a required check (adding one is a ruleset change, docs/process/ruleset.md). NIS-21: the local
+  # gateway and the Keycloak realm, on Docker (ubuntu: the macOS runners have none). Uses only the
+  # local-only values of .env.example; no GitHub secret.
+  stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: cp .env.example .env
+      - run: bash tools/dev/test-gateway.sh
+      - run: bash tools/dev/test-realm.sh

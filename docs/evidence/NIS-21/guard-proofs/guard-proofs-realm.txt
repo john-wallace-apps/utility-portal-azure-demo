@@ -1,0 +1,27 @@
+
+## guard removed: account_id admin-only (user profile)
+FAIL jordan's attempt to change account_id leaves it 0000-1234-56 (POST 204, now ['0000-4410-77'])
+FAILED: 1
+
+## guard removed: PKCE S256 required
+NO FAILURE (guard not proven)
+
+## guard removed: portal account-api audience mapper
+FAIL jordan's aud has account-api and no internal audience
+FAILED: 1
+
+## guard removed: default roles hold no app role
+FAIL ops has no customer, cis.internal or account.internal
+FAIL default-roles-demo-utility holds none of the four app roles
+FAILED: 2
+
+## guard removed: login by email off
+FAIL login by email is refused (no typed email reaches the logs)
+FAILED: 1
+
+## guard removed: portal direct grants off
+FAIL the password grant on the portal client is refused (status 200)
+FAILED: 1
+
+## after restoring every guard:
+all passed

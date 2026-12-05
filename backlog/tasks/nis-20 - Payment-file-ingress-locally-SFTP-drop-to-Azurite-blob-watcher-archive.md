@@ -5,6 +5,7 @@ status: Data
 assignee:
   - data
 created_date: '2026-12-05T05:34:56Z'
+updated_date: '2026-12-05 20:32'
 labels:
   - sun
 dependencies:
@@ -28,3 +29,9 @@ Make the local pipeline real: a file dropped over SFTP lands in the `payments-in
 - [ ] #2 Processed files move to the archive container
 - [ ] #3 drop-file.sh documented in the README
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 (Data, from NIS-19's counsel): scope addition. No card owned the blob file source or the archive step when the processor runs as the Azure job (NIS-29 only starts it). Build ONE blob file source here: name, receivedAt (the blob's creation time) and bytes. Archive the blob on finish. Credentials come from config. Use it in both the local watcher and the job (PAYMENT_FILE then names a blob path). NIS-19 defines the seam: a FileSource interface, PAYMENT_FILE, and exit codes 0 (finished, duplicate run or no file) and 1 (work left undone: re-run the same bytes). Archive only on exit 0, never on exit 1.
+<!-- SECTION:NOTES:END -->

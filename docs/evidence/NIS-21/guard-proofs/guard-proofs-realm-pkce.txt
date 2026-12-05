@@ -1,0 +1,7 @@
+
+## guard removed: PKCE S256 required
+FAIL an auth request without code_challenge is refused (token status 200)
+FAILED: 1
+
+## after restoring every guard:
+all passed

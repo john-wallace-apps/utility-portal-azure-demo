@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05T05:34:50Z'
-updated_date: '2026-12-05 20:19'
+updated_date: '2026-12-05 20:31'
 labels:
   - sat
 dependencies:
@@ -134,4 +134,18 @@ Time correction: the plan headed 2026-12-05 15:32 was written at about 15:13 (`d
 changed: Billing's source (option 2 → the summary), DETAILS rows, zero and credit copy, openRequestCount, the label home, evidence rules.
 became: still L, ~450 code lines.
 counsel paid: yes. It caught a contradiction between the two screens on the demo's last beat.
+
+2026-12-05 15:21 John, on the counsel's two VALUE splits:
+- "1. fixed Eastern time": timestamps show in America/New_York. This deliberately changes NIS-4's "browser's time zone" convention; display.ts and the knowledge base say so.
+- "2. yes": NIS-9 keeps only the Keycloak sign-in and sign-out round trip with jordan and ops, done if NIS-21 (PR #14) merges before review ends (otherwise it is asked again at the end). Jordan landing on Overview moves to NIS-23; ops landing on its console moves to NIS-13. Both need NIS-14 to serve /me. Notes written on NIS-23 and NIS-13.
+Next: build on MSW.
+
+2026-12-05 15:31 (UI / nisource-interview-80): built and driven; PR #15 at a531465 (merged main, with NIS-21, into the branch first).
+**Driven** (portal ui.localhost:5184 on MSW; NIS-21's realm demo-utility in a throwaway Keycloak, container nis9-keycloak-throwaway, 127.0.0.1:17101):
+- jordan: Keycloak sign-in → /auth/callback → /overview, matching the design (screenshot). Billing rendered; View PDF → "Not in this demo". Network: GET /api/me, /api/account/activity?limit=20, /api/account/summary, /api/account/statements, /api/account/payments, all [200].
+- Sign-out → /sign-in. The next "Sign in with Keycloak" asked for credentials (SSO session gone).
+- ops: Keycloak sign-in OK; `kcadm get clients/<portal>/user-sessions` listed one session, username ops; after sign-out, 0 sessions. Ops landed on /overview because the mock /me is Jordan: expected (the landing check is NIS-13's).
+- Evidence: this note plus two app-viewport screenshots in docs/evidence/NIS-9/. No HAR, trace or devtools capture; the password is not written down (counsel).
+Tests: 162 passed (17 files), also in TZ=UTC, Pacific/Auckland, America/Los_Angeles. Mutation: CURRENT BILL from the statement fails the paid-balance test. Size so far: 483 code / 41 comment / 309 test (L).
+Next: independent review.
 <!-- SECTION:NOTES:END -->

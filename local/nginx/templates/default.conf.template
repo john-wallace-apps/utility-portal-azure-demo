@@ -1,0 +1,65 @@
+# Local gateway (APIM's stand-in, architecture.md §4). nginx's image renders this template with
+# envsubst at start: only ${PORTAL_ORIGIN} is replaced (the image substitutes only variables set in
+# the container's environment; nginx's own $variables are left alone).
+#
+# NIS-2: health only (/<service>/actuator/health); never other actuator endpoints.
+# NIS-21: /api/ops/** to the Mock CIS, /api/** to the Account Service, CORS for the stack's portal,
+#         and /internal/** never routed. The services validate the token themselves (defence in depth).
+#
+# Docker's resolver + variables: nginx starts even while a service container is still starting.
+# proxy_pass has no URI part, so the upstream gets the request URI exactly as the client sent it.
+resolver 127.0.0.11 valid=10s ipv6=off;
+
+# CORS: only the stack's own portal origin is echoed (exact match). Bearer tokens, no cookies, so no
+# Allow-Credentials.
+map $http_origin $cors_origin {
+    default "";
+    "${PORTAL_ORIGIN}" $http_origin;
+}
+
+# A raw URI with a dot segment, an encoded dot, slash or backslash, a backslash, or a ';' path
+# parameter is refused before routing: '/api/ops/..;/..;/internal/x' passes nginx's own
+# normalisation but a servlet container would resolve it to /internal/x.
+map $request_uri $bad_uri {
+    default 0;
+    "~*(\.\.|%2e|%2f|%5c|\x5c|\x3b)" 1;   # \x5c backslash, \x3b semicolon (PCRE hex: nginx quoting eats a literal \\)
+}
+
+server {
+    listen 80;
+    server_name _;
+
+    if ($bad_uri) {
+        return 400;
+    }
+
+    location = /healthz {
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    location ~ ^/(account-service|mock-cis|notification-worker|payment-processor)/actuator/health(/liveness|/readiness)?$ {
+        set $svc $1;
+        set $probe $2;
+        proxy_pass http://$svc:8080/actuator/health$probe;
+    }
+
+    # Never routed: service-to-service only (contracts/*-internal.openapi.yaml).
+    location ^~ /internal/ {
+        return 404;
+    }
+
+    location ^~ /api/ops/ {
+        set $upstream mock-cis;
+        include /etc/nginx/conf.d/api-cors.inc;
+    }
+
+    location ^~ /api/ {
+        set $upstream account-service;
+        include /etc/nginx/conf.d/api-cors.inc;
+    }
+
+    location / {
+        return 404;
+    }
+}

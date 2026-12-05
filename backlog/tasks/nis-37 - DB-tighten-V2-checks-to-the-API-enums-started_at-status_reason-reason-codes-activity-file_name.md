@@ -7,7 +7,7 @@ status: Data
 assignee:
   - data
 created_date: '2026-12-05 17:16'
-updated_date: '2026-12-05 18:48'
+updated_date: '2026-12-05 20:27'
 labels:
   - later-ok
 dependencies:
@@ -50,4 +50,6 @@ Fix: one `V2__` per affected schema (about 6 lines), with tests, and the seed pa
 - F6: the second clause of service_request_rejection (code and text both null or both set) has no refused case and no deletion proof.
 
 2026-12-05 (Data, from NIS-7 counsel, Architect): also consider `payment_ops.quarantined_row.reason_text NOT NULL`. It is a third copy of payment-file.md's reason texts, and nothing reads it: the API serves reasonCode only, and the portal maps the texts. Drop the column or make it nullable here. Same gate: a ratified database-contract change, so John's word first.
+
+2026-12-05 (Data, from NIS-21's review via Platform): payment_run.amount_posted is numeric(14,2), but payment-file.md allows amounts up to 10 integer digits (CIS numeric(12,2)). About 100 maximum-size valid rows would overflow the run total after the CIS has posted them. The local transaction would then fail, and the run stays RUNNING with every retry failing the same way (class 3: rows without an outcome). Widen amount_posted, e.g. to numeric(18,2), in the same V2. Likelihood in the demo: nil (the samples total 171306.18).
 <!-- SECTION:NOTES:END -->

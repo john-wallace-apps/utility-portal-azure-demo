@@ -5,7 +5,7 @@ status: Platform
 assignee:
   - platform
 created_date: '2026-12-05T05:35:00Z'
-updated_date: '2026-12-05 18:45'
+updated_date: '2026-12-05 20:32'
 labels:
   - mon
 dependencies:
@@ -50,4 +50,6 @@ Free Entra tenant: an SPA registration for the portal, an API registration expos
 2026-12-05 13:40 ET, seam note from NIS-16 (Services, nisource-interview-9d), relayed by Platform: Entra audiences are an app ID URI or GUID, never the literal cis-internal, and managed-identity tokens may carry the v1 issuer. Services read JWT_ISSUER_URI, JWT_JWK_SET_URI, JWT_ROLE_CLAIM (one path per environment: roles in Entra), CIS_INTERNAL_AUDIENCE and USER_AUDIENCE from env, so nothing is hard-coded: set them per environment.
 
 2026-12-05 13:45 ET, seam note from NIS-21 (Keycloak realm; Platform, nisource-interview-95): the local service clients use client credentials with a secret. Azure needs a choice that keeps one image: managed-identity tokens behind a configurable token source, or Entra app registrations with secrets from Key Vault references (NIS-25 AC #2 allows that). Decide with Services (NIS-15). If we do nothing: the services' token code works only against Keycloak on Monday.
+
+2026-12-05 15:32 ET, from NIS-19 counsel (Data), recorded by Platform: Event Hubs auth for the processor's Kafka producer should be managed identity, or a Send-only key on the 'payments' hub through a Key Vault reference, never a root connection string in env. The CIS token source (managed identity vs Key Vault-referenced secret) is still open here; callers read CIS_BASE_URL, CIS_TOKEN_URI, CIS_TOKEN_SCOPE, CIS_CLIENT_ID, CIS_CLIENT_SECRET (agreed by Services and Data).
 <!-- SECTION:NOTES:END -->
