@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:48Z'
-updated_date: '2026-12-05 17:21'
+updated_date: '2026-12-05 17:25'
 labels:
   - sat
   - contract
@@ -166,4 +166,62 @@ No objection to the rest: thin requested event, `payments` keyed by account, at-
 (2) postedAt on a same-run DUPLICATE needs `original.postedAt` in NIS-4's ratified batch result: a gated contract change, asked of John. Fallback if he says no: the processor uses original.postedOn at the run's start time; the deterministic id bounds the effect to one approximate timestamp.
 (3) runId is an opaque uuid in all examples.
 Also asked Data to add account.service_request rejection_reason_code/_text (NIS-4's `rejection` had no column). Waiting on: the counsel Investigator, John on (2).
+
+## Senior Counsel — plan (2026-12-05)
+
+**Seats:** Investigator, then the core four plus Compliance and security (customer data in events; new internal audience) and Operator (Event Hubs topics and partitions; a new synchronous call). All were the dedicated agent types. Inputs: the card at d148f26. Reports: `docs/evidence/NIS-5/counsel/` (in the PR).
+
+**Facts that changed something (Investigator):**
+- redocly's role enum lacks `account.internal`, and there is no `apis:` key, so plan step 6 fails lint as written.
+- The details do NOT live "only" in `account.service_request.payload`: the CIS keeps a copy in `work_item.payload` (NIS-4's WorkItem.details). The thin event removes them from the event stream, Event Hubs retention, the DLTs and consumer logs; that is what class 4 asks.
+- ADR-002 names no format (JSON comes from the draft).
+- No lane owns `services/Dockerfile` or `services/pom.xml`.
+- No card builds the lookup (NIS-14), calls it (NIS-17) or registers `account-internal` (NIS-21, NIS-27).
+- The name-pattern guard would hit `notifyEmail` and `fileName`.
+- The request topics are keyed by request id, so ADR-002 and the PRD's "ordering per account" is false today.
+
+**Agreement:** the thin event plus lookup (the claim-check pattern) is right; every seat backs John's "agreed". The lookup must get its builders and identity before ratifying. Deterministic event ids belong in one helper.
+
+**Splits:**
+- **SAFETY SPLIT, `rejected.v1.reasonText` (class 4).** Risk: the CIS fills it with canned text per reasonCode (held in contracts-java; ~20 lines in NIS-17; the OpenAPI shape is unchanged), so a clerk cannot type an address into the stream. Security: keep the clerk's text with a 200-char cap and a written guideline, as an accepted leftover risk. User advocate and Pragmatist: keep a customer-facing reason (either way satisfies them). **John decides.** I recommend canned text: it closes the class rather than accepting it.
+- Topic list home: the Operator wants a Java `Topics` list; the Architect wants `contracts/events/topics.json`, which the Java class, compose and Bicep read. **VALUE, mine: topics.json** (one home for four readers).
+- Enums: the Architect would try `$ref` into the OpenAPI yaml. **FACT, mine to check:** the JSON Schema validator does not read YAML, so a comparison test reads the OpenAPI enums.
+
+**Changes folded into the plan (no split):**
+1. Key all three topics by **account id**. Order per account becomes true, and per request still holds. Costs nothing before ratification.
+2. **Six topics** (three plus `.dlt`), 3 partitions each, DLT partitions equal to the source, DLT retention 7 days; no auto-create, created explicitly from `topics.json`. AC lines on NIS-25 (Bicep: six hubs) and Platform's compose.
+3. **Allowlist class-4 guard:** a checked-in list of every property path per event schema, and `additionalProperties: false` on EVERY object (envelope and nested). A new field fails until added on purpose. Proven by adding `address` and watching the test fail.
+4. **contracts-java** holds `EventIds` (the UUID v5 namespace; payment.posted = v5(type + paymentId), confirmed/rejected = v5(type + requestId); a test pins one known output) and `EventGuards.requireAccountMatch` (envelope `accountid` == `data.accountId`; on a mismatch → DLT). The round-trip test reads every valid fixture into its record (failing on unknown properties) and writes it back.
+5. **Consumers are tolerant readers at runtime** (unknown fields ignored, no runtime validation); strict schemas are a producer-side test guard. Additive v1 fields therefore never DLT a deploy.
+6. **Lookup contract (`account-internal.openapi.yaml`):** "never imported into the gateway or APIM, never read by the portal". The Mock CIS is the only caller. A customer, ops-admin or `cis.internal` token → 403; an unknown id → 404; the response is never logged. architecture.md §5 gets an internal-audience table (audience, role, the one client holding it), the one home both yamls point at; §2 gets the CIS→Account Service edge. **ADR-008** "Thin events; consumers fetch customer details by reference" (~40 lines).
+7. **Lookup failure:** a 5xx or timeout is retried with backoff (1 s, 10 s, 60 s), outside the 3 poison attempts; a 404 or account mismatch → DLT; the base URL from env (`ACCOUNT_SERVICE_INTERNAL_URL`), over internal ingress, never APIM.
+8. `confirmed` and `rejected` also carry `type` and `notifyEmail` (not PII; the Notification Worker needs them).
+9. The `payment.posted` amount must be positive (no minus).
+10. Lint: add the new file to `lint:api` by path, and `account.internal` to the role enum.
+11. events.md: "the CloudEvents `traceparent` is the contract; Kafka headers are not"; "an existing outbox id → `ON CONFLICT (id) DO NOTHING`, never a fresh id".
+
+**AC lines to add on other cards:**
+- NIS-14: the lookup endpoint plus four 403/404 tests proven by deletion; never logged.
+- NIS-17: calls the lookup at consume time; retry, backoff and the account check; reasonText per John.
+- NIS-18: the Service Bus email command is the one deliberate carrier of the email address; bodies are never logged.
+- NIS-19: EventIds and the outbox ON CONFLICT rule.
+- NIS-21: a `mock-cis` client is the only holder of `account.internal`, with its secret from .env, never the realm export.
+- NIS-25: six hubs from topics.json.
+- NIS-26: the CIS managed identity's app-role assignment.
+- NIS-27: never import either internal yaml.
+- Platform: a lanes.md line for `services/contracts-java/`, `contracts/account-internal.openapi.yaml` and `contracts/events/topics.json`.
+
+**postedAt on a same-run DUPLICATE (gated NIS-4 change):** every seat that spoke (Risk, Pragmatist) says take the fallback; asked of John.
+
+**Slope:** flat to improving. The one new mechanism (the lookup edge) is the price of class 4 and gets an ADR. topics.json removes copies.
+
+**Size:** the Pragmatist estimates 800–850 code lines before these additions; with them about 950–1,150. That crosses the 1,000-line gate, so John's word is needed: up to ~1,200, re-plan at ~1,600 or review round 3.
+
+**Dropped:** the encrypted-fields option (heavier than one GET). Pushing the details over cis-internal (a gated NIS-4 change, and a dual write). A schema registry. Splitting contracts-java into its own card (only if fixtures pass ~500 lines).
+
+**Mechanism:** none new.
+
+changed: keyed by account id; six topics in topics.json; allowlist guard; EventIds and account guard in contracts-java; lookup contract plus ADR-008; confirmed/rejected carry type and notifyEmail
+became: band L → up to ~1,200 (pending John); reasonText (pending John)
+counsel paid: yes (a class-2 surface without owners; ordering claim false; a class-4 guard that would have missed city/state/postalCode)
 <!-- SECTION:NOTES:END -->
