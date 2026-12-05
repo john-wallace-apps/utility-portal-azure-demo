@@ -1,0 +1,1213 @@
+openapi: 3.0.3
+info:
+  title: Demo Utility Co. Account API
+  version: 1.0.0
+  license:
+    name: Demo only, not for production use
+    url: https://demoutility.example/license
+  description: |
+    The API the portal calls through the gateway. RATIFIED by NIS-4; a change is its own card.
+    Explainer: docs/contracts/account-api.md. Internal (service-to-service) endpoints are in
+    cis-internal.openapi.yaml and are never part of this file, so the APIM import (NIS-27) and the
+    portal generator can never publish them.
+
+    Routing: `/api/ops/**` is served by the Mock CIS; everything else by the Account Service.
+
+    Rules every operation obeys:
+    - **Account from the token.** Customer operations act on the account in the validated token's
+      account claim (default name `account_id`, set by configuration: `ACCOUNT_CLAIM`). It is set by
+      an administrator in the identity provider and is never user-editable. No path, query or body
+      field carries an account id on a customer operation.
+    - A token without the account claim, or without role `customer`, gets 403 on a customer
+      operation. A token without role `ops-admin` gets 403 on an ops operation. A service
+      (client-credentials) token gets 403 on every operation here.
+    - A resource that belongs to another account is 404, never 403, and so is a malformed id.
+    - Errors are RFC 9457 problem details. `detail` and `errors[].message` never echo submitted
+      values (addresses, phone numbers, notes).
+    - Money is a decimal string with two places. Calendar dates are `YYYY-MM-DD` (`format: date`,
+      never a timestamp); timestamps are RFC 3339 UTC.
+    - Every response carries a W3C `traceparent` header; its trace id is the `correlationId`.
+    - Roles: `x-required-role` on each operation (APIM ignores OpenAPI `security` on import, so the
+      gateway enforces roles by policy and every service enforces them itself).
+servers:
+  - url: /api
+security:
+  - bearerAuth: []
+tags:
+  - name: customer
+    description: Account Service, role `customer`.
+  - name: ops
+    description: Mock CIS ops console, role `ops-admin`.
+
+paths:
+  /me:
+    get:
+      operationId: getMe
+      tags: [customer]
+      x-required-role: any
+      summary: The signed-in user (any authenticated user token)
+      description: |
+        Name, given name and email come from the token's standard claims (`name`, `given_name`,
+        `email`); the identity provider and the CIS seed carry the same values. Roles are
+        normalised from the provider's claim (`realm_access.roles` or `roles`) to the values below.
+        This operation needs no role and no account claim, so an ops user can call it.
+      responses:
+        '200':
+          description: The user.
+          headers:
+            traceparent: { $ref: '#/components/headers/traceparent' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+              examples:
+                customer:
+                  value:
+                    name: Jordan Rivera
+                    givenName: Jordan
+                    email: j.rivera@example.com
+                    accountId: 0000-1234-56
+                    roles: [customer]
+                opsAdmin:
+                  value:
+                    name: Avery Patel
+                    givenName: Avery
+                    email: a.patel@example.com
+                    accountId: null
+                    roles: [ops-admin]
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /account/summary:
+    get:
+      operationId: getAccountSummary
+      tags: [customer]
+      x-required-role: customer
+      summary: Overview cards and the current bill
+      responses:
+        '200':
+          description: The account summary.
+          headers:
+            traceparent: { $ref: '#/components/headers/traceparent' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountSummary' }
+              examples:
+                default:
+                  value:
+                    accountId: 0000-1234-56
+                    serviceAddress: { line1: 42 Elm Street, city: Columbus, state: OH, postalCode: '43215' }
+                    service: { status: ACTIVE, commodity: GAS }
+                    amountDue: '128.47'
+                    dueDate: '2026-12-18'
+                    lastPayment:
+                      amount: '96.20'
+                      postedOn: '2026-12-02'
+                      method: BANK_BILL_PAY
+                      fileName: PAY-20261202.csv
+                    openRequestCount: 1
+                    newestOpenRequest: { id: SR-10482, type: MOVE }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /account/activity:
+    get:
+      operationId: getAccountActivity
+      tags: [customer]
+      x-required-role: customer
+      summary: Activity feed, newest first
+      parameters:
+        - $ref: '#/components/parameters/limit'
+      responses:
+        '200':
+          description: Activity items. Data only; all display copy is the portal's.
+          headers:
+            traceparent: { $ref: '#/components/headers/traceparent' }
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 50
+                items: { $ref: '#/components/schemas/ActivityItem' }
+              examples:
+                default:
+                  value:
+                    - { kind: REQUEST, requestId: SR-10482, requestType: MOVE, status: SENT_TO_BILLING, occurredAt: '2026-12-04T14:15:02Z' }
+                    - { kind: PAYMENT, paymentId: BANK-20261202-000117, amount: '96.20', fileName: PAY-20261202.csv, occurredAt: '2026-12-02T07:06:41Z' }
+                    - { kind: BILL, statementId: ST-202611, amount: '128.47', statementMonth: 2026-11, occurredAt: '2026-11-28T09:00:00Z' }
+                    - { kind: REQUEST, requestId: SR-10311, requestType: START, status: CONFIRMED, occurredAt: '2026-11-15T15:20:00Z' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /account/statements:
+    get:
+      operationId: getStatements
+      tags: [customer]
+      x-required-role: customer
+      summary: Statement history, newest first
+      responses:
+        '200':
+          description: Statements.
+          headers:
+            traceparent: { $ref: '#/components/headers/traceparent' }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Statement' }
+              examples:
+                default:
+                  value:
+                    - { id: ST-202611, statementMonth: 2026-11, periodStart: '2026-10-29', periodEnd: '2026-11-26', amount: '128.47', dueDate: '2026-12-18' }
+                    - { id: ST-202610, statementMonth: 2026-10, periodStart: '2026-09-29', periodEnd: '2026-10-28', amount: '96.20', dueDate: '2026-11-18' }
+                    - { id: ST-202609, statementMonth: 2026-09, periodStart: '2026-08-29', periodEnd: '2026-09-28', amount: '64.85', dueDate: '2026-10-18' }
+                    - { id: ST-202608, statementMonth: 2026-08, periodStart: '2026-07-30', periodEnd: '2026-08-28', amount: '58.12', dueDate: '2026-09-18' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /account/payments:
+    get:
+      operationId: getPayments
+      tags: [customer]
+      x-required-role: customer
+      summary: Posted payments, newest first
+      responses:
+        '200':
+          description: Payments. Duplicates and quarantined rows never appear here.
+          headers:
+            traceparent: { $ref: '#/components/headers/traceparent' }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Payment' }
+              examples:
+                default:
+                  value:
+                    - { id: BANK-20261202-000117, postedOn: '2026-12-02', amount: '96.20', method: BANK_BILL_PAY, fileName: PAY-20261202.csv, status: POSTED }
+                    - { id: BANK-20261103-000452, postedOn: '2026-11-03', amount: '64.85', method: BANK_BILL_PAY, fileName: PAY-20261103.csv, status: POSTED }
+                    - { id: BANK-20261002-000231, postedOn: '2026-10-02', amount: '58.12', method: BANK_BILL_PAY, fileName: PAY-20261002.csv, status: POSTED }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /account/service-addresses:
+    get:
+      operationId: getServiceAddresses
+      tags: [customer]
+      x-required-role: customer
+      summary: The account's service addresses (for Stop and Move)
+      responses:
+        '200':
+          description: Service addresses.
+          headers:
+            traceparent: { $ref: '#/components/headers/traceparent' }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ServiceAddress' }
+              examples:
+                default:
+                  value:
+                    - id: SA-0001
+                      address: { line1: 42 Elm Street, city: Columbus, state: OH, postalCode: '43215' }
+                      commodity: GAS
+                      status: ACTIVE
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /addresses/check:
+    post:
+      operationId: checkAddress
+      tags: [customer]
+      x-required-role: customer
+      summary: Is this address serviceable?
+      description: Not serviceable is a 200 with `serviceable` false, never an error.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AddressCheckRequest' }
+            example:
+              address: { line1: 118 Lakeview Drive, city: New Albany, state: OH, postalCode: '43054' }
+      responses:
+        '200':
+          description: The answer.
+          headers:
+            traceparent: { $ref: '#/components/headers/traceparent' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AddressCheckResult' }
+              examples:
+                serviceable:
+                  value: { serviceable: true, services: [GAS] }
+                notServiceable:
+                  value: { serviceable: false, services: [] }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /service-requests:
+    post:
+      operationId: createServiceRequest
+      tags: [customer]
+      x-required-role: customer
+      summary: Submit a START, STOP or MOVE request
+      description: |
+        Idempotent on `Idempotency-Key`, scoped per account (one account's key never returns
+        another account's response). The same key and the same body returns the original 202 and
+        body; the same key with a different body is 409. The address and dates are checked before
+        acceptance: a failed check is 422, never a REJECTED request.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewServiceRequest' }
+            examples:
+              move:
+                value:
+                  type: MOVE
+                  stop: { serviceAddressId: SA-0001, date: '2026-12-19' }
+                  start:
+                    address: { line1: 118 Lakeview Drive, city: New Albany, state: OH, postalCode: '43054' }
+                    date: '2026-12-19'
+                  notifyEmail: true
+              start:
+                value:
+                  type: START
+                  start:
+                    address: { line1: 118 Lakeview Drive, city: New Albany, state: OH, postalCode: '43054' }
+                    date: '2026-12-19'
+                  meterAccess: { phone: (614) 555-0142, notes: Meter is behind the side gate }
+              stop:
+                value:
+                  type: STOP
+                  stop: { serviceAddressId: SA-0001, date: '2026-12-19' }
+                  finalBill:
+                    delivery: MAIL
+                    address: { line1: 118 Lakeview Drive, city: New Albany, state: OH, postalCode: '43054' }
+                  finalReading: REMOTE
+      responses:
+        '202':
+          description: Accepted. The body is the new request; the portal goes to its status page.
+          headers:
+            traceparent: { $ref: '#/components/headers/traceparent' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ServiceRequest' }
+              examples:
+                default: { $ref: '#/components/examples/RequestChecked' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: This Idempotency-Key was already used with a different body.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              examples:
+                default:
+                  value:
+                    type: https://demoutility.example/problems/idempotency-conflict
+                    title: Idempotency key reused
+                    status: 409
+                    detail: This request was already submitted with different details.
+        '422':
+          description: Validation failed, including an address that is not serviceable.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              examples:
+                default:
+                  value:
+                    type: https://demoutility.example/problems/validation
+                    title: Validation failed
+                    status: 422
+                    detail: Some fields need attention.
+                    errors:
+                      - { pointer: /start/address/postalCode, message: Enter a 5-digit ZIP code. }
+                      - { pointer: /start/date, message: The start date must be in the future. }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /service-requests/{id}:
+    get:
+      operationId: getServiceRequest
+      tags: [customer]
+      x-required-role: customer
+      summary: One request with its timeline (polled by the Status page)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Request id, `SR-#####`. Another account's id, or a malformed one, is 404.
+          schema: { type: string }
+      responses:
+        '200':
+          description: The request.
+          headers:
+            traceparent: { $ref: '#/components/headers/traceparent' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ServiceRequest' }
+              examples:
+                sentToBilling: { $ref: '#/components/examples/RequestSentToBilling' }
+                confirmed: { $ref: '#/components/examples/RequestConfirmed' }
+                rejected: { $ref: '#/components/examples/RequestRejected' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /ops/work-queue:
+    get:
+      operationId: getWorkQueue
+      tags: [ops]
+      x-required-role: ops-admin
+      summary: Requests waiting on the billing system
+      parameters:
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/WorkItemStatus' }
+          description: Default PENDING.
+        - $ref: '#/components/parameters/limit'
+      responses:
+        '200':
+          description: Work items, oldest first.
+          headers:
+            traceparent: { $ref: '#/components/headers/traceparent' }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/WorkItem' }
+              examples:
+                default:
+                  value:
+                    - requestId: SR-10482
+                      accountId: 0000-1234-56
+                      type: MOVE
+                      status: PENDING
+                      submittedAt: '2026-12-04T14:14:05Z'
+                      receivedAt: '2026-12-04T14:15:02Z'
+                      decidedAt: null
+                      decidedBy: null
+                      cisOrderNumber: null
+                      rejection: null
+                      details: &moveDetails
+                        type: MOVE
+                        stop:
+                          serviceAddressId: SA-0001
+                          date: '2026-12-19'
+                          address: { line1: 42 Elm Street, city: Columbus, state: OH, postalCode: '43215' }
+                        start:
+                          address: { line1: 118 Lakeview Drive, city: New Albany, state: OH, postalCode: '43054' }
+                          date: '2026-12-19'
+                        notifyEmail: true
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /ops/work-queue/{requestId}/confirm:
+    post:
+      operationId: confirmWorkItem
+      tags: [ops]
+      x-required-role: ops-admin
+      summary: Confirm; publishes service-request.confirmed.v1 (confirmedBy CLERK)
+      parameters:
+        - $ref: '#/components/parameters/requestId'
+      responses:
+        '200':
+          description: The updated item.
+          headers:
+            traceparent: { $ref: '#/components/headers/traceparent' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WorkItem' }
+              examples:
+                default:
+                  value:
+                    requestId: SR-10482
+                    accountId: 0000-1234-56
+                    type: MOVE
+                    status: CONFIRMED
+                    submittedAt: '2026-12-04T14:14:05Z'
+                    receivedAt: '2026-12-04T14:15:02Z'
+                    decidedAt: '2026-12-04T14:16:40Z'
+                    decidedBy: CLERK
+                    cisOrderNumber: CIS-778201
+                    rejection: null
+                    details: *moveDetails
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/AlreadyDecided' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /ops/work-queue/{requestId}/reject:
+    post:
+      operationId: rejectWorkItem
+      tags: [ops]
+      x-required-role: ops-admin
+      summary: Reject; publishes service-request.rejected.v1
+      parameters:
+        - $ref: '#/components/parameters/requestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RejectDecision' }
+            example:
+              reasonCode: ADDRESS_NOT_SERVICEABLE
+              reasonText: We don't provide gas service at that address.
+      responses:
+        '200':
+          description: The updated item.
+          headers:
+            traceparent: { $ref: '#/components/headers/traceparent' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WorkItem' }
+              examples:
+                default:
+                  value:
+                    requestId: SR-10482
+                    accountId: 0000-1234-56
+                    type: MOVE
+                    status: REJECTED
+                    submittedAt: '2026-12-04T14:14:05Z'
+                    receivedAt: '2026-12-04T14:15:02Z'
+                    decidedAt: '2026-12-04T14:16:40Z'
+                    decidedBy: CLERK
+                    cisOrderNumber: null
+                    rejection:
+                      reasonCode: ADDRESS_NOT_SERVICEABLE
+                      reasonText: We don't provide gas service at that address.
+                      at: '2026-12-04T14:16:40Z'
+                    details: *moveDetails
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/AlreadyDecided' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /ops/settings:
+    get:
+      operationId: getOpsSettings
+      tags: [ops]
+      x-required-role: ops-admin
+      summary: Auto-confirm settings
+      responses:
+        '200':
+          description: The settings.
+          headers:
+            traceparent: { $ref: '#/components/headers/traceparent' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OpsSettings' }
+              examples:
+                default:
+                  value: { autoConfirm: true, autoConfirmDelaySeconds: 30 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    put:
+      operationId: putOpsSettings
+      tags: [ops]
+      x-required-role: ops-admin
+      summary: Replace the auto-confirm settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OpsSettings' }
+            example: { autoConfirm: false, autoConfirmDelaySeconds: 30 }
+      responses:
+        '200':
+          description: The stored settings.
+          headers:
+            traceparent: { $ref: '#/components/headers/traceparent' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OpsSettings' }
+              examples:
+                default:
+                  value: { autoConfirm: false, autoConfirmDelaySeconds: 30 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /ops/payment-runs:
+    get:
+      operationId: getPaymentRuns
+      tags: [ops]
+      x-required-role: ops-admin
+      summary: Recent payment-file runs, newest first
+      parameters:
+        - $ref: '#/components/parameters/limit'
+      responses:
+        '200':
+          description: Runs.
+          headers:
+            traceparent: { $ref: '#/components/headers/traceparent' }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PaymentRun' }
+              examples:
+                default:
+                  value:
+                    - { runId: RUN-20261204-0206, fileName: PAY-20261204.csv, receivedAt: '2026-12-04T07:06:00Z', startedAt: '2026-12-04T07:06:02Z', finishedAt: '2026-12-04T07:06:43Z', status: NEEDS_REVIEW, statusReason: null, rowsTotal: 1845, rowsPosted: 1842, rowsQuarantined: 3, postedAmount: '171306.18' }
+                    - { runId: RUN-20261203-0205, fileName: PAY-20261203.csv, receivedAt: '2026-12-03T07:05:00Z', startedAt: '2026-12-03T07:05:01Z', finishedAt: '2026-12-03T07:05:37Z', status: POSTED, statusReason: null, rowsTotal: 1611, rowsPosted: 1611, rowsQuarantined: 0, postedAmount: '149872.40' }
+                    - { runId: RUN-20261202-0206, fileName: PAY-20261202.csv, receivedAt: '2026-12-02T07:06:00Z', startedAt: '2026-12-02T07:06:01Z', finishedAt: '2026-12-02T07:06:41Z', status: POSTED, statusReason: null, rowsTotal: 1977, rowsPosted: 1977, rowsQuarantined: 0, postedAmount: '183940.55' }
+                    - { runId: RUN-20261201-0209, fileName: PAY-20261201.csv, receivedAt: '2026-12-01T07:09:00Z', startedAt: '2026-12-01T07:09:01Z', finishedAt: '2026-12-01T07:09:01Z', status: REJECTED, statusReason: BAD_HEADER, rowsTotal: null, rowsPosted: 0, rowsQuarantined: null, postedAmount: '0.00' }
+                running:
+                  value:
+                    - { runId: RUN-20261205-0204, fileName: PAY-20261205.csv, receivedAt: '2026-12-05T07:04:00Z', startedAt: '2026-12-05T07:04:01Z', finishedAt: null, status: RUNNING, statusReason: null, rowsTotal: null, rowsPosted: 0, rowsQuarantined: null, postedAmount: '0.00' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /ops/payment-runs/{runId}/quarantine:
+    get:
+      operationId: getQuarantinedRows
+      tags: [ops]
+      x-required-role: ops-admin
+      summary: Quarantined rows of one run, by row number
+      parameters:
+        - name: runId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Rows.
+          headers:
+            traceparent: { $ref: '#/components/headers/traceparent' }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/QuarantinedRow' }
+              examples:
+                default:
+                  value:
+                    - { rowNumber: 212, paymentId: BANK-20261204-000212, accountId: 0000-9981-02, amountRaw: '54.10', reasonCode: ACCOUNT_NOT_FOUND, detail: null }
+                    - { rowNumber: 877, paymentId: BANK-20261203-000877, accountId: 0000-4410-77, amountRaw: '120.00', reasonCode: DUPLICATE_PAYMENT_ID, detail: 'Already posted 2026-12-03 in RUN-20261203-0205' }
+                    - { rowNumber: 1503, paymentId: BANK-20261204-001503, accountId: 0000-2307-15, amountRaw: 12O.50, reasonCode: BAD_AMOUNT, detail: null }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /ops/dead-letters/summary:
+    get:
+      operationId: getDeadLetterSummary
+      tags: [ops]
+      x-required-role: ops-admin
+      summary: Counts of dead-lettered events and emails
+      responses:
+        '200':
+          description: Counts over a trailing window.
+          headers:
+            traceparent: { $ref: '#/components/headers/traceparent' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DeadLetterSummary' }
+              examples:
+                default:
+                  value:
+                    emails: { count: 1, windowHours: 24 }
+                    events: { count: 0, windowHours: 24 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        A user access token from the identity provider (Keycloak locally, Entra ID in Azure), with
+        audience `account-api`. Issuer, audience and the account claim's name come from
+        configuration. Tokens with the internal audience (`cis-internal`) are refused here.
+
+  headers:
+    traceparent:
+      description: W3C trace context. Its trace id is the request's correlation id.
+      schema: { type: string, example: 00-7f3a9c210b6e4d2a9c5b1e8f3a7d6c40-b7ad6b7169203331-01 }
+
+  parameters:
+    limit:
+      name: limit
+      in: query
+      description: Maximum items (default 20). No paging cursor in this demo.
+      schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+    requestId:
+      name: requestId
+      in: path
+      required: true
+      description: Request id, `SR-#####`.
+      schema: { type: string }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: A UUID, one per reviewed request body. Missing or not a UUID is 400.
+      schema: { type: string, format: uuid }
+
+  responses:
+    BadRequest:
+      description: Malformed request (bad or missing Idempotency-Key, unparseable JSON).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            default:
+              value: { type: https://demoutility.example/problems/bad-request, title: Bad request, status: 400, detail: Idempotency-Key must be a UUID. }
+    Unauthorized:
+      description: No token, or an invalid or expired one.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            default:
+              value: { type: https://demoutility.example/problems/unauthorized, title: Unauthorized, status: 401, detail: Sign in again. }
+    Forbidden:
+      description: Valid token without the role or account claim this operation needs.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            default:
+              value: { type: https://demoutility.example/problems/forbidden, title: Forbidden, status: 403, detail: You don't have access to this. }
+    NotFound:
+      description: No such resource on this account (or a malformed id).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            default:
+              value: { type: https://demoutility.example/problems/not-found, title: Not found, status: 404, detail: We couldn't find that. }
+    AlreadyDecided:
+      description: The work item is no longer PENDING.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            default:
+              value: { type: https://demoutility.example/problems/already-decided, title: Already handled, status: 409, detail: This request was already confirmed or rejected. }
+    ValidationFailed:
+      description: Field validation failed; `errors[]` points into the request body.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            default:
+              value:
+                type: https://demoutility.example/problems/validation
+                title: Validation failed
+                status: 422
+                detail: Some fields need attention.
+                errors:
+                  - { pointer: /address/postalCode, message: Enter a 5-digit ZIP code. }
+    TooManyRequests:
+      description: Rate limited by the gateway. Retry after the Retry-After seconds.
+      headers:
+        Retry-After:
+          schema: { type: integer }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            default:
+              value: { type: https://demoutility.example/problems/rate-limited, title: Too many requests, status: 429, detail: Please wait a moment and try again. }
+
+  examples:
+    RequestChecked:
+      value:
+        id: SR-10482
+        type: MOVE
+        status: CHECKED
+        correlationId: 7f3a9c210b6e4d2a9c5b1e8f3a7d6c40
+        submittedAt: '2026-12-04T14:14:05Z'
+        timeline:
+          - { step: SUBMITTED, at: '2026-12-04T14:14:05Z' }
+          - { step: CHECKED, at: '2026-12-04T14:14:05Z' }
+          - { step: SENT_TO_BILLING, at: null }
+          - { step: CONFIRMED, at: null }
+        rejection: null
+        details: *moveDetails
+    RequestSentToBilling:
+      value:
+        id: SR-10482
+        type: MOVE
+        status: SENT_TO_BILLING
+        correlationId: 7f3a9c210b6e4d2a9c5b1e8f3a7d6c40
+        submittedAt: '2026-12-04T14:14:05Z'
+        timeline:
+          - { step: SUBMITTED, at: '2026-12-04T14:14:05Z' }
+          - { step: CHECKED, at: '2026-12-04T14:14:05Z' }
+          - { step: SENT_TO_BILLING, at: '2026-12-04T14:15:02Z' }
+          - { step: CONFIRMED, at: null }
+        rejection: null
+        details: *moveDetails
+    RequestConfirmed:
+      value:
+        id: SR-10482
+        type: MOVE
+        status: CONFIRMED
+        correlationId: 7f3a9c210b6e4d2a9c5b1e8f3a7d6c40
+        submittedAt: '2026-12-04T14:14:05Z'
+        timeline:
+          - { step: SUBMITTED, at: '2026-12-04T14:14:05Z' }
+          - { step: CHECKED, at: '2026-12-04T14:14:05Z' }
+          - { step: SENT_TO_BILLING, at: '2026-12-04T14:15:02Z' }
+          - { step: CONFIRMED, at: '2026-12-04T14:16:40Z' }
+        rejection: null
+        details: *moveDetails
+    RequestRejected:
+      value:
+        id: SR-10482
+        type: MOVE
+        status: REJECTED
+        correlationId: 7f3a9c210b6e4d2a9c5b1e8f3a7d6c40
+        submittedAt: '2026-12-04T14:14:05Z'
+        timeline:
+          - { step: SUBMITTED, at: '2026-12-04T14:14:05Z' }
+          - { step: CHECKED, at: '2026-12-04T14:14:05Z' }
+          - { step: SENT_TO_BILLING, at: '2026-12-04T14:15:02Z' }
+          - { step: REJECTED, at: '2026-12-04T14:16:40Z' }
+        rejection:
+          reasonCode: ADDRESS_NOT_SERVICEABLE
+          reasonText: We don't provide gas service at that address.
+          at: '2026-12-04T14:16:40Z'
+        details: *moveDetails
+
+  schemas:
+    Money:
+      type: string
+      pattern: '^-?\d+\.\d{2}$'
+      description: Decimal string, two places, USD. Never a float.
+      example: '128.47'
+    AccountId:
+      type: string
+      pattern: '^\d{4}-\d{4}-\d{2}$'
+      example: 0000-1234-56
+    RequestType:
+      type: string
+      enum: [START, STOP, MOVE]
+    RequestStatus:
+      type: string
+      enum: [SUBMITTED, CHECKED, SENT_TO_BILLING, CONFIRMED, REJECTED]
+      description: Matches database.md's check constraint and the event contracts.
+    RejectReasonCode:
+      type: string
+      enum: [ADDRESS_NOT_SERVICEABLE, DATE_UNAVAILABLE, ACCOUNT_ISSUE, OTHER]
+    PaymentMethod:
+      type: string
+      enum: [BANK_BILL_PAY, ACH, LOCKBOX]
+      description: As in payment-file.md.
+    Commodity:
+      type: string
+      enum: [GAS]
+
+    Problem:
+      type: object
+      description: RFC 9457. `detail` and `errors[].message` never echo submitted values.
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        errors:
+          type: array
+          items:
+            type: object
+            required: [pointer, message]
+            properties:
+              pointer: { type: string, description: 'RFC 6901 JSON Pointer into the request body, e.g. /start/address/postalCode' }
+              message: { type: string }
+
+    Address:
+      type: object
+      required: [line1, city, state, postalCode]
+      properties:
+        line1: { type: string, minLength: 1, maxLength: 100 }
+        line2: { type: string, maxLength: 100 }
+        city: { type: string, minLength: 1, maxLength: 60 }
+        state: { type: string, pattern: '^[A-Z]{2}$' }
+        postalCode: { type: string, pattern: '^\d{5}(-\d{4})?$' }
+
+    Me:
+      type: object
+      required: [name, givenName, email, accountId, roles]
+      properties:
+        name: { type: string }
+        givenName: { type: string }
+        email: { type: string, format: email }
+        accountId:
+          type: string
+          pattern: '^\d{4}-\d{4}-\d{2}$'
+          nullable: true
+          description: Null for a user with no account (an ops clerk).
+        roles:
+          type: array
+          items: { type: string, enum: [customer, ops-admin] }
+
+    BillingSummary:
+      type: object
+      description: The billing half of the summary, served by the CIS (internal) and passed through.
+      required: [accountId, serviceAddress, service, amountDue, dueDate, lastPayment]
+      properties:
+        accountId: { $ref: '#/components/schemas/AccountId' }
+        serviceAddress: { $ref: '#/components/schemas/Address' }
+        service:
+          type: object
+          required: [status, commodity]
+          properties:
+            status: { type: string, enum: [ACTIVE, INACTIVE] }
+            commodity: { $ref: '#/components/schemas/Commodity' }
+        amountDue:
+          allOf: [{ $ref: '#/components/schemas/Money' }]
+          description: The account balance, as database.md defines it.
+        dueDate: { type: string, format: date, nullable: true }
+        lastPayment:
+          type: object
+          nullable: true
+          required: [amount, postedOn, method, fileName]
+          properties:
+            amount: { $ref: '#/components/schemas/Money' }
+            postedOn: { type: string, format: date }
+            method: { $ref: '#/components/schemas/PaymentMethod' }
+            fileName: { type: string }
+    AccountSummary:
+      allOf:
+        - $ref: '#/components/schemas/BillingSummary'
+        - type: object
+          required: [openRequestCount, newestOpenRequest]
+          properties:
+            openRequestCount: { type: integer, minimum: 0 }
+            newestOpenRequest:
+              type: object
+              nullable: true
+              required: [id, type]
+              properties:
+                id: { type: string }
+                type: { $ref: '#/components/schemas/RequestType' }
+
+    ActivityItem:
+      oneOf:
+        - $ref: '#/components/schemas/RequestActivity'
+        - $ref: '#/components/schemas/PaymentActivity'
+        - $ref: '#/components/schemas/BillActivity'
+      discriminator:
+        propertyName: kind
+        mapping:
+          REQUEST: '#/components/schemas/RequestActivity'
+          PAYMENT: '#/components/schemas/PaymentActivity'
+          BILL: '#/components/schemas/BillActivity'
+    RequestActivity:
+      type: object
+      required: [kind, requestId, requestType, status, occurredAt]
+      properties:
+        kind: { type: string, enum: [REQUEST] }
+        requestId: { type: string }
+        requestType: { $ref: '#/components/schemas/RequestType' }
+        status: { $ref: '#/components/schemas/RequestStatus' }
+        occurredAt: { type: string, format: date-time, description: The newest timeline step's time. }
+    PaymentActivity:
+      type: object
+      required: [kind, paymentId, amount, fileName, occurredAt]
+      properties:
+        kind: { type: string, enum: [PAYMENT] }
+        paymentId: { type: string }
+        amount: { $ref: '#/components/schemas/Money' }
+        fileName: { type: string }
+        occurredAt: { type: string, format: date-time }
+    BillActivity:
+      type: object
+      required: [kind, statementId, amount, statementMonth, occurredAt]
+      properties:
+        kind: { type: string, enum: [BILL] }
+        statementId: { type: string }
+        amount: { $ref: '#/components/schemas/Money' }
+        statementMonth: { type: string, pattern: '^\d{4}-\d{2}$' }
+        occurredAt: { type: string, format: date-time }
+
+    Statement:
+      type: object
+      required: [id, statementMonth, periodStart, periodEnd, amount, dueDate]
+      properties:
+        id: { type: string }
+        statementMonth: { type: string, pattern: '^\d{4}-\d{2}$' }
+        periodStart: { type: string, format: date }
+        periodEnd: { type: string, format: date }
+        amount: { $ref: '#/components/schemas/Money' }
+        dueDate: { type: string, format: date }
+
+    Payment:
+      type: object
+      required: [id, postedOn, amount, method, fileName, status]
+      properties:
+        id: { type: string, description: The bank's payment id. }
+        postedOn: { type: string, format: date }
+        amount: { $ref: '#/components/schemas/Money' }
+        method: { $ref: '#/components/schemas/PaymentMethod' }
+        fileName: { type: string }
+        status: { type: string, enum: [POSTED] }
+
+    ServiceAddress:
+      type: object
+      required: [id, address, commodity, status]
+      properties:
+        id: { type: string, example: SA-0001 }
+        address: { $ref: '#/components/schemas/Address' }
+        commodity: { $ref: '#/components/schemas/Commodity' }
+        status: { type: string, enum: [ACTIVE, INACTIVE] }
+
+    AddressCheckRequest:
+      type: object
+      required: [address]
+      properties:
+        address: { $ref: '#/components/schemas/Address' }
+    AddressCheckResult:
+      type: object
+      required: [serviceable, services]
+      properties:
+        serviceable: { type: boolean }
+        services:
+          type: array
+          items: { $ref: '#/components/schemas/Commodity' }
+
+    StartPart:
+      type: object
+      required: [address, date]
+      properties:
+        address: { $ref: '#/components/schemas/Address' }
+        date: { type: string, format: date }
+    StopPart:
+      type: object
+      required: [serviceAddressId, date]
+      properties:
+        serviceAddressId: { type: string, description: One of the account's own service addresses; another account's is 422. }
+        date: { type: string, format: date }
+    StopResolved:
+      type: object
+      description: StopPart plus the resolved address (read-only, the account's own).
+      required: [serviceAddressId, date, address]
+      properties:
+        serviceAddressId: { type: string }
+        date: { type: string, format: date }
+        address: { $ref: '#/components/schemas/Address' }
+    FinalBill:
+      type: object
+      required: [delivery]
+      description: '`address` is required when `delivery` is MAIL (422 otherwise).'
+      properties:
+        delivery: { type: string, enum: [MAIL, EMAIL] }
+        address: { $ref: '#/components/schemas/Address' }
+    MeterAccess:
+      type: object
+      required: [phone]
+      properties:
+        phone: { type: string, maxLength: 30 }
+        notes: { type: string, maxLength: 300 }
+    FinalReading:
+      type: string
+      enum: [REMOTE, ON_SITE]
+    NotifyEmail:
+      type: boolean
+      default: true
+      description: Email the account's address as the request moves along. Optional, default true.
+
+    NewStartRequest:
+      type: object
+      required: [type, start, meterAccess]
+      properties:
+        type: { type: string, enum: [START] }
+        start: { $ref: '#/components/schemas/StartPart' }
+        meterAccess: { $ref: '#/components/schemas/MeterAccess' }
+        notifyEmail: { $ref: '#/components/schemas/NotifyEmail' }
+    NewStopRequest:
+      type: object
+      required: [type, stop, finalBill, finalReading]
+      properties:
+        type: { type: string, enum: [STOP] }
+        stop: { $ref: '#/components/schemas/StopPart' }
+        finalBill: { $ref: '#/components/schemas/FinalBill' }
+        finalReading: { $ref: '#/components/schemas/FinalReading' }
+        notifyEmail: { $ref: '#/components/schemas/NotifyEmail' }
+    NewMoveRequest:
+      type: object
+      required: [type, stop, start]
+      properties:
+        type: { type: string, enum: [MOVE] }
+        stop: { $ref: '#/components/schemas/StopPart' }
+        start: { $ref: '#/components/schemas/StartPart' }
+        meterAccess: { $ref: '#/components/schemas/MeterAccess' }
+        notifyEmail: { $ref: '#/components/schemas/NotifyEmail' }
+    NewServiceRequest:
+      oneOf:
+        - $ref: '#/components/schemas/NewStartRequest'
+        - $ref: '#/components/schemas/NewStopRequest'
+        - $ref: '#/components/schemas/NewMoveRequest'
+      discriminator:
+        propertyName: type
+        mapping:
+          START: '#/components/schemas/NewStartRequest'
+          STOP: '#/components/schemas/NewStopRequest'
+          MOVE: '#/components/schemas/NewMoveRequest'
+
+    StopDetails:
+      type: object
+      required: [type, stop, finalBill, finalReading]
+      properties:
+        type: { type: string, enum: [STOP] }
+        stop: { $ref: '#/components/schemas/StopResolved' }
+        finalBill: { $ref: '#/components/schemas/FinalBill' }
+        finalReading: { $ref: '#/components/schemas/FinalReading' }
+        notifyEmail: { $ref: '#/components/schemas/NotifyEmail' }
+    MoveDetails:
+      type: object
+      required: [type, stop, start]
+      properties:
+        type: { type: string, enum: [MOVE] }
+        stop: { $ref: '#/components/schemas/StopResolved' }
+        start: { $ref: '#/components/schemas/StartPart' }
+        meterAccess: { $ref: '#/components/schemas/MeterAccess' }
+        notifyEmail: { $ref: '#/components/schemas/NotifyEmail' }
+    ServiceRequestDetails:
+      description: The submitted body, with the stop address resolved (read-only) for display.
+      oneOf:
+        - $ref: '#/components/schemas/NewStartRequest'
+        - $ref: '#/components/schemas/StopDetails'
+        - $ref: '#/components/schemas/MoveDetails'
+      discriminator:
+        propertyName: type
+        mapping:
+          START: '#/components/schemas/NewStartRequest'
+          STOP: '#/components/schemas/StopDetails'
+          MOVE: '#/components/schemas/MoveDetails'
+
+    TimelineStep:
+      type: object
+      required: [step, at]
+      properties:
+        step: { type: string, enum: [SUBMITTED, CHECKED, SENT_TO_BILLING, CONFIRMED, REJECTED] }
+        at: { type: string, format: date-time, nullable: true, description: Null means not yet. }
+    Rejection:
+      type: object
+      nullable: true
+      description: Null unless the request was rejected.
+      required: [reasonCode, reasonText, at]
+      properties:
+        reasonCode: { $ref: '#/components/schemas/RejectReasonCode' }
+        reasonText: { type: string, description: Customer-facing; shown on the Status timeline. }
+        at: { type: string, format: date-time }
+    ServiceRequest:
+      type: object
+      required: [id, type, status, correlationId, submittedAt, timeline, rejection, details]
+      properties:
+        id: { type: string, example: SR-10482 }
+        type: { $ref: '#/components/schemas/RequestType' }
+        status: { $ref: '#/components/schemas/RequestStatus' }
+        correlationId:
+          type: string
+          pattern: '^[0-9a-f]{32}$'
+          description: The W3C trace id of the submission; the support reference. The portal chooses its display form.
+        submittedAt: { type: string, format: date-time }
+        timeline:
+          type: array
+          description: |
+            Always four steps in order: SUBMITTED, CHECKED, SENT_TO_BILLING, then CONFIRMED (its
+            `at` null until confirmed) or REJECTED once rejected.
+          minItems: 4
+          maxItems: 4
+          items: { $ref: '#/components/schemas/TimelineStep' }
+        rejection: { $ref: '#/components/schemas/Rejection' }
+        details: { $ref: '#/components/schemas/ServiceRequestDetails' }
+
+    WorkItemStatus:
+      type: string
+      enum: [PENDING, CONFIRMED, REJECTED]
+    WorkItem:
+      type: object
+      required: [requestId, accountId, type, status, submittedAt, receivedAt, decidedAt, decidedBy, cisOrderNumber, rejection, details]
+      properties:
+        requestId: { type: string }
+        accountId: { $ref: '#/components/schemas/AccountId' }
+        type: { $ref: '#/components/schemas/RequestType' }
+        status: { $ref: '#/components/schemas/WorkItemStatus' }
+        submittedAt: { type: string, format: date-time }
+        receivedAt: { type: string, format: date-time }
+        decidedAt: { type: string, format: date-time, nullable: true }
+        decidedBy: { type: string, enum: [AUTO, CLERK, null], nullable: true, description: "Never the clerk's name." }
+        cisOrderNumber: { type: string, nullable: true }
+        rejection: { $ref: '#/components/schemas/Rejection' }
+        details: { $ref: '#/components/schemas/ServiceRequestDetails' }
+    RejectDecision:
+      type: object
+      required: [reasonCode, reasonText]
+      properties:
+        reasonCode: { $ref: '#/components/schemas/RejectReasonCode' }
+        reasonText: { type: string, minLength: 1, maxLength: 500, description: Customer-facing. }
+    OpsSettings:
+      type: object
+      required: [autoConfirm, autoConfirmDelaySeconds]
+      properties:
+        autoConfirm: { type: boolean }
+        autoConfirmDelaySeconds: { type: integer, minimum: 0, maximum: 600 }
+
+    PaymentRun:
+      type: object
+      required: [runId, fileName, receivedAt, startedAt, finishedAt, status, statusReason, rowsTotal, rowsPosted, rowsQuarantined, postedAmount]
+      properties:
+        runId: { type: string }
+        fileName: { type: string }
+        receivedAt: { type: string, format: date-time }
+        startedAt: { type: string, format: date-time }
+        finishedAt: { type: string, format: date-time, nullable: true }
+        status: { type: string, enum: [RUNNING, POSTED, NEEDS_REVIEW, REJECTED], description: As in database.md. }
+        statusReason: { type: string, enum: [BAD_HEADER, null], nullable: true, description: 'File-level reason (payment-file.md); set when REJECTED.' }
+        rowsTotal: { type: integer, nullable: true, description: Null when the file was rejected or is still running. }
+        rowsPosted: { type: integer }
+        rowsQuarantined: { type: integer, nullable: true }
+        postedAmount: { $ref: '#/components/schemas/Money' }
+    QuarantinedRow:
+      type: object
+      required: [rowNumber, paymentId, accountId, amountRaw, reasonCode, detail]
+      properties:
+        rowNumber: { type: integer, minimum: 1 }
+        paymentId: { type: string, nullable: true, description: As written in the file. }
+        accountId: { type: string, nullable: true, description: As written in the file (may not be valid). }
+        amountRaw: { type: string, nullable: true, description: 'As written in the file; never parsed.' }
+        reasonCode:
+          type: string
+          enum: [DUPLICATE_PAYMENT_ID, ACCOUNT_NOT_FOUND, BAD_AMOUNT, BAD_DATE, BAD_METHOD, BAD_ROW]
+          description: payment-file.md's row reason codes; the portal maps them to its texts.
+        detail: { type: string, nullable: true, description: 'Ops-only: ids and dates only, never names.' }
+    DeadLetterSummary:
+      type: object
+      required: [emails, events]
+      properties:
+        emails: { $ref: '#/components/schemas/DeadLetterCount' }
+        events: { $ref: '#/components/schemas/DeadLetterCount' }
+    DeadLetterCount:
+      type: object
+      required: [count, windowHours]
+      properties:
+        count: { type: integer, minimum: 0 }
+        windowHours: { type: integer }

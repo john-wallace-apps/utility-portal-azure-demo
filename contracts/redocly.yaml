@@ -1,0 +1,22 @@
+# Lint rules for the API contracts (NIS-4). Run by the portal's `lint:api` script, which `prebuild`
+# runs, so CI's portal job lints every PR.
+extends:
+  - recommended
+
+rules:
+  # Every operation must have a security requirement (the root-level one counts).
+  security-defined: error
+  # Servers are relative paths: no backend hostnames in a contract.
+  no-server-example.com: off
+  no-empty-servers: error
+  # Every operation names the role it needs (APIM ignores OpenAPI security on import, so this is the
+  # one machine-checked home of the role; the gateway policy and every service enforce it).
+  rule/operation-required-role:
+    subject:
+      type: Operation
+      property: x-required-role
+    message: Every operation declares x-required-role.
+    severity: error
+    assertions:
+      defined: true
+      enum: [any, customer, ops-admin, cis.internal]
