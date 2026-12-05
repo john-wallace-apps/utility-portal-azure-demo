@@ -7,7 +7,7 @@ status: UI
 assignee:
   - ui
 created_date: '2026-12-05 17:39'
-updated_date: '2026-12-05 17:44'
+updated_date: '2026-12-05 17:46'
 labels:
   - sat
 dependencies:
@@ -42,4 +42,7 @@ Three deferred findings from NIS-8's review (round 1). Each is small, and none i
 - **Pre-existing:** after the access token expires, an earlier "signed in" reading still counts on the next page until the effect re-reads the user. The server still refuses the calls (401, then renew, then sign-in), so this is a flash of a page shell, not a bypass. Fold it into F3's renewal work.
 - **Nit:** wrap `routing/signInLanding.test.tsx` in `<StrictMode>`, as main.tsx is, so the callback's double effect is exercised.
 - **Nit:** make `safeReturnTo` map `/auth/callback` and `/sign-in` to `/`. Unreachable today (`from` is set only by guards on protected pages), but cheap.
+
+## Added (2026-12-05), from the NIS-6 reviewer via Data
+- **gen-api.mjs:64:** `collectOperations` keys 2xx examples by name alone, so two 2xx statuses or media types sharing an example name (say `default`) would overwrite each other silently in `examples[op]`. Today's spec has no such clash, and a spec change is a gated card of its own. Fix: make the generator throw on a duplicate name within an operation (about 3 lines, plus a test). If we do nothing: a future spec edit could make a mock silently serve the wrong example.
 <!-- SECTION:NOTES:END -->
