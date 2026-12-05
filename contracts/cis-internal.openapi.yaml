@@ -1,0 +1,265 @@
+openapi: 3.0.3
+info:
+  title: Demo Utility Co. Mock CIS internal API
+  version: 1.0.0
+  license:
+    name: Demo only, not for production use
+    url: https://demoutility.example/license
+  description: |
+    Service-to-service endpoints of the Mock CIS. RATIFIED by NIS-4; a change is its own card.
+    NEVER imported into the gateway or APIM, and never read by the portal generator.
+
+    Callers: the Account Service (account reads, address check), the Notification Worker (contact),
+    the Payment Processor (payments batch).
+
+    Caller identity (class 2):
+    - Only a client-credentials token with audience `cis-internal` and role `cis.internal` is
+      accepted. A user token (customer or ops-admin) on `/internal/**` gets 403, and a
+      `cis-internal` token on `/api/**` gets 403.
+    - The account id in these paths is trusted only because the caller is a service; the Account
+      Service always takes it from the customer's validated token, never from customer input.
+
+    Shared shapes are `$ref`s into account-api.openapi.yaml (one home per fact).
+servers:
+  - url: /internal
+security:
+  - clientCredentials: [cis.internal]
+
+paths:
+  /accounts/{accountId}/summary:
+    get:
+      operationId: getBillingSummary
+      x-required-role: cis.internal
+      summary: The billing half of the account summary
+      parameters: [{ $ref: '#/components/parameters/accountId' }]
+      responses:
+        '200':
+          description: Billing summary. `amountDue` = all statements minus all posted payments (database.md).
+          content:
+            application/json:
+              schema: { $ref: './account-api.openapi.yaml#/components/schemas/BillingSummary' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /accounts/{accountId}/statements:
+    get:
+      operationId: getAccountStatements
+      x-required-role: cis.internal
+      summary: Statements, newest first
+      parameters: [{ $ref: '#/components/parameters/accountId' }]
+      responses:
+        '200':
+          description: Statements.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: './account-api.openapi.yaml#/components/schemas/Statement' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /accounts/{accountId}/payments:
+    get:
+      operationId: getAccountPayments
+      x-required-role: cis.internal
+      summary: Posted payments, newest first
+      parameters: [{ $ref: '#/components/parameters/accountId' }]
+      responses:
+        '200':
+          description: Payments.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: './account-api.openapi.yaml#/components/schemas/Payment' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /accounts/{accountId}/service-addresses:
+    get:
+      operationId: getAccountServiceAddresses
+      x-required-role: cis.internal
+      summary: Service addresses
+      parameters: [{ $ref: '#/components/parameters/accountId' }]
+      responses:
+        '200':
+          description: Service addresses.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: './account-api.openapi.yaml#/components/schemas/ServiceAddress' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /accounts/{accountId}/contact:
+    get:
+      operationId: getAccountContact
+      x-required-role: cis.internal
+      summary: Name and email for notifications (Notification Worker only)
+      description: Customer data (class 4). The caller never logs the response.
+      parameters: [{ $ref: '#/components/parameters/accountId' }]
+      responses:
+        '200':
+          description: Contact details.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accountId, name, givenName, email]
+                properties:
+                  accountId: { $ref: './account-api.openapi.yaml#/components/schemas/AccountId' }
+                  name: { type: string }
+                  givenName: { type: string }
+                  email: { type: string, format: email }
+              example: { accountId: 0000-1234-56, name: Jordan Rivera, givenName: Jordan, email: j.rivera@example.com }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /addresses/check:
+    post:
+      operationId: checkServiceability
+      x-required-role: cis.internal
+      summary: Is this address serviceable?
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: './account-api.openapi.yaml#/components/schemas/AddressCheckRequest' }
+      responses:
+        '200':
+          description: The answer; not serviceable is a 200.
+          content:
+            application/json:
+              schema: { $ref: './account-api.openapi.yaml#/components/schemas/AddressCheckResult' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /payments:batch:
+    post:
+      operationId: postPaymentsBatch
+      x-required-role: cis.internal
+      summary: Post up to 500 payments; exactly one result per row (class 3)
+      description: |
+        Rules (class 3: no payment posted twice, no row without an outcome):
+        - The response has exactly one result per request row, keyed by `paymentId`, in request order.
+        - `POSTED`: written to the ledger now. `DUPLICATE`: `paymentId` is already in the ledger
+          (primary key); the ledger is NOT touched, even if the amount differs. `original` names the
+          posting's run (null for a payment posted without one, e.g. seeded history) and date.
+          `ACCOUNT_NOT_FOUND`: no such account; nothing posted.
+        - **The caller removes repeats within the whole file before batching** and quarantines each
+          later repeat as `DUPLICATE_PAYMENT_ID` (payment-file.md). So a `DUPLICATE` whose
+          `original.runId` equals the caller's own run can only be a resend of a row that run
+          already sent (a lost response), and the caller counts it as posted; any other `DUPLICATE`
+          is quarantined as `DUPLICATE_PAYMENT_ID`.
+        - The same `paymentId` twice in one request is 422 for the whole batch (a caller bug).
+        - More than 500 rows, or a malformed row, is 422 for the whole batch and nothing is posted.
+        - Each row commits on its own; a 5xx or a timeout is safe to resend with the same body.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PaymentBatch' }
+            example:
+              runId: 00000000-0000-4000-8000-000000001202
+              fileName: PAY-20261202.csv
+              payments:
+                - { paymentId: BANK-20261202-000117, accountId: 0000-1234-56, amount: '96.20', currency: USD, paidOn: '2026-12-01', method: BANK_BILL_PAY }
+      responses:
+        '200':
+          description: One result per row.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaymentBatchResult' }
+              examples:
+                posted:
+                  value:
+                    runId: 00000000-0000-4000-8000-000000001202
+                    results:
+                      - { paymentId: BANK-20261202-000117, outcome: POSTED, postedAt: '2026-12-02T07:06:41Z', original: null }
+                duplicate:
+                  value:
+                    runId: 00000000-0000-4000-8000-000000001204
+                    results:
+                      - { paymentId: BANK-20261203-000877, outcome: DUPLICATE, postedAt: null, original: { runId: 00000000-0000-4000-8000-000000001203, postedOn: '2026-12-03' } }
+                      - { paymentId: BANK-20261204-000212, outcome: ACCOUNT_NOT_FOUND, postedAt: null, original: null }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+
+components:
+  securitySchemes:
+    clientCredentials:
+      type: oauth2
+      description: |
+        Client-credentials token: a Keycloak confidential client locally, a managed identity in Azure.
+        Audience `cis-internal`, role `cis.internal`. The token URL comes from configuration.
+      flows:
+        clientCredentials:
+          tokenUrl: https://idp.example/token
+          scopes:
+            cis.internal: Call the Mock CIS internal API.
+
+  parameters:
+    accountId:
+      name: accountId
+      in: path
+      required: true
+      schema: { $ref: './account-api.openapi.yaml#/components/schemas/AccountId' }
+
+  responses:
+    Problem:
+      description: RFC 9457 problem details.
+      content:
+        application/problem+json:
+          schema: { $ref: './account-api.openapi.yaml#/components/schemas/Problem' }
+
+  schemas:
+    PaymentBatch:
+      type: object
+      required: [runId, fileName, payments]
+      properties:
+        runId: { type: string, description: Opaque (a uuid in payment_ops). }
+        fileName: { type: string }
+        payments:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            type: object
+            required: [paymentId, accountId, amount, currency, paidOn, method]
+            properties:
+              paymentId: { type: string, pattern: '^[A-Z0-9-]{6,40}$' }
+              accountId: { $ref: './account-api.openapi.yaml#/components/schemas/AccountId' }
+              amount: { $ref: './account-api.openapi.yaml#/components/schemas/Money' }
+              currency: { type: string, enum: [USD] }
+              paidOn: { type: string, format: date }
+              method: { $ref: './account-api.openapi.yaml#/components/schemas/PaymentMethod' }
+    PaymentBatchResult:
+      type: object
+      required: [runId, results]
+      properties:
+        runId: { type: string }
+        results:
+          type: array
+          items:
+            type: object
+            required: [paymentId, outcome, postedAt, original]
+            properties:
+              paymentId: { type: string }
+              outcome: { type: string, enum: [POSTED, DUPLICATE, ACCOUNT_NOT_FOUND] }
+              postedAt: { type: string, format: date-time, nullable: true, description: Set when POSTED. }
+              original:
+                type: object
+                nullable: true
+                description: "Set when DUPLICATE: the posting that already holds this paymentId."
+                required: [runId, postedOn]
+                properties:
+                  runId: { type: string, nullable: true, description: Opaque; null when the payment was posted without a run. }
+                  postedOn: { type: string, format: date }

@@ -68,3 +68,12 @@ during implementation; group by topic.
 - CodeQL (NIS-3): `pull_request` runs upload SARIF without `security-events: write`. Push and schedule
   runs need it, and fail with "Resource not accessible by integration" otherwise. To prove that guard,
   use a push run, not a PR. `build-mode: none` for Java still catches `java/sql-injection`.
+- APIM import (Microsoft Learn "API import restrictions", 2025-09-26): OpenAPI 3.1 is import-only
+  (3.1 constructs ignored or downgraded), 3.0.x gets full fidelity; `security`/`securitySchemes` are
+  ignored, extensions dropped, external `$ref` unsupported. Write 3.0.3 and enforce roles by policy.
+- OpenAPI 3.0 examples: `$ref` inside an example `value` is literal, not resolved. Share nested
+  example data with YAML anchors (`&name` / `*name`, anchor before alias in file order). A nullable
+  field needs `type` beside `nullable` (no bare `allOf` + `nullable`), and a nullable enum lists
+  `null`. Redocly's `no-invalid-media-type-examples` catches all three.
+- Redocly configurable rules: `rule/<name>` with `subject: {type: Operation, property: x-...}` and
+  `assertions: {defined: true, enum: [...]}` makes a custom field mandatory on every operation.
