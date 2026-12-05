@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05T05:34:49Z'
-updated_date: '2026-12-05 20:11'
+updated_date: '2026-12-05 20:16'
 labels:
   - sat
   - contract
@@ -276,4 +276,12 @@ counsel paid: yes. F1 would have produced a run record counting a payment twice 
 
 2026-12-05 (John, verbatim, to "Should row 117 of the demo file PAY-20261204.csv pay Jordan's 128.47 ...?"): "1. yes"
 - AC #4 closes: the counsel's VALUE split is decided; the row stays.
+
+## Review dispositions — round 3 (08c6813..10cee08)
+- No FIX NOW; converged (3 FIX NOW, then 0, then 0). The delta is a main merge plus the journal and KB lines promised in round 2 (author's part: journal +20/-17, KB +14/-8, read with --remerge-diff). Suite 73/0; the samples regenerate byte-identical; round 2's 8/8 PROVEN stands (no test, sample or generator change).
+- F1 The KB "Seams (NIS-7)" entry quotes the CIS schema's Money pattern, not the validator's stricter `^-?\d{1,10}\.\d{2}$`: DROPPED, for the reviewer's reason. payment-file.md, NIS-19's note and NIS-41 hold the real bounds.
+- F2 KB and journal layout nits (blank lines; the NIS-5 bullets under an NIS-8 heading, misplaced before this card): DROPPED (style). Round 2's F5 promise holds: the NIS-7 bullets now sit under their own Data heading.
+- F3 A merge commit's own content is invisible to `git log -p`: DROPPED. The squash puts it in the PR diff.
+- CodeQL: 0 open on refs/pull/12/merge (analysis on 25d4995, a child of 10cee08). CI green: portal, services, tools, analyze x2, CodeQL.
+- examined: reviewer.md, code-review.md, card-review.md, nis-implement §3; the card; the journal and KB resolution; payment-file.md 13, 49-50, 74; PaymentBatch.java 25-32; PaymentBatchService.java 62-79; the NIS-19, NIS-41 and NIS-16 card diffs. Commands: gh pr view/checks, the code-scanning and commits APIs, git diff/log/show --remerge-diff/merge-tree, mvn (73/0), the generator in a scratch clone, a secrets/email grep, /code-review high.
 <!-- SECTION:NOTES:END -->
