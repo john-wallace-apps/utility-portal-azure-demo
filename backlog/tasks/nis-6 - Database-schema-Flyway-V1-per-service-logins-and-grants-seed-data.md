@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05T05:34:48Z'
-updated_date: '2026-12-05 08:08'
+updated_date: '2026-12-05 08:09'
 labels:
   - sat
   - contract
@@ -120,3 +120,9 @@ Guards 2–8 are each proven by deletion, with the command and failure recorded 
 
 **Seam: Services lane owes.** A restatement on this card of the schema it will build against, and the wiring properties per service: `spring.flyway.locations=classpath:db/migration/<schema>[,classpath:db/seed/<schema>]`, `spring.flyway.schemas=<schema>`, `spring.flyway.create-schemas=false`, `spring.datasource.username=<login>`, password from env.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 03:40 (Data, nisource-interview-d4): plan v1 on the card (9c4820d). Counsel convened: Investigator running, then the core four + Security + Operator. Next: synthesis, then John's word on the balance rule and statement.issued_on (plan "Conflicts"), then build in ../wt/NIS-6.
+<!-- SECTION:NOTES:END -->
