@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:46Z'
-updated_date: '2026-12-05 06:08'
+updated_date: '2026-12-05 06:19'
 labels:
   - sat
   - foundation
@@ -106,4 +106,6 @@ Plan v1, 2026-12-05 (Platform). Reviewed by John instead of the counsel (this ca
 (b) confirm card-lock's lock file lives where every worktree sees it (git common dir or ~/.claude-data), and add a test that takes the lock from two worktrees.
 (c) nis-implement's merge step handles "no checks configured" (CI arrives with NIS-3) as local tests plus review, without hanging on gh pr checks --watch.
 Reviewer: a general-purpose agent. After merge: refresh the shared root and tell the NIS-2 session to re-read .claude/CLAUDE.md and the skills.
+
+2026-12-05 01:25 Platform: built in ../wt/NIS-1, PR #1 open at 904e86e. Suites green (lanes 75, ready 6, card-lock PASS incl. two-worktree case, card-size 20). Guards proven by deletion (card-lock --git-dir; ready's Done check). Driven: Platform claimed in ~/.claude-data/utility-portal-azure-demo; compact-reorient printed lane, In Progress and queue top, exit 0. Size L: 747 code / 172 comment / 1,113 test / 698 prose. Next: review round 1 (general-purpose standing in for reviewer.md), then merge, root refresh, tell the NIS-2 session.
 <!-- SECTION:NOTES:END -->
