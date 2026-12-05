@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+#
+# mvn — run the services' Maven build on JDK 21, for this repo only.
+#
+# The machine's global Java default is left alone (it may be another version for other projects).
+# This picks JDK 21 for this one command, then runs the committed wrapper, so nobody installs Maven.
+#   tools/dev/mvn verify                 all four modules
+#   tools/dev/mvn -pl mock-cis test      one module
+# Install JDK 21 once: brew install --cask temurin@21.
+# CI sets JAVA_HOME itself (setup-java); there, or with JAVA_HOME already on 21, it is used as is.
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+
+is21() { [ -x "$1/bin/java" ] && "$1/bin/java" -version 2>&1 | head -1 | grep -q '"21[."]'; }
+
+if [ -z "${JAVA_HOME:-}" ] || ! is21 "$JAVA_HOME"; then
+  if [ -x /usr/libexec/java_home ] && J=$(/usr/libexec/java_home -v 21 2>/dev/null) && is21 "$J"; then
+    export JAVA_HOME="$J"
+  else
+    echo "mvn: no JDK 21 found. Install it: brew install --cask temurin@21 (your default Java is not changed)" >&2
+    exit 1
+  fi
+fi
+exec "$ROOT/services/mvnw" -f "$ROOT/services/pom.xml" "$@"

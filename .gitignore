@@ -27,3 +27,4 @@ target/
 .claude/projects/
 .claude/shell-snapshots/
 .claude/debug/
+*.tsbuildinfo
