@@ -113,3 +113,9 @@ All tested.
 
 **Acceptance criteria** (the card's, unchanged): #1 Start, Stop and Move validate and reach review; #2 the address check result shows inline; #3 a double submit sends one key and makes one request (test); #4 success navigates to the status page, with a screenshot in the PR.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 14:05 (UI / nisource-interview-92): claimed on John's "yes" (NIS-10 before NIS-9; critical path to NIS-23). Worktree ../wt/NIS-10 on NIS-10-service-request-wizard. Plan at d31fb93; Senior Counsel convened (Investigator running; seats: core four + Compliance and security). Next: synthesis, then tests and code.
+<!-- SECTION:NOTES:END -->
