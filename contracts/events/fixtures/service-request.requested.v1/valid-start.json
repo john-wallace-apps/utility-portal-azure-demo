@@ -1,0 +1,22 @@
+{
+  "specversion": "1.0",
+  "id": "5f0c6a2e-8d3b-4c1a-9e7f-2b6d4a8c1e03",
+  "source": "/account-service",
+  "type": "com.demoutility.service-request.requested.v1",
+  "subject": "SR-10483",
+  "time": "2026-12-04T14:15:02Z",
+  "datacontenttype": "application/json",
+  "traceparent": "00-7f3a9c210b6e4d2a9c5b1e8f3a7d6c40-b7ad6b7169203331-01",
+  "accountid": "0000-1234-56",
+  "data": {
+    "requestId": "SR-10483",
+    "accountId": "0000-1234-56",
+    "type": "START",
+    "submittedAt": "2026-12-04T15:00:00Z",
+    "notifyEmail": true,
+    "start": {
+      "date": "2026-12-20"
+    },
+    "hasMeterAccess": true
+  }
+}

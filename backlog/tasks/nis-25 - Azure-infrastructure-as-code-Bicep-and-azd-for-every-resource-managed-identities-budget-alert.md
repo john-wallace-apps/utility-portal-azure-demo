@@ -7,6 +7,7 @@ status: Platform
 assignee:
   - platform
 created_date: '2026-12-05T05:34:59Z'
+updated_date: '2026-12-05 17:30'
 labels:
   - mon
 dependencies:
@@ -32,3 +33,11 @@ Gated: creating resources needs John's word. One `azd up` builds: resource group
 - [ ] #4 Budget alert configured
 - [ ] #5 Counsel (Operator and Compliance and security) convened
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 13:05 ET, seam note from NIS-5 (event contracts; Services, nisource-interview-58; John agreed its counsel). The one home for these identities is architecture.md §5 (internal-audience table), landing in NIS-5's PR: build from it.
+- SIX event hubs from contracts/events/topics.json: service-requests, service-request-results, payments, plus each `.dlt`. Each has 3 partitions (each DLT equal to its source); DLT retention is 7 days.
+- Locally (compose): Kafka auto-create OFF, with the six topics created explicitly from the same topics.json.
+<!-- SECTION:NOTES:END -->

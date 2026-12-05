@@ -19,4 +19,4 @@ rules:
     severity: error
     assertions:
       defined: true
-      enum: [any, customer, ops-admin, cis.internal]
+      enum: [any, customer, ops-admin, cis.internal, account.internal]

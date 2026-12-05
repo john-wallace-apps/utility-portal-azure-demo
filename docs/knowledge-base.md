@@ -86,3 +86,35 @@ during implementation; group by topic.
   `null`. Redocly's `no-invalid-media-type-examples` catches all three.
 - Redocly configurable rules: `rule/<name>` with `subject: {type: Operation, property: x-...}` and
   `assertions: {defined: true, enum: [...]}` makes a custom field mandatory on every operation.
+
+## Portal: proving a redirect guard by deletion (NIS-8)
+- Two overlapping checks (a prefix test and a same-origin test) can't each be proven by deleting it:
+  either one alone still passes the suite. Keep the one that is authoritative (`new URL(v, origin)`
+  plus an origin comparison; WHATWG treats `\` as `/`, so `/\host` is caught) and test it with
+  path-carrying values like `//evil.example/overview`. A bare `//evil.example` passes even without
+  the check, because the function returns only a path (`/`).
+
+## Portal: TanStack Query cache across users (NIS-8)
+- `queryClient.clear()` empties the cache, but a component already mounted keeps rendering the data it
+  holds. To make sure user B never sees user A's data without a page reload, use `resetQueries()`, which
+  resets every query to its initial state and refetches the active ones. `clear()` is fine just before a
+  full-page redirect (sign-out).
+
+## Portal: OIDC callback races (NIS-8)
+- A session hook that reads the stored user on /auth/callback sees "signed out", because the token
+  exchange is still in flight. If the route guard trusts that reading after the navigation to the
+  return path, it redirects to /sign-in. Treat a "signed out" reading as valid only for the path it was
+  taken on, and decide that during render, not in an effect: a child `<Navigate>`'s effect runs before
+  the parent's.
+- A test only catches this if the fake `completeSignIn` takes time (a 30 ms delay). With an instant fake,
+  the race never happens.
+- JSON Schema 2020-12 in Java (NIS-5): networknt json-schema-validator 1.5.x. Give each schema an
+  `$id` under one prefix (`https://demoutility.example/events/`) and map it with
+  `schemaMappers(m -> m.mapPrefix(prefix, "classpath:contracts/events/"))`; relative `$ref`s then
+  resolve offline. Turn on `formatAssertionsEnabled` for `date`/`date-time`. A sibling
+  `additionalProperties: false` ignores properties declared inside `allOf`/`if-then`, so keep every
+  property in the object's own `properties`.
+- Files outside the Docker build context (repo-root `contracts/`) can be Maven TEST resources: a
+  missing `testResource` directory is skipped, so the image build (`-DskipTests package`) still works.
+- Deterministic event ids: UUID v5 (SHA-1 of namespace bytes + name). Java has no built-in v5; Python's
+  `uuid.uuid5` gives the same value, a cheap second implementation to pin fixtures with.

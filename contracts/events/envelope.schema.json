@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://demoutility.example/events/envelope.schema.json",
+  "title": "CloudEvents 1.0 envelope (structured JSON) for every Demo Utility Co. event",
+  "description": "RATIFIED by NIS-5. Each event schema composes this one. Strict (no unknown attribute) as a producer-side test guard; consumers read tolerantly at runtime.",
+  "type": "object",
+  "required": ["specversion", "id", "source", "type", "subject", "time", "datacontenttype", "traceparent", "accountid", "data"],
+  "additionalProperties": false,
+  "properties": {
+    "specversion": { "const": "1.0" },
+    "id": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", "description": "Unique per event; consumers de-duplicate on it. Deterministic where a producer can republish (contracts-java EventIds)." },
+    "source": { "enum": ["/account-service", "/mock-cis", "/payment-processor"] },
+    "type": { "type": "string", "pattern": "^com\\.demoutility\\.[a-z-]+(\\.[a-z-]+)*\\.v[0-9]+$" },
+    "subject": { "type": "string", "minLength": 1, "description": "The business key: the request id or the payment id." },
+    "time": { "type": "string", "format": "date-time" },
+    "datacontenttype": { "const": "application/json" },
+    "traceparent": { "type": "string", "pattern": "^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$", "description": "W3C trace context: the contract for tracing (Kafka headers are not)." },
+    "accountid": { "$ref": "#/$defs/accountId", "description": "Equals data.accountId (consumers check: contracts-java EventGuards). Also the Kafka record key." },
+    "data": { "type": "object" }
+  },
+  "$defs": {
+    "accountId": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{4}-[0-9]{2}$" },
+    "requestId": { "type": "string", "pattern": "^SR-[0-9]{5,}$" },
+    "requestType": { "enum": ["START", "STOP", "MOVE"] },
+    "date": { "type": "string", "format": "date", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "timestamp": { "type": "string", "format": "date-time" }
+  }
+}

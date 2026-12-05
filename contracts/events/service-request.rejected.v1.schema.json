@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://demoutility.example/events/service-request.rejected.v1.schema.json",
+  "title": "com.demoutility.service-request.rejected.v1",
+  "description": "The CIS rejected the request. Topic service-request-results, key accountId. reasonText is the canned customer-facing text for reasonCode (John, 2026-12-05: no clerk free text in events), held in contracts-java RejectReasonCode.",
+  "allOf": [{ "$ref": "envelope.schema.json" }],
+  "properties": {
+    "type": { "const": "com.demoutility.service-request.rejected.v1" },
+    "source": { "const": "/mock-cis" },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requestId", "accountId", "type", "notifyEmail", "rejectedAt", "reasonCode", "reasonText"],
+      "properties": {
+        "requestId": { "$ref": "envelope.schema.json#/$defs/requestId" },
+        "accountId": { "$ref": "envelope.schema.json#/$defs/accountId" },
+        "type": { "$ref": "envelope.schema.json#/$defs/requestType" },
+        "notifyEmail": { "type": "boolean" },
+        "rejectedAt": { "$ref": "envelope.schema.json#/$defs/timestamp" },
+        "reasonCode": { "enum": ["ADDRESS_NOT_SERVICEABLE", "DATE_UNAVAILABLE", "ACCOUNT_ISSUE", "OTHER"] },
+        "reasonText": { "enum": [
+          "We don't provide gas service at that address.",
+          "We can't schedule service on that date. Please choose another date.",
+          "There's an issue with your account. Please call us.",
+          "We couldn't complete this request. Please call us."
+        ] }
+      },
+      "allOf": [
+        { "if": { "properties": { "reasonCode": { "const": "ADDRESS_NOT_SERVICEABLE" } } }, "then": { "properties": { "reasonText": { "const": "We don't provide gas service at that address." } } } },
+        { "if": { "properties": { "reasonCode": { "const": "DATE_UNAVAILABLE" } } }, "then": { "properties": { "reasonText": { "const": "We can't schedule service on that date. Please choose another date." } } } },
+        { "if": { "properties": { "reasonCode": { "const": "ACCOUNT_ISSUE" } } }, "then": { "properties": { "reasonText": { "const": "There's an issue with your account. Please call us." } } } },
+        { "if": { "properties": { "reasonCode": { "const": "OTHER" } } }, "then": { "properties": { "reasonText": { "const": "We couldn't complete this request. Please call us." } } } }
+      ]
+    }
+  }
+}

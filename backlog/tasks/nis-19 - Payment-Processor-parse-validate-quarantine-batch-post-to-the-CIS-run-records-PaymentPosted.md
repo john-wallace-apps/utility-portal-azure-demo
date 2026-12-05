@@ -7,7 +7,7 @@ status: Data
 assignee:
   - data
 created_date: '2026-12-05T05:34:56Z'
-updated_date: '2026-12-05 17:04'
+updated_date: '2026-12-05 17:58'
 labels:
   - sat
 dependencies:
@@ -45,4 +45,8 @@ Architecture §3.2. `processFile(path)` streams the CSV, validates each row agai
 2026-12-05 (Services, from NIS-4 review F1, class 3): the batch contract now says the processor removes repeats within the WHOLE file (across 500-row chunks) before batching, quarantining each later repeat as DUPLICATE_PAYMENT_ID. A DUPLICATE whose original.runId equals this run is then a lost-response resend and counts as POSTED; any other DUPLICATE is quarantined. The same id twice in one request is 422. original.runId is null for seeded history. See contracts/cis-internal.openapi.yaml postPaymentsBatch.
 
 2026-12-05 (Services, from NIS-4 review round 2, class 3; for Data to adopt as ACs): (1) In-file dedupe compares only against the first occurrence actually SENT to the CIS. If the first occurrence was quarantined (BAD_AMOUNT and so on), a later valid repeat is sent, not quarantined as a duplicate, and an in-file repeat's detail never says 'already posted'. (2) On any 422 from the batch API, every row of that chunk gets an outcome (quarantined with a named reason, or the run ends REJECTED), so rows_posted + rows_quarantined = rows_total still holds.
+
+2026-12-05 (Services, from NIS-5 counsel; John agreed): payment.posted.v1 ids come from contracts-java EventIds (UUID v5 of type + paymentId). On an existing outbox id use ON CONFLICT (id) DO NOTHING, never a fresh id. The topic list comes from contracts/events/topics.json; key = account id. postedAt fallback for a same-run resend: John said no to the NIS-4 change, so use original.postedOn at the run's start time.
+
+2026-12-05 (Data, from Services after NIS-5 merged as a353805): use services/contracts-java for the payment event: PaymentPosted + CloudEvent; the event id from EventIds.paymentPosted(paymentId); the outbox insert ON CONFLICT (id) DO NOTHING; Topics.PAYMENTS keyed by account id; amount a positive decimal string with scale 2. services/pom.xml and services/Dockerfile are shared files: add our own module and COPY lines.
 <!-- SECTION:NOTES:END -->

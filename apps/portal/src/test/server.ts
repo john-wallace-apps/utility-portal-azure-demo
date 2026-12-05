@@ -1,4 +1,6 @@
 import { setupServer } from 'msw/node';
+import { handlers } from '../api/generated/mocks';
 
-// No handlers yet: the generated mocks from the account API contract arrive with NIS-4/NIS-8.
-export const server = setupServer();
+// Every test runs against the mocks generated from the ratified contract (each operation's
+// default example). Tests swap in other examples with server.use(respondWith(op, name)).
+export const server = setupServer(...handlers);
