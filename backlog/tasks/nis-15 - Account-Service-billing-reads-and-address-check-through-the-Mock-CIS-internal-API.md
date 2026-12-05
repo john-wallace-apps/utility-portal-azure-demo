@@ -3,11 +3,11 @@ id: NIS-15
 title: >-
   Account Service: billing reads and address check through the Mock CIS internal
   API
-status: Services
+status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:53Z'
-updated_date: '2026-12-05 18:45'
+updated_date: '2026-12-05 20:13'
 labels:
   - sat
 dependencies:
