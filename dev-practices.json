@@ -108,5 +108,5 @@
       "base": "a1535fa3021a5bf3de38450fd9c0f97782ba415f"
     }
   ],
-  "notes": "Adopted 2026-12-05. forest and review-card are not adopted yet (no history). Lane tooling (tools/lanes, tools/board/card-lock) was ported from Stocker main 244d8f2ba by NIS-1 on 2026-12-05, without Stocker's collision holds, because it is not yet in dev-practices (inventory #5): a known fork until dev-practices takes it."
+  "notes": "Adopted 2026-12-05. forest and review-card are not adopted yet (no history). Lane tooling (tools/lanes, tools/board/card-lock) was ported from Stocker main 244d8f2ba by NIS-1 on 2026-12-05, without Stocker's collision holds, because it is not yet in dev-practices (inventory #5): a known fork until dev-practices takes it. NIS-36 replaced the pid-file design with a kernel lockf (no reclaim); Stocker's card-lock (TASK-889) and commit-lock.sh have the same put-back window, carded as Stocker TASK-1299."
 }

@@ -48,8 +48,17 @@ during implementation; group by topic.
   summary; questions last, numbered, each with a recommendation.
 - Lane tools run by path (`tools/lanes/claude-lane`), never from `~/.local/bin`: those links serve
   Stocker. The roster is `~/.claude-data/utility-portal-azure-demo/` (NIS-1).
-- `tools/board/card-lock` keeps its lock in the git common dir (`.git/nis-card.lock`), so the root
-  checkout and every worktree share it; a busy lock refuses after 30 s with exit 75: run it again.
+- `tools/board/card-lock` takes a kernel flock (`lockf(1)` on an open fd) on `.git/nis-card.flock` in the
+  git common dir, so the root checkout and every worktree share it; a busy lock refuses after 30 s
+  with exit 75: run it again. A crashed holder frees it by itself (NIS-36). **Never delete
+  `nis-card.flock`, and never run `lockf <it> <cmd>` without `-k`** (the file form deletes the file):
+  a flock belongs to the inode, so a deleted lock file lets a second editor in. The old
+  `.git/nis-card.lock` is inert since NIS-36.
+- NIS-36: a pid-file lock with stale reclaim (shlock plus rename-aside and put back) cannot be made
+  safe cheaply: the put-back leaves the path empty, macOS shlock also removes a dead-pid or empty
+  lock by itself after about 1 s, and a `ps` liveness check can misread a live holder under load. A
+  kernel lock (flock, lockf, fcntl) needs no reclaim at all. `tools/lanes/lanes.py` already locks the
+  roster this way. Run the command with the lock fd closed (`9>&-`), or a detached child keeps it.
 - `tools/board/ready.sh <Lane>` treats a dependency id with no card file as not Done and names it on
   stderr; empty output means nothing in the lane is unblocked.
 - A session started before `.claude/agents/*` landed does not have those agent types; spawning one

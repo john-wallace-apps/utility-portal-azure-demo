@@ -1,0 +1,20 @@
+card-lock (bash 3.2.57(1)-release)
+  ok   control: without the lock 1 of 6 notes survive (the race is real)
+  ok   with card-lock all 6 of 6 notes survive, no overlap
+  ok   the lock is free after the last edit
+  ok   the lock file stays after release (never deleted)
+  ok   exit status passes through (7)
+  ok   a failing command releases the lock
+  FAIL after a killed holder: rc=75 out=card-lock: BUSY: waited 1s for the board lock (/var/folders/7f/5cp60zq57zd6xf1dp4ld6r3c0000gn/T/tmp.JnPSMPfvy0/card.lock); nothing was run. Run it again.
+  FAIL busy: rc=0 out=
+  ok   a waiter runs once the holder finishes
+  ok   a waiter never enters while a live holder holds (put-back race)
+  ok   6 waiters racing after a killed holder: all 6 notes survive, no overlap
+  ok   the lock file keeps its inode across releases and a killed holder
+  ok   an unusable lock path refuses (2), nothing run
+  ok   an unexpected lockf failure refuses (2), nothing run
+  FAIL a background child kept the lock
+  ok   a worktree's lock lives in the git common dir (nis-card.flock)
+  ok   main and a worktree share one lock: all 6 notes survive, no overlap
+  ok   no command is a usage error (2)
+FAILED (3)
