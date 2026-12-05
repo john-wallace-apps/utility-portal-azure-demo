@@ -3,10 +3,11 @@ id: NIS-8
 title: >-
   Portal shell: theme, app bar with account menu, routing, OIDC sign-in, role
   gating, Not-in-this-demo snackbar
-status: UI
+status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05T05:34:50Z'
+updated_date: '2026-12-05 16:43'
 labels:
   - sat
 dependencies:
