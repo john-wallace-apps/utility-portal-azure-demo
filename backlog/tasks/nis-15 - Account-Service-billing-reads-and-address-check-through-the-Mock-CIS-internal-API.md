@@ -20,7 +20,7 @@ ordinal: 4000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Lane: Services. Risk flag: flagged. Counsel: no (S card or no trigger). Plan on this card before code.
+Lane: Services. Risk flag: flagged. Counsel: yes (planned L; synthesis in the notes). Plan on this card before code.
 
 `GET /api/account/summary`, `/statements`, `/payments`, `/service-addresses` and `POST /api/addresses/check`, served by calling the Mock CIS internal endpoints with a client-credentials token. WireMock stands in for the CIS in tests until the CIS card lands.
 <!-- SECTION:DESCRIPTION:END -->
@@ -30,7 +30,7 @@ Lane: Services. Risk flag: flagged. Counsel: no (S card or no trigger). Plan on 
 - [ ] #1 Every billing read is scoped to the token's account (test)
 - [ ] #2 CIS unavailable returns a problem response the portal can show, not a 500 stack trace
 - [ ] #3 Contract tests against the OpenAPI spec
-- [ ] #4 An unknown serviceAddressId and another account's serviceAddressId get the identical 422 (no existence oracle; NIS-4 review F9)
+- [ ] #4 The service-address ownership lookup gives the identical empty result for an unknown serviceAddressId and another account's, and asks the CIS only for the token's account (no existence oracle; NIS-4 review F9). The HTTP-level identical 422 is NIS-14's, on its POST (counsel 2026-12-05)
 <!-- AC:END -->
 
 ## Implementation Plan
