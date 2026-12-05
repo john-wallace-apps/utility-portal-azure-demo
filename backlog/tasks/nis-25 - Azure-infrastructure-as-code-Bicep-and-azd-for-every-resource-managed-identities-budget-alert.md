@@ -7,7 +7,7 @@ status: Platform
 assignee:
   - platform
 created_date: '2026-12-05T05:34:59Z'
-updated_date: '2026-12-05 18:40'
+updated_date: '2026-12-05 19:51'
 labels:
   - mon
 dependencies:
@@ -42,4 +42,6 @@ Gated: creating resources needs John's word. One `azd up` builds: resource group
 - Locally (compose): Kafka auto-create OFF, with the six topics created explicitly from the same topics.json.
 
 2026-12-05 13:40 ET, seam note from NIS-16 (Services, nisource-interview-9d), relayed by Platform: the Mock CIS Container App's ingress is internal-only; only /api/ops/** reaches it, through APIM (NIS-27). Its env: JWT_ISSUER_URI, JWT_JWK_SET_URI, JWT_ROLE_CLAIM=roles, CIS_INTERNAL_AUDIENCE, USER_AUDIENCE, CIS_DB_URL, CIS_DB_USER, CIS_DB_PASSWORD (Key Vault), SEED. A blank JWT setting fails startup on purpose.
+
+2026-12-05 14:51 ET, deploy note from NIS-16's review (Services, nisource-interview-9d), recorded by Platform: once a database has been seeded (SEED=true), starting the Mock CIS with SEED unset or false fails Flyway validation ('applied migration not resolved locally: seed') and the container crash-loops. Keep SEED=true for the whole life of any seeded database, the Azure demo included.
 <!-- SECTION:NOTES:END -->
