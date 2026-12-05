@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:47Z'
-updated_date: '2026-12-05 08:32'
+updated_date: '2026-12-05 08:33'
 labels:
   - sat
   - foundation
@@ -35,11 +35,11 @@ Every PR is built, tested and scanned, and main is protected.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A PR runs CI and CodeQL and shows both checks
-- [ ] #2 Dependabot is configured for all four ecosystems
-- [ ] #3 Workflows declare least-privilege permissions
+- [x] #1 A PR runs CI and CodeQL and shows both checks
+- [x] #2 Dependabot is configured for all four ecosystems
+- [x] #3 Workflows declare least-privilege permissions
 - [ ] #4 docs/process/ruleset.md and its JSON exist; John has applied the ruleset (his word on the card)
-- [ ] #5 A planted vulnerable line (e.g. SQL built by string concatenation) raises a CodeQL alert on a throwaway PR, then the PR is closed
+- [x] #5 A planted vulnerable line (e.g. SQL built by string concatenation) raises a CodeQL alert on a throwaway PR, then the PR is closed
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -177,4 +177,10 @@ Reviewer: `reviewer` agent type, confirmed loaded.
 - Checks: green at 30b733e. CI run 47499251454 (services, portal, tools) and CodeQL run 47499251483 (java-kotlin, javascript-typescript).
 - Converged: no FIX NOW. Merging at 30b733e.
 - examined: the reviewer's list, verbatim. "dependabot.yml, codeql.yml, ruleset.md, probe.md in full; journal 40-57, KB hunk, ci.yml parse; card, reviewer.md, code-review.md, card-review.md, nis-implement step 8 greps; runs 47498357282, 47498512261, 47498895153, 47499074547, 47499251454, 47499251483; code-scanning alerts/1, PR 3 alerts and analyses, commits a6aeca4, pulls/4/commits; local suites (75, 6, 20/20); strings gh; greps for --admin; inner /code-review high: 5 findings."
+
+2026-12-05 03:40 ET: PR #3 squash-merged as f994094 (--match-head-commit 30b733e). Worktree and branches removed. Root fast-forwarded to f994094. The four live lane holders were told about the rule change (docs/process/ruleset.md, CI live).
+- Size: planned M -> actual 186 code / 21 comment / 0 test / 10 prose.
+- Review: 2 rounds. Round 1 had 2 FIX NOW, both fixed, plus 3 wording fixes; round 2 converged with no FIX NOW.
+- ACs 1, 2, 3 and 5 are checked. AC #4 is open: the files exist, but John has not applied the rulesets.
+- WAITING ON JOHN: (1) bypass shape (admin role vs deploy key); (2) Dependabot security updates on/off; (3) Done now with AC #4 recorded as awaiting John, or stay In Progress until he applies the rulesets. Also R2-F2: whether to card a "never --admin" line in nis-implement step 8.
 <!-- SECTION:NOTES:END -->
