@@ -28,3 +28,6 @@ target/
 .claude/shell-snapshots/
 .claude/debug/
 *.tsbuildinfo
+
+# Python bytecode (tools/lanes, tools/board tests)
+__pycache__/

@@ -2,7 +2,7 @@
 
 The practice is the shared `docs/process/shared/senior-counsel.md`: what the counsel is, the
 Investigator first, the core seats, how every counselor works, calibration and the record. This page
-holds only what is local. The procedure is the `nis-counsel` skill (NIS-1 ports it from
+holds only what is local. The procedure is the `nis-counsel` skill (ported by NIS-1 from
 `stocker-counsel`); each seat's checklist is its agent file `.claude/agents/counsel-<seat>.md`.
 
 **Why here.** Front-loading judgement onto the plan is cheaper than finding it in review, and four

@@ -56,13 +56,12 @@ Lanes, seams, the roster and handoff: `docs/process/lanes.md` (the one home). In
   lanes, then `In Progress`, `Done`, `Later`; a card's `assignee` is its lane (`ui`, `services`,
   `data`, `platform`) and stays when the card moves.
 - **Queue = ordinal within the lane, top is next.** `tools/board/ready.sh <Lane>` lists the lane's
-  cards whose dependencies are all Done, in queue order (after NIS-1 lands; until then read the
-  lane's cards and check `dependencies:` by hand).
+  cards whose dependencies are all Done, in queue order.
 - **Dependencies are written backwards** (Shoebox's rule): a card's `dependencies:` lists only the
   cards that block it, never what it unblocks. A card that blocks others says so in its description's
   first line ("Blocks: …") as a courtesy; the graph is the `dependencies:` fields.
 - **WIP limit: one card In Progress per agent.**
-- **Every card edit runs under `tools/board/card-lock`** once NIS-1 lands (`backlog task edit`
+- **Every card edit runs under `tools/board/card-lock`** (`backlog task edit`
   rewrites the whole file, so two edits seconds apart lose the first). Always pass `--plain`.
 - **Card text through a quoted heredoc**: `-d "$(cat <<'EOF' … EOF)"`. Backticks and `$(…)` inside
   double quotes RUN.
@@ -76,14 +75,18 @@ Lanes, seams, the roster and handoff: `docs/process/lanes.md` (the one home). In
 - **One PR per card**, title `NIS-N: <type>(<scope>) – <summary>` (conventional commits; commits on
   the branch use the same prefix). PR body sections: Summary, Changes, Testing Performed,
   Screenshots/Videos, Notes.
-- **Review before merge:** one independent reviewer agent (`.claude/agents/reviewer.md`, from NIS-1),
+- **Review before merge:** one independent reviewer agent (`.claude/agents/reviewer.md`; the procedure is `/nis-implement`),
   per `docs/process/shared/code-review.md` and `docs/process/card-review.md`. Findings and written
   dispositions go on the card. The reviewer also reads the PR's CodeQL alerts.
 - **Merge when:** review has no open FIX NOW, CI and CodeQL are green, and the card's Definition of
   Done holds. The author merges (squash) and marks the card Done in a board commit on `main` naming
   the PR number. **John reviews once per milestone**, across the milestone's merged cards.
-- **Board commits go straight to `main`** (no PR) and every push retries on reject:
-  `for i in 1 2 3; do if git push origin HEAD:main 2>&1 | grep -q rejected; then git pull --rebase origin main; else break; fi; done`.
+- **Board commits go straight to `main`** (no PR), one file at a time, always through
+  `tools/board/board-commit.sh "<message>" <file>` from the root checkout. Under card-lock it commits
+  only that path, pushes with retry (rebase on reject), and prints `PUSHED` only after verifying the
+  commit is on origin/main and origin's copy of the file equals the checkout's. Anything else ends in
+  `STOPPED:` with the reason: say so and do not go on as if the change were on origin (the one
+  description of what it checks: `/nis-implement` step 1).
   Never swallow git's output (`| tail -1` hides a rejection). A bulk board edit across many cards
   goes through a PR.
 - **Whoever lands a change under `.claude/`** refreshes the shared root checkout the safe way

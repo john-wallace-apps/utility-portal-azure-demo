@@ -46,3 +46,15 @@ during implementation; group by topic.
 
 - John: messages follow `.claude/rules/messages-to-john.md`; card ids always with a parenthetical
   summary; questions last, numbered, each with a recommendation.
+- Lane tools run by path (`tools/lanes/claude-lane`), never from `~/.local/bin`: those links serve
+  Stocker. The roster is `~/.claude-data/utility-portal-azure-demo/` (NIS-1).
+- `tools/board/card-lock` keeps its lock in the git common dir (`.git/nis-card.lock`), so the root
+  checkout and every worktree share it; a busy lock refuses after 30 s with exit 75: run it again.
+- `tools/board/ready.sh <Lane>` treats a dependency id with no card file as not Done and names it on
+  stderr; empty output means nothing in the lane is unblocked.
+- A session started before `.claude/agents/*` landed does not have those agent types; spawning one
+  silently becomes general-purpose. Spawn general-purpose with "follow .claude/agents/<name>.md".
+- Board commits: `tools/board/board-commit.sh "<message>" <file>` from the root checkout, chained after
+  the card edit with `&&`. `PUSHED` means verified on origin; `STOPPED:` means the change is NOT on
+  origin (read the reason). Three hand-written confirmation lines failed review in turn because the
+  flow went on after a failed step (NIS-1 rounds 1-3); one script with `set -euo pipefail` fixed it.

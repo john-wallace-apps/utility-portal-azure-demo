@@ -9,5 +9,6 @@
 | [contracts/](contracts/README.md) | The seams between lanes: APIs, events, database, payment file |
 | [process/](process/lanes.md) | Local process: lanes, counsel, card review. `process/shared/` holds the dev-practices copies |
 | [handoffs/](handoffs/) | Lane handoff docs |
+| `evidence/<NIS-N>/` | Per-card evidence, e.g. the counsel's seat reports (`/nis-counsel`) |
 | [journal.md](journal.md) | Running log of the work |
 | [knowledge-base.md](knowledge-base.md) | Learnings worth keeping |

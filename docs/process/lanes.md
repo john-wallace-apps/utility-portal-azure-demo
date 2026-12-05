@@ -22,7 +22,8 @@ rewritten.
 
 1. `tools/board/ready.sh <Lane>`: the lane's cards with every dependency Done, in queue order.
 2. Recommend the top card to John and take it on his answer, unless he has already named it.
-3. Move it to In Progress (under `card-lock`), commit that one card file to `main`, push with retry.
+3. Move it to In Progress (under `card-lock`), then commit and push it with `tools/board/board-commit.sh`
+   (`/nis-implement` step 1).
 4. Build it per `.claude/CLAUDE.md` (worktree, plan, counsel if triggered, tests, review, PR).
 
 ## Seams
@@ -43,25 +44,29 @@ card in that lane; the parent lists its children and cannot close while one is o
 
 ## The roster
 
-`claude-lane <Lane>` (ported from Stocker by NIS-1) records which session holds which lane;
-`claude-lane` alone prints the roster; `resume-lane <lane>` brings a lane back after a crash. Until
-NIS-1 lands, the holder writes its session name next to the lane in this table:
+`tools/lanes/claude-lane <Lane>` (ported from Stocker by NIS-1) records which session holds which lane,
+in `~/.claude-data/utility-portal-azure-demo/lanes.json`; `tools/lanes/claude-lane` alone prints the
+roster; `tools/lanes/claude-lane --holder <Lane>` names the holder; `tools/lanes/resume-lane <lane>`
+brings a lane back after a crash. They are not installed on PATH (`~/.local/bin/claude-lane` belongs
+to Stocker): run them by path from the root checkout. The roster name defaults to
+`utility-portal-azure-demo` in the wrappers and in `.claude/settings.json`, because the checkout's
+folder is still named `NiSource-interview`.
 
-| Lane | Held by (until NIS-1) |
-|---|---|
-| UI | |
-| Services | |
-| Data | |
-| Platform | |
+After a compaction, the `compact-reorient` SessionStart hook (`.claude/settings.json`) tells the
+session which lane it holds, its In Progress card and queue top, and any rule file changed since it
+started. Stocker's collision holds are not ported: each lane runs its own stack on its own port block.
 
 ## Handoff
 
 At a card's end, or at the context ceiling, wrap up per `docs/process/shared/lane-handoff.md`
-(`/nis-wrapup` and `/nis-pickup` after NIS-1): write the handoff doc to `docs/handoffs/`, keep the lane
+(`/nis-wrapup` and `/nis-pickup`): write the handoff doc to `docs/handoffs/`, keep the lane
 until the successor claims it, and put every open promise on a card.
 
 ## Concurrency hazards (from Stocker and Shoebox)
 
+- **Never run `backlog cleanup` (or the board's "clean up done") before the demo:** `tools/board/ready.sh`
+  reads only `backlog/tasks/`, so a Done card moved to `completed/` or `archive/` reads as missing and
+  holds back every card that depends on it (NIS-1 review round 1, F3).
 - Never work in the shared root checkout; it serves every session's skills and this file.
 - Never `git checkout -- <file>`, `git restore` or `git stash` a file you did not modify.
 - Never `git add -A` or a directory; stage explicit paths.

@@ -1,0 +1,19 @@
+{
+  "env": {
+    "CLAUDE_LANES_PROJECT": "utility-portal-azure-demo"
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/tools/lanes/compact-reorient",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
