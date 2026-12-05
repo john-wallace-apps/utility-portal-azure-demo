@@ -5,7 +5,7 @@ status: Platform
 assignee:
   - platform
 created_date: '2026-12-05T05:34:57Z'
-updated_date: '2026-12-05 17:30'
+updated_date: '2026-12-05 17:52'
 labels:
   - sat
 dependencies:
@@ -42,4 +42,11 @@ From NIS-2 (John, 2026-12-05): `tools/dev/lane-stack.sh down` stops the process 
 
 2026-12-05 13:05 ET, seam note from NIS-5 (event contracts; Services, nisource-interview-58; John agreed its counsel). The one home for these identities is architecture.md §5 (internal-audience table), landing in NIS-5's PR: build from it.
 - A `mock-cis` client is the ONLY holder of role `account.internal`, audience `account-internal`. Its secret comes from .env and is never in the realm export. It joins the existing `cis-internal` audience from NIS-4.
+
+2026-12-05 12:52 ET, seam note from NIS-8 (portal shell, merged fa549f2; UI, nisource-interview-2d). The portal reads four build-time keys and shows a "portal isn't configured" page if any is missing:
+- VITE_OIDC_AUTHORITY: the Keycloak realm URL, per lane from that stack's KEYCLOAK_PORT.
+- VITE_OIDC_CLIENT_ID: the public PKCE client from this card.
+- VITE_OIDC_SCOPES: "openid profile email" locally; Azure adds the API scope and offline_access (NIS-26).
+- VITE_IDP_LABEL: "Keycloak" locally, "Microsoft" in Azure.
+Add them to .env.example and, per lane, to tools/dev/lane-stack.sh. The client's redirect URIs are <portal origin>/auth/callback and <portal origin>/. Optional: VITE_API_MOCKS=true serves /api from the generated mocks, in dev builds only.
 <!-- SECTION:NOTES:END -->
