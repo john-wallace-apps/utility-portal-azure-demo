@@ -129,6 +129,22 @@ during implementation; group by topic.
   schema, so a broad `GRANT SELECT ON ALL TABLES` there also exposes it.
 - Postgres image (NIS-6): `/docker-entrypoint-initdb.d` runs only on an empty data volume. An existing
   volume never picks up new init scripts; remove the volume once.
+
+## Portal: tests and driving (NIS-10)
+
+- **Local Node must be 22.15 or later.** Undici (via MSW and jsdom) calls `zlib.createZstdDecompress`, so
+  vitest fails to start on Node 22.12 ("Cannot read properties of undefined (reading 'bind')"). CI reads
+  `.nvmrc` (22, the latest). Locally: `nvm install 22`, or prefix `PATH` with its bin directory.
+- **Testing a double-click guard:** `fireEvent.click` twice re-renders between the clicks, so a
+  `disabled` button alone passes the test even with the in-flight ref deleted. Put both
+  `button.click()` calls inside ONE `act()`: React does not re-render between them, so only the ref
+  can stop the second.
+- **Driving a date input with chrome-devtools `fill`:** the DOM value changes but React's onChange
+  does not fire, so the next render clears it. Click the month segment and type `MMDDYYYY` instead.
+  Playwright's `fill` on `type=date` does fire it (NIS-23).
+- **The generated `respondWith`** serves a fixed example and records nothing. To count calls or read
+  a header (Idempotency-Key), add your own `http.post(`${API_BASE}/...`)` handler in the test.
+- **MUI 9** has no `fontWeight` prop on `Typography`; use `sx={{ fontWeight: 500 }}`.
 - Sample data (NIS-7): a generated sample that names seeded rows keeps its copies honest with a test
   that checks the committed files against the seeded database, not with a second hand-typed list.
   Read expected counts from the OpenAPI example when one exists, so the mock and the live run cannot

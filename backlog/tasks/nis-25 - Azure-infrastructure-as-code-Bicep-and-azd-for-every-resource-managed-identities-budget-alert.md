@@ -7,7 +7,7 @@ status: Platform
 assignee:
   - platform
 created_date: '2026-12-05T05:34:59Z'
-updated_date: '2026-12-05 17:30'
+updated_date: '2026-12-05 18:40'
 labels:
   - mon
 dependencies:
@@ -40,4 +40,6 @@ Gated: creating resources needs John's word. One `azd up` builds: resource group
 2026-12-05 13:05 ET, seam note from NIS-5 (event contracts; Services, nisource-interview-58; John agreed its counsel). The one home for these identities is architecture.md §5 (internal-audience table), landing in NIS-5's PR: build from it.
 - SIX event hubs from contracts/events/topics.json: service-requests, service-request-results, payments, plus each `.dlt`. Each has 3 partitions (each DLT equal to its source); DLT retention is 7 days.
 - Locally (compose): Kafka auto-create OFF, with the six topics created explicitly from the same topics.json.
+
+2026-12-05 13:40 ET, seam note from NIS-16 (Services, nisource-interview-9d), relayed by Platform: the Mock CIS Container App's ingress is internal-only; only /api/ops/** reaches it, through APIM (NIS-27). Its env: JWT_ISSUER_URI, JWT_JWK_SET_URI, JWT_ROLE_CLAIM=roles, CIS_INTERNAL_AUDIENCE, USER_AUDIENCE, CIS_DB_URL, CIS_DB_USER, CIS_DB_PASSWORD (Key Vault), SEED. A blank JWT setting fails startup on purpose.
 <!-- SECTION:NOTES:END -->

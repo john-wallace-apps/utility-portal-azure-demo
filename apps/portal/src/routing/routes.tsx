@@ -4,6 +4,7 @@ import { CustomerLayout } from '../layout/CustomerLayout';
 import { OpsLayout } from '../layout/OpsLayout';
 import { AuthCallbackPage } from '../pages/AuthCallbackPage';
 import { PlaceholderPage } from '../pages/PlaceholderPage';
+import { NewRequestPage } from '../pages/requests/NewRequestPage';
 import { SignInPage } from '../pages/SignInPage';
 import { NoAccountPage, NotFoundPage } from '../pages/StatusPages';
 import { HomeRedirect, RequireAccess, type Access } from './RequireAccess';
@@ -32,7 +33,7 @@ export const sections: Section[] = [
     routes: [
       { path: '/overview', element: <PlaceholderPage title="Account overview" card="NIS-9" /> },
       { path: '/billing', element: <PlaceholderPage title="Billing" card="NIS-9" /> },
-      { path: '/requests/new', element: <PlaceholderPage title="New service request" card="NIS-10" /> },
+      { path: '/requests/new', element: <NewRequestPage /> },
       { path: '/requests/:id', element: <PlaceholderPage title="Request status" card="NIS-11" /> },
     ],
   },

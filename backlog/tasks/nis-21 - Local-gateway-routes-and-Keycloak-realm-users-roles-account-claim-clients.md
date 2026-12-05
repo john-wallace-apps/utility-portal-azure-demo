@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:57Z'
-updated_date: '2026-12-05 18:34'
+updated_date: '2026-12-05 19:10'
 labels:
   - sat
 dependencies:
@@ -31,6 +31,101 @@ nginx routes `/api/**` per the ratified contract (customer paths to the Account 
 - [ ] #3 Realm imports automatically on docker compose up
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+## Plan (2026-12-05 13:52 ET, nisource-interview-95)
+
+**Still wanted?** Yes. If we do nothing: the portal cannot sign in (UI is waiting on the VITE_* keys), Services has no realm to get tokens from, and NIS-23, NIS-24 and NIS-26 stay blocked.
+
+**Scope.** This is the smallest version that lets the portal sign in locally and call /api through the gateway, with the identities from architecture.md §5.
+- One realm, `demo-utility`, imported on `docker compose up`.
+- Two users: jordan (customer, account_id 0000-1234-56, admin-only attribute, Jordan Rivera, j.rivera@example.com) and ops (ops-admin, no account_id).
+- One public PKCE portal client and four confidential service clients.
+- nginx routes /api/ops/** to Mock CIS and /api/** to Account Service. /internal/** and everything else gets 404. CORS is set for the stack's portal origin.
+- The four VITE_* keys go in .env.example and lane-stack.sh.
+- Done: AC #1-#3 checked, the tests below green locally and in CI, and the realm driven on the platform lane stack with a real browser-style PKCE login.
+
+**Goal.** M1 local demo: sign-in and the gateway for the move flow. Also the local half of the identity model that NIS-26 mirrors in Entra.
+
+**Approach.**
+1. `local/keycloak/demo-utility-realm.json`. I build it on a running Keycloak with kcadm, export it, trim it, then replace every secret with a placeholder. Keycloak's import resolves `${ENV}` placeholders.
+   - Realm roles: customer, ops-admin, cis.internal, account.internal.
+   - User profile: declarative. `account_id` can be viewed and edited by admin only. jordan cannot change it through the account console or the account REST API.
+   - Client `portal`: public, standard flow only, PKCE S256 required, direct grants off. Redirect URIs `${PORTAL_ORIGIN}/auth/callback` and `${PORTAL_ORIGIN}/`. Web origin `${PORTAL_ORIGIN}`. An audience mapper for `account-api`. A user-attribute mapper puts `account_id` in the access and ID tokens. Realm roles come in `realm_access.roles`.
+   - Access token lifespan: 30 min. Refresh tokens stay on (Keycloak's default for public clients).
+   - Confidential clients `account-service`, `notification-worker`, `payment-processor`: client credentials only. Their service accounts hold realm role cis.internal, and an audience mapper adds `cis-internal`.
+   - Confidential client `mock-cis`: holds account.internal, with audience `account-internal`. It is the only holder.
+   - Every client secret is `${<SVC>_CLIENT_SECRET}` and the user passwords are `${DEMO_USER_PASSWORD}`. Values come from .env.
+2. `docker-compose.yml`:
+   - keycloak gets the five secrets plus `PORTAL_ORIGIN=http://${STACK_HOST}:${PORTAL_PORT}`, with `:-local-only-…` defaults so a pre-NIS-21 .env still starts. This follows the NIS-6 DB password precedent.
+   - The gateway gets the same `PORTAL_ORIGIN` and moves to nginx's templates dir (envsubst at start).
+   - x-service gets `JWT_ISSUER_URI=http://${STACK_HOST}:${KEYCLOAK_PORT}/realms/demo-utility` (the issuer the browser sees, from KC_HOSTNAME) and `JWT_JWK_SET_URI=http://keycloak:8080/realms/demo-utility/protocol/openid-connect/certs`. The names are NIS-16's.
+3. `local/nginx/default.conf.template`:
+   - /api/ops/ → mock-cis:8080. /api/ → account-service:8080. The path is passed unchanged, because services serve /api/** themselves.
+   - A request whose raw URI holds `;`, `\`, `..`, `%2e`, `%2f` or `%5c` (any case) gets 400. `/api/ops/..;/..;/internal/x` would otherwise pass nginx and Tomcat would normalise it to /internal/x.
+   - /internal/** gets an explicit 404, and the default location stays 404.
+   - CORS: only `${PORTAL_ORIGIN}` is echoed. Preflight returns 204 with methods GET, POST, PUT, OPTIONS and headers Authorization, Content-Type, Idempotency-Key, traceparent. traceparent is exposed. `Vary: Origin`. No credentials (bearer only). Upstream CORS headers are hidden.
+   - The health routes stay as they are.
+4. `.env.example`: the five local-only secrets, plus VITE_OIDC_AUTHORITY=http://localhost:17001/realms/demo-utility, VITE_OIDC_CLIENT_ID=portal, VITE_OIDC_SCOPES="openid profile email", VITE_IDP_LABEL=Keycloak. `lane-stack.sh env_file` writes the per-stack VITE_OIDC_AUTHORITY from the stack's host and KEYCLOAK_PORT, and `compose()` unsets it. test-ports.sh checks that the .env.example authority is the main Keycloak.
+5. NIS-2's note (lane-stack down refuses a non-vite listener) is already in lane-stack.sh at cmd_down. I verify it and build nothing.
+6. Tests (flagged, written with the code):
+   - `tools/dev/test-gateway.sh`: a private docker network, two stub upstreams (nginx echoing their name and the raw URI) under the aliases account-service and mock-cis, and the real gateway template.
+     It asserts: /api/account/summary reaches account-service; /api/ops/work-queue reaches mock-cis; /internal/payments:batch is 404; `/api/ops/..;/..;/internal/x`, `/api/%2e%2e/internal/x` and `/api/..%2finternal/x` never reach a stub; /actuator/env is 404; CORS is echoed for the portal origin; an evil origin gets no ACAO; preflight returns 204.
+   - `tools/dev/test-realm.sh`: runs `docker compose up --wait keycloak` (proves AC #3), then:
+     - a full browser-style PKCE login by curl (auth GET, login form POST, code exchange) for jordan and ops;
+     - decodes the tokens: jordan has account_id 0000-1234-56, customer and aud account-api, with no cis-internal and no internal roles; ops has ops-admin and no account_id;
+     - a password grant on portal is refused, and an auth request without code_challenge is refused;
+     - client-credentials tokens: each cis caller gets aud cis-internal and cis.internal with no account.internal; mock-cis gets account-internal and account.internal;
+     - jordan's attempt to change account_id via the account REST API leaves it unchanged;
+     - no client secret or credential value in the realm file is anything but a `${…}` placeholder.
+   - A new CI job `stack` (ubuntu, docker) runs both. It is not added to the ruleset's required checks: that's a gated step and not needed for this card.
+   - Prove by deletion: the traversal 400 rule, the /internal 404, the CORS origin map, the admin-only permission on account_id, the PKCE-required attribute, and the audience-mapper scoping. Commands and failures go on the card.
+7. Drive it: `lane-stack.sh up platform`. Sign in at platform.localhost:5187 as jordan and as ops in the debug Chrome, and call /api/me through the gateway with the real token. It answers 502 until Account Service exists, which still proves the CORS and the route.
+
+**Options considered.**
+- (a) Redirect URIs for all five lane origins in one static realm, as NIS-8's note suggests. vs (b) one `${PORTAL_ORIGIN}` per stack. **Chose (b).** Each stack's Keycloak serves only its own portal, so the exact origin is tighter and makes no ports.sh copy that can drift. UI is told.
+- Secrets in the realm export vs placeholders vs a kcadm init container. **Placeholders**: one file, and Keycloak does the substitution natively. The fallback, if substitution fails on 26.8, is a kcadm init container: stop and re-plan.
+- nginx `map` for CORS vs the services doing CORS. **The gateway**: APIM does it in Azure (NIS-27), so the services stay CORS-free in both places.
+
+**Reversibility.** The realm and client ids (`demo-utility`, `portal`, the service client ids) and the env key names are contracts between lanes; the portal, services and NIS-26 read them. I name them once here and in architecture.md §5. A local realm is re-imported on a fresh Keycloak (no volume), so it costs nothing to change.
+
+**What already knows this.**
+- architecture.md §5: audiences and roles. I build from it and add the client ids and realm name there.
+- database.md: the seed user values. Read only.
+- ports.sh: ports and host. Read via env only.
+- NIS-16's card: the JWT env names, which I use as written.
+- account-api yaml: the /api paths. The gateway routes by prefix only and holds no path list.
+- New facts this card holds: the realm name, client ids, secret key names and PORTAL_ORIGIN.
+
+**Forest signals and grade.** One new holder per fact. The realm file is the only home for the clients. Grade: no scattering. I'll run the forest tool at build.
+
+**Debt.** Adds `.env` keys with local-only defaults in compose (the NIS-6 pattern), which is a second place a placeholder lives. Removes nothing.
+
+**NOT DOING.**
+- TLS on the local stack. If we do nothing: http only on loopback, as today.
+- Gateway rate limiting. If we do nothing: APIM does it in Azure (NIS-27); locally there's none.
+- Wiring service client-credential env (token URI, client id, secret) into each service container. Services names the keys when they first call another service (NIS-15/18/19), then adds the compose lines through Platform. If we do nothing: secrets sit in .env and Keycloak, unused until then.
+- Entra (NIS-26) and tunnel redirect URIs (NIS-24).
+- Making the stack job a required check. If we do nothing: it is advisory until John adds it to the ruleset.
+
+**The way out.** Refusals: a bad path or a foreign origin gets 400 or 404 or no CORS. The user's exit is the real path. A signed-out user gets the Keycloak login. No dead ends.
+
+**Other handlers.** None: not an input-handling change.
+
+**Conflicts with principles.** None. Azure-first holds: Keycloak and nginx are the local stand-ins ADR-006 names for Entra and APIM.
+
+**For the implementer.**
+- Never-exempt class 1: no secret in the realm file, the repo or a log. Only placeholders and local-only .env.example values.
+- Class 2: only mock-cis holds account.internal; no user token gets an internal audience; ops-admin only for ops; /internal never routed.
+- Class 4: no names or emails in nginx logs. The default access log carries the request line only, and query strings have no PII here.
+- Same config locally and in Azure: issuer and JWKS from env.
+
+**Size band.** L (301-1,000): about 250 realm JSON, 70 nginx, 300 tests, 40 compose, lane-stack and CI.
+**Re-plan trigger.** Over about 1,500 code lines, placeholder substitution not working, or review round 3.
+**Counsel.** Yes (flagged, L, seams with Services, UI and NIS-26). Situational seat: Compliance and security (auth, secrets).
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
@@ -49,4 +144,75 @@ From NIS-2 (John, 2026-12-05): `tools/dev/lane-stack.sh down` stops the process 
 - VITE_OIDC_SCOPES: "openid profile email" locally; Azure adds the API scope and offline_access (NIS-26).
 - VITE_IDP_LABEL: "Keycloak" locally, "Microsoft" in Azure.
 Add them to .env.example and, per lane, to tools/dev/lane-stack.sh. The client's redirect URIs are <portal origin>/auth/callback and <portal origin>/. Optional: VITE_API_MOCKS=true serves /api from the generated mocks, in dev builds only.
+
+2026-12-05 13:40 ET, Platform (nisource-interview-95):
+- Correction: the plan's heading stamp "13:52 ET" was a guess. The plan was written at about 13:36 ET.
+- Spike done (throwaway container, removed): Keycloak 26.8 resolves ${ENV} placeholders in an imported realm. The client secret came from env, and the literal placeholder was refused. Plan approach 1 holds.
+- Seam from NIS-16 (Services, nisource-interview-9d): services read roles from ONE claim path per environment. JWT_ROLE_CLAIM=realm_access.roles locally; required, no default. So customer, ops-admin, cis.internal and account.internal are all realm roles (as planned). Compose x-service gets JWT_ROLE_CLAIM=realm_access.roles beside JWT_ISSUER_URI and JWT_JWK_SET_URI (plan step 2 adds this key). Services adds CIS_DB_* and SEED to .env.example in their own PR.
+- Promised Services: add services/service-security/ and services/test-support/ to the Services row of docs/process/lanes.md. It's a rule-file change, so it gets its own small card, not this PR. Until then Services treats them as Services under the services/pom.xml shared-file rule.
+
+## Senior Counsel — plan (2026-12-05 13:45 ET)
+**Seats:** Investigator, then User advocate, Risk steward, Architect, Pragmatist. Situational: Compliance and security (trigger: auth, roles, audiences, secrets). No Operator: no Azure resource. Reports: docs/evidence/NIS-21/counsel/ (in the PR). The worktree was unchanged by the seats.
+**Facts (Investigator, changed the plan):**
+- /api/me answers Spring's 404 on main, not 502. The portal then shows its error page (it fails closed on /me).
+- nginx's default log also carries addr, referer, UA and XFF. Still no PII on these routes.
+- Keycloak and nginx are architecture.md §4, not ADR-006.
+- No forest tool in this project.
+- A bare `docker compose` in a worktree drives upd-main.
+- The ops user lacks name and email: Keycloak's profile check stops login, and Me requires them.
+**Agreement (all seats):** shape and scope right; per-stack PORTAL_ORIGIN over five static origins; all four service clients now; one PR.
+**Splits:**
+- CORS deletion proof: Risk says cut (bearer-only, no credentials); Security wants a lookalike-origin assertion added. VALUE, small: keep both assertions, drop CORS from the deletion list.
+- Fold the gateway test into the tools job (Pragmatist trim #2) vs a separate stack job. FACT (checked): the tools job runs on macos-latest, which has no Docker. A separate ubuntu job is needed.
+- stack job permissions: Security says its own block; Risk says inherit. FACT: ci.yml sets top-level contents: read, so it inherits. No block.
+- No SAFETY SPLIT: every never-exempt finding is adopted in this card.
+**Slope:** flat. About +60 lines (tests and realm flags), every fact in one home.
+**Plan amendments (adopted, ranked):**
+1. Class 1:
+   - Export the realm to the scratchpad only, never local/keycloak/.
+   - Remove all KeyProvider components and user credentials; Keycloak generates keys on import. Keep UserProfileProvider.
+   - test-realm fails on any secret, password, privateKey, certificate, secretData, credentialData, hashedSaltedValue or salt value that is not empty or ${…}, on any KeyProvider, and on long base64 runs.
+   - Proved by planting a fake privateKey.
+2. Class 2, token asserts:
+   - jordan has no ops-admin; ops has no customer.
+   - default-roles-demo-utility holds none of the four app roles.
+   - Service tokens have no account-api aud and no user role.
+   - A client-credentials token from keycloak:8080 has iss == compose's JWT_ISSUER_URI.
+   - The lookalike origin http://localhost:5183.evil.test gets no ACAO.
+3. Me contract: ops = Avery Patel, a.patel@example.com. Both users emailVerified, no required actions, non-temporary passwords. name, given_name and email asserted in the ACCESS token for both.
+4. Realm flags:
+   - displayName "Demo Utility Co.".
+   - Registration, reset-password and remember-me off.
+   - loginWithEmailAllowed false (class 4: a typed email never reaches Keycloak's failed-login WARN).
+   - unmanagedAttributePolicy absent.
+   - Implicit flow and token exchange off.
+   - Service clients: no standard flow, no direct grants, no redirect URIs.
+   - "/" as post-logout only.
+   - SSO idle 2 h.
+5. nginx: the 400 rule reads $request_uri; proxy_pass carries no URI part (raw URI to upstream); conf.d writable via the templates dir; PORTAL_ORIGIN built once (a YAML anchor).
+6. test-realm and the stack job run compose with an explicit -p (upd-nis21-test), never bare. The CI job copies .env.example to .env. No set -x and no whole tokens in logs.
+7. Names: client ids and <SVC>_CLIENT_SECRET keys get ONE home, architecture.md §5 (this card). Services restates them on NIS-15.
+8. Step 7 drive proves: the login, the redirect back to /auth/callback, and a real token through the gateway with CORS, by curl. The Overview screen waits on /me (NIS-9's AC).
+9. Text: §4, not ADR-006. Drop the forest-tool line. Correct the nginx log line.
+10. Re-plan trigger: about 1,300 code lines, or not merged by Sun 12:00 ET.
+**Seam notes to write:**
+- NIS-16: filter default-roles-*, offline_access and uma_authorization out of Me.roles.
+- NIS-15: client ids and secret keys from §5.
+- NIS-26 and NIS-15: Azure token source (managed identity vs Key Vault-referenced secret) is open. If we do nothing, the services' token code works only against Keycloak on Monday.
+- NIS-24: one PORTAL_ORIGIN cannot hold the tunnel origin; it adds a second variable.
+**Dropped:** CORS deletion proof (no credentials, so it's ceremony). A separate permissions block for the stack job (it inherits contents: read).
+**Mechanism:** "a realm or IdP export is scrubbed of keys and hashes before commit" belongs in card-review.md §1 flagged paths, with local/keycloak and local/nginx added. Proposed to John, not done here.
+changed: plan grows by the ten amendments above; band stays L.
+became: class-1 key and hash scrub, class-2 role and issuer asserts, class-4 email-login off, Me-complete ops user.
+counsel paid: yes. The KeyProvider leak, ops profile dead end and missing ops-admin assert would each have cost a review round or worse.
+
+2026-12-05 14:10 ET, Platform: build progress and one scope addition.
+- Scope addition (Services' ask, from NIS-16's fail-fast startup): docker-compose.yml's mock-cis gets CIS_DB_URL, CIS_DB_USER=cis_svc, CIS_DB_PASSWORD (:-local-only-cis-db), SEED (:-true) and depends_on postgres healthy. About 10 lines in a file this card already edits. If left for later, the main stack's mock-cis stops starting once NIS-16 merges.
+- Approach change: the realm is HAND-WRITTEN through a generator, not exported from a running Keycloak. No export ever exists, so no key or hash can reach the repo (counsel amendment 1 holds a fortiori). The static check still guards it.
+- Green so far: tools/dev/test-gateway.sh (30 checks) and tools/dev/test-realm.sh (static 3, live 46; about 4 min with Keycloak start). test-ports.sh passes.
+- Found while building:
+  - Keycloak marks its login cookies Secure; Python's cookie jar drops them over http, so the test keeps its own per-host jar.
+  - nginx quoted regexes eat a literal \\; the reject rule uses PCRE \x5c and \x3b.
+  - Keycloak's jboss-logging still logs LOGIN_ERROR events with eventsEnabled=false. They hold the clientId and the error; the typed username appears only when a login uses it, and email login is off.
+- Next: the CI stack job, architecture.md §5, guard proofs, the drive on the platform stack, the PR.
 <!-- SECTION:NOTES:END -->

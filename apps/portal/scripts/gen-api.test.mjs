@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { server } from '../src/test/server';
 import { examples, handlers, operations, respondWith } from '../src/api/generated/mocks';
-import { collectOperations, deref, renderMocks, SPEC_PATH } from './gen-api.mjs';
+import { schemas } from '../src/api/generated/schemas';
+import { collectOperations, deref, renderMocks, renderSchemas, SPEC_PATH } from './gen-api.mjs';
 
 const spec = parse(await readFile(SPEC_PATH, 'utf8'), { maxAliasCount: -1 });
 const origin = 'http://localhost:5183';
@@ -55,6 +56,12 @@ describe('gen-api', () => {
     const notFound = await fetch(`${origin}/api/service-requests/SR-99999`);
     expect(notFound.status).toBe(404);
     expect(notFound.headers.get('content-type')).toContain('application/problem+json');
+  });
+
+  it('writes the contract\'s schemas verbatim, so forms read limits from the yaml', () => {
+    expect(schemas).toEqual(spec.components.schemas);
+    expect(schemas.Address.properties.postalCode.pattern).toBe(spec.components.schemas.Address.properties.postalCode.pattern);
+    expect(renderSchemas(spec)).not.toContain('/internal');
   });
 
   it('refuses external and unresolved $refs', () => {
