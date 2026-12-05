@@ -7,8 +7,8 @@ lane restates it on that card before either side builds (`docs/process/lanes.md`
 |---|---|---|---|---|
 | HTTP APIs (RATIFIED, NIS-4) | [account-api.md](account-api.md) | `contracts/account-api.openapi.yaml`, `contracts/cis-internal.openapi.yaml` | Services | UI |
 | Events (RATIFIED, NIS-5) | [events.md](events.md) | `contracts/events/*.schema.json`, `topics.json`, `services/contracts-java`; lookup: `contracts/account-internal.openapi.yaml` | Services | Data, Notification Worker owner |
-| Database | [database.md](database.md) | Flyway migrations per service | Data | Services |
-| Payment file | [payment-file.md](payment-file.md) | `local/sample-files/` + parser tests | Data | UI (ops screen texts) |
+| Database (RATIFIED, NIS-6) | [database.md](database.md) | Flyway migrations per service | Data | Services |
+| Payment file (RATIFIED, NIS-7) | [payment-file.md](payment-file.md) | `local/sample-files/` + parser tests | Data | UI (ops screen texts) |
 
 A change to a ratified contract is its own card, with the same restatement, and counsel review
 (`docs/process/counsel.md`).

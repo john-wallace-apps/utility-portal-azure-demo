@@ -129,3 +129,9 @@ during implementation; group by topic.
   schema, so a broad `GRANT SELECT ON ALL TABLES` there also exposes it.
 - Postgres image (NIS-6): `/docker-entrypoint-initdb.d` runs only on an empty data volume. An existing
   volume never picks up new init scripts; remove the volume once.
+- Sample data (NIS-7): a generated sample that names seeded rows keeps its copies honest with a test
+  that checks the committed files against the seeded database, not with a second hand-typed list.
+  Read expected counts from the OpenAPI example when one exists, so the mock and the live run cannot
+  disagree. A deterministic generator needs a fixed-seed PRNG (mulberry32) and an exact total
+  spread a cent at a time. A unique `file_name` means a demo file can be dropped once per database:
+  plan the rehearsal reset.

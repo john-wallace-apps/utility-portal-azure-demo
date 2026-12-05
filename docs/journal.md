@@ -131,3 +131,19 @@ discoveries. Summary level. Newest at the bottom.
   The Azure roles went to a new NIS-34 (Platform, high). The payment-run history is seeded.
 - Found while building: a login's default `search_path` (`"$user", public`) finds none of its tables.
   The bootstrap now sets each login's `search_path` to its schema, so services need no client setting.
+
+## 2026-12-05 13:35 (Sat) — NIS-7 (payment file contract), Data, nisource-interview-3a
+- Picked up Data from nisource-interview-d4 (live handoff). Plan, then counsel (the Investigator plus
+  the core four).
+- Clash wider than the card said: the bad-header sample `PAY-20261201.csv` was also a seeded run, so
+  it would never have reached the header check. All live samples renamed: 1204 (demo), 1206 (clean),
+  1207 (bad header).
+- Counsel changed:
+  - precedence into two stages, by who decides (processor, then CIS). One flat list would have made
+    NIS-19 send in-file repeats, and a payment could count twice in the run record (class 3);
+  - in-file dedupe "against the first occurrence SENT", from NIS-19's note, into the contract;
+  - the re-drop rule now points at database.md;
+  - the demo account left out of the cycled rows (it would have gone about $3,000 negative);
+  - the test reads PAY-20261204's numbers from the account-api example (one home).
+- The generator is Node, no dependencies, a seeded PRNG, byte-identical output. SampleFilesTest checks
+  the files against the seeded database; 8 guards proven by planting.
