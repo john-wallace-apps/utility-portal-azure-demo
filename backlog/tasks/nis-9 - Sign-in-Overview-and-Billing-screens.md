@@ -1,11 +1,11 @@
 ---
 id: NIS-9
 title: 'Sign-in, Overview and Billing screens'
-status: UI
+status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05T05:34:50Z'
-updated_date: '2026-12-05 20:10'
+updated_date: '2026-12-05 20:12'
 labels:
   - sat
 dependencies:
