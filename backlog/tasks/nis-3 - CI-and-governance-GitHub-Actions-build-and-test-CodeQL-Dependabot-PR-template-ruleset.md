@@ -3,11 +3,11 @@ id: NIS-3
 title: >-
   CI and governance: GitHub Actions build and test, CodeQL, Dependabot, PR
   template, ruleset
-status: In Progress
+status: Done
 assignee:
   - platform
 created_date: '2026-12-05T05:34:47Z'
-updated_date: '2026-12-05 08:33'
+updated_date: '2026-12-05 16:43'
 labels:
   - sat
   - foundation
@@ -183,4 +183,22 @@ Reviewer: `reviewer` agent type, confirmed loaded.
 - Review: 2 rounds. Round 1 had 2 FIX NOW, both fixed, plus 3 wording fixes; round 2 converged with no FIX NOW.
 - ACs 1, 2, 3 and 5 are checked. AC #4 is open: the files exist, but John has not applied the rulesets.
 - WAITING ON JOHN: (1) bypass shape (admin role vs deploy key); (2) Dependabot security updates on/off; (3) Done now with AC #4 recorded as awaiting John, or stay In Progress until he applies the rulesets. Also R2-F2: whether to card a "never --admin" line in nis-implement step 8.
+
+2026-12-05 John's words, verbatim, on the four questions. 1 (bypass: admin role now vs deploy key): "1. agreed". 2 (Dependabot security updates): "2. off". 3 (Done now, AC #4 awaiting John): "3. ok". 4 (card a "never --admin" line): "4. ok", carded as NIS-35 (Later).
+
+## Closing note
+Shipped in PR #3 (f994094):
+- ci.yml: services and portal on ubuntu, tools on macOS.
+- codeql.yml: java-kotlin and javascript-typescript, build-mode none, security-extended; PR, push to main and weekly.
+- dependabot.yml: four ecosystems, majors ignored.
+- PR template.
+- Two rulesets as JSON: main-history with no bypass, and main-merge-gate with the admin role as bypass (John's choice).
+- docs/process/ruleset.md, .nvmrc 22.
+- Evidence in docs/evidence/NIS-3/: probe.md and the counsel reports.
+
+Size: planned M -> actual 186 code / 21 comment / 0 test / 10 prose.
+Review: 2 rounds, converged.
+CodeQL: 0 open alerts on PR #3.
+
+**AC #4 is open, awaiting John:** he applies both rulesets per docs/process/ruleset.md "Apply", then the "Verify" steps run. That includes testing plain `gh pr merge` on a red PR, which feeds NIS-35. Dependabot security updates stay OFF until after the demo (John).
 <!-- SECTION:NOTES:END -->
