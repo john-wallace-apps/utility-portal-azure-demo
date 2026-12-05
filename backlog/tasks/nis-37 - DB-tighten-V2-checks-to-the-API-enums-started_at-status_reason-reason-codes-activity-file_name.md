@@ -7,7 +7,7 @@ status: Data
 assignee:
   - data
 created_date: '2026-12-05 17:16'
-updated_date: '2026-12-05 17:16'
+updated_date: '2026-12-05 17:41'
 labels:
   - later-ok
 dependencies:
@@ -39,3 +39,13 @@ Fix: one `V2__` per affected schema (about 6 lines), with tests, and the seed pa
 - [ ] #2 Seeded SR-10311 payload validates as a NewStartRequest
 - [ ] #3 database.md updated; John's word recorded (contract change)
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 (Data): added from NIS-6 review round 2 (DEFERs):
+- F3: the cross-schema catalog test misses column-level grants and materialized or foreign relations. Add has_any_column_privilege, and relkind 'm' and 'f'. If we do nothing: a column grant into payment_ops goes unseen.
+- F4: cis.work_item accepts REJECTED with no reason_code/reason_text, and a cis_order_number while not CONFIRMED. Add a CHECK and 2 tests.
+- F5: the seeded SR-10311 correlation_id 'corr-2b81d0e4-5c1a' breaks the API's '^[0-9a-f]{32}$'. Change the seed value (account R__seed.sql).
+- F6: the second clause of service_request_rejection (code and text both null or both set) has no refused case and no deletion proof.
+<!-- SECTION:NOTES:END -->
