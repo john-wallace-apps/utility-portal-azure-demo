@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05 17:05'
-updated_date: '2026-12-05 17:36'
+updated_date: '2026-12-05 17:45'
 labels: []
 dependencies: []
 priority: medium
@@ -148,4 +148,7 @@ counsel paid: yes. Without it the build would have shipped a case-13 probe that 
 Next: John's word on AC #3 (change card-lock) and on the case 9/11 split.
 
 2026-12-05 12:36 ET, correction: the times in my earlier notes were guessed, not read from date. From the board commits: plan 12:2x (not 12:58), seam-note batch and prototype note about 12:30 (not 13:05/13:08), counsel synthesis 12:36. Times from `date` only from here on.
+
+2026-12-05 12:45 ET: a second flake, reported by Data (nisource-interview-d4). CI run 47549260301 (17:41:47Z) on PR #8 (NIS-6, which touches nothing under tools/): "FAIL main and worktree: notes lost (5 of 6)", case 13. Data re-ran the job.
+Case 13 starts with NO stale lock, so the put-back window needs a reclaim to begin with. Most likely, then, the liveness check misread a LIVE holder: holder_alive = kill -0 plus a ps|grep for card-lock, a false negative under CI load. card-lock then renames the live lock aside, finds the same pid, and removes it: a steal. Not reproduced; inference from the code. The lockf design has no liveness check and no reclaim, so it removes this path too. AC #2 widens: the whole suite, not only case 10, passes 50 consecutive local runs and in CI.
 <!-- SECTION:NOTES:END -->
