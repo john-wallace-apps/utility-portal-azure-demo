@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:46Z'
-updated_date: '2026-12-05 05:58'
+updated_date: '2026-12-05 06:08'
 labels:
   - sat
   - foundation
@@ -97,3 +97,13 @@ Plan v1, 2026-12-05 (Platform). Reviewed by John instead of the counsel (this ca
 
 **Re-plan trigger.** Over about 1,500 code lines, or review round 3.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 John approved plan v1: (1) no PATH install, call by path; (2) approved to pass 1,000 lines before code; (3) plan approved with three additions:
+(a) the claude-lane, resume-lane and compact-reorient wrappers default CLAUDE_LANES_PROJECT to utility-portal-azure-demo themselves (a terminal run after a crash reads the same roster); keep the settings.json entry too.
+(b) confirm card-lock's lock file lives where every worktree sees it (git common dir or ~/.claude-data), and add a test that takes the lock from two worktrees.
+(c) nis-implement's merge step handles "no checks configured" (CI arrives with NIS-3) as local tests plus review, without hanging on gh pr checks --watch.
+Reviewer: a general-purpose agent. After merge: refresh the shared root and tell the NIS-2 session to re-read .claude/CLAUDE.md and the skills.
+<!-- SECTION:NOTES:END -->
