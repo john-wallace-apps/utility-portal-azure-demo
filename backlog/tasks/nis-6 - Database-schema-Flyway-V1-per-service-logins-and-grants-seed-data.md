@@ -1,10 +1,11 @@
 ---
 id: NIS-6
 title: 'Database schema: Flyway V1 per service, logins and grants, seed data'
-status: Data
+status: In Progress
 assignee:
   - data
 created_date: '2026-12-05T05:34:48Z'
+updated_date: '2026-12-05 08:05'
 labels:
   - sat
   - contract
