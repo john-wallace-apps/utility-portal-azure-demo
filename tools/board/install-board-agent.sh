@@ -82,13 +82,20 @@ EOF
 plutil -lint "$PLIST.new" >/dev/null
 mv -f "$PLIST.new" "$PLIST"
 
+# bootout is asynchronous: bootstrapping while the old copy is still being torn down fails with
+# "Bootstrap failed: 5: Input/output error". Wait for it to be gone, then bootstrap with retries.
 launchctl bootout "$DOMAIN/$LABEL" 2>/dev/null || true
-launchctl bootstrap "$DOMAIN" "$PLIST"
+for _ in $(seq 1 20); do launchctl print "$DOMAIN/$LABEL" >/dev/null 2>&1 || break; sleep 0.5; done
+for try in 1 2 3; do
+  launchctl bootstrap "$DOMAIN" "$PLIST" 2>/dev/null && break
+  [ "$try" = 3 ] && { echo "FAILED: launchctl bootstrap $DOMAIN $PLIST (3 tries)" >&2; exit 1; }
+  sleep 2
+done
 
 # Read it back: the board must be LISTENING on its port (Stocker TASK-1212: a board can come up on
 # the next free port instead and look fine).
 for _ in $(seq 1 20); do
-  if lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
+  if lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1 && launchctl list "$LABEL" >/dev/null 2>&1; then
     echo "OK: $LABEL listening on http://localhost:$PORT (log: $LOG)"
     exit 0
   fi
