@@ -67,9 +67,12 @@ payments). There is no request-list endpoint and no paging cursor (`limit` only)
 | `POST /payments:batch` | Payment Processor |
 
 **The payments batch (class 3)** returns exactly one result per row: `POSTED`, `DUPLICATE` (the ledger
-is never touched; `original` names the posting run and date, so the processor recognises a resend of
-its own batch) or `ACCOUNT_NOT_FOUND`. More than 500 rows, or a malformed row, is 422 for the whole
-batch with nothing posted. Each row commits on its own, so a 5xx or timeout is safe to resend.
+is never touched; `original` names the posting's run, null for seeded history, and date) or
+`ACCOUNT_NOT_FOUND`. The processor removes repeats within the whole file before batching
+(quarantined as `DUPLICATE_PAYMENT_ID`), so a `DUPLICATE` naming its own run can only be a resend of
+a row it already sent (a lost response) and counts as posted; the same id twice in one request is
+422. More than 500 rows, or a malformed row, is 422 for the whole batch with nothing posted. Each row
+commits on its own, so a 5xx or timeout is safe to resend. Run ids are opaque (uuids).
 
 ## Generated portal code
 

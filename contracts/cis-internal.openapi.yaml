@@ -151,9 +151,14 @@ paths:
         - The response has exactly one result per request row, keyed by `paymentId`, in request order.
         - `POSTED`: written to the ledger now. `DUPLICATE`: `paymentId` is already in the ledger
           (primary key); the ledger is NOT touched, even if the amount differs. `original` names the
-          posting run and date, so a caller that resends its own batch (lost response) sees its own
-          `runId` and treats the row as posted. `ACCOUNT_NOT_FOUND`: no such account; nothing posted.
-        - Duplicate `paymentId`s within one request: the first is processed, later ones are `DUPLICATE`.
+          posting's run (null for a payment posted without one, e.g. seeded history) and date.
+          `ACCOUNT_NOT_FOUND`: no such account; nothing posted.
+        - **The caller removes repeats within the whole file before batching** and quarantines each
+          later repeat as `DUPLICATE_PAYMENT_ID` (payment-file.md). So a `DUPLICATE` whose
+          `original.runId` equals the caller's own run can only be a resend of a row that run
+          already sent (a lost response), and the caller counts it as posted; any other `DUPLICATE`
+          is quarantined as `DUPLICATE_PAYMENT_ID`.
+        - The same `paymentId` twice in one request is 422 for the whole batch (a caller bug).
         - More than 500 rows, or a malformed row, is 422 for the whole batch and nothing is posted.
         - Each row commits on its own; a 5xx or a timeout is safe to resend with the same body.
       requestBody:
@@ -162,7 +167,7 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/PaymentBatch' }
             example:
-              runId: RUN-20261202-0206
+              runId: 00000000-0000-4000-8000-000000001202
               fileName: PAY-20261202.csv
               payments:
                 - { paymentId: BANK-20261202-000117, accountId: 0000-1234-56, amount: '96.20', currency: USD, paidOn: '2026-12-01', method: BANK_BILL_PAY }
@@ -175,14 +180,14 @@ paths:
               examples:
                 posted:
                   value:
-                    runId: RUN-20261202-0206
+                    runId: 00000000-0000-4000-8000-000000001202
                     results:
                       - { paymentId: BANK-20261202-000117, outcome: POSTED, postedAt: '2026-12-02T07:06:41Z', original: null }
                 duplicate:
                   value:
-                    runId: RUN-20261204-0206
+                    runId: 00000000-0000-4000-8000-000000001204
                     results:
-                      - { paymentId: BANK-20261203-000877, outcome: DUPLICATE, postedAt: null, original: { runId: RUN-20261203-0205, postedOn: '2026-12-03' } }
+                      - { paymentId: BANK-20261203-000877, outcome: DUPLICATE, postedAt: null, original: { runId: 00000000-0000-4000-8000-000000001203, postedOn: '2026-12-03' } }
                       - { paymentId: BANK-20261204-000212, outcome: ACCOUNT_NOT_FOUND, postedAt: null, original: null }
         '401': { $ref: '#/components/responses/Problem' }
         '403': { $ref: '#/components/responses/Problem' }
@@ -220,7 +225,7 @@ components:
       type: object
       required: [runId, fileName, payments]
       properties:
-        runId: { type: string }
+        runId: { type: string, description: Opaque (a uuid in payment_ops). }
         fileName: { type: string }
         payments:
           type: array
@@ -256,5 +261,5 @@ components:
                 description: "Set when DUPLICATE: the posting that already holds this paymentId."
                 required: [runId, postedOn]
                 properties:
-                  runId: { type: string }
+                  runId: { type: string, nullable: true, description: Opaque; null when the payment was posted without a run. }
                   postedOn: { type: string, format: date }

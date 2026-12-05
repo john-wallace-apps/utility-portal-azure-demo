@@ -134,7 +134,7 @@ paths:
                   value:
                     - { kind: REQUEST, requestId: SR-10482, requestType: MOVE, status: SENT_TO_BILLING, occurredAt: '2026-12-04T14:15:02Z' }
                     - { kind: PAYMENT, paymentId: BANK-20261202-000117, amount: '96.20', fileName: PAY-20261202.csv, occurredAt: '2026-12-02T07:06:41Z' }
-                    - { kind: BILL, statementId: ST-202611, amount: '128.47', statementMonth: 2026-11, occurredAt: '2026-11-28T09:00:00Z' }
+                    - { kind: BILL, statementId: ST-0000-1234-56-2026-11, amount: '128.47', statementMonth: 2026-11, occurredAt: '2026-11-28T09:00:00Z' }
                     - { kind: REQUEST, requestId: SR-10311, requestType: START, status: CONFIRMED, occurredAt: '2026-11-15T15:20:00Z' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -159,10 +159,10 @@ paths:
               examples:
                 default:
                   value:
-                    - { id: ST-202611, statementMonth: 2026-11, periodStart: '2026-10-29', periodEnd: '2026-11-26', amount: '128.47', dueDate: '2026-12-18' }
-                    - { id: ST-202610, statementMonth: 2026-10, periodStart: '2026-09-29', periodEnd: '2026-10-28', amount: '96.20', dueDate: '2026-11-18' }
-                    - { id: ST-202609, statementMonth: 2026-09, periodStart: '2026-08-29', periodEnd: '2026-09-28', amount: '64.85', dueDate: '2026-10-18' }
-                    - { id: ST-202608, statementMonth: 2026-08, periodStart: '2026-07-30', periodEnd: '2026-08-28', amount: '58.12', dueDate: '2026-09-18' }
+                    - { id: ST-0000-1234-56-2026-11, statementMonth: 2026-11, periodStart: '2026-10-29', periodEnd: '2026-11-26', amount: '128.47', dueDate: '2026-12-18' }
+                    - { id: ST-0000-1234-56-2026-10, statementMonth: 2026-10, periodStart: '2026-09-29', periodEnd: '2026-10-28', amount: '96.20', dueDate: '2026-11-18' }
+                    - { id: ST-0000-1234-56-2026-09, statementMonth: 2026-09, periodStart: '2026-08-29', periodEnd: '2026-09-28', amount: '64.85', dueDate: '2026-10-18' }
+                    - { id: ST-0000-1234-56-2026-08, statementMonth: 2026-08, periodStart: '2026-07-30', periodEnd: '2026-08-28', amount: '58.12', dueDate: '2026-09-18' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
@@ -187,8 +187,8 @@ paths:
                 default:
                   value:
                     - { id: BANK-20261202-000117, postedOn: '2026-12-02', amount: '96.20', method: BANK_BILL_PAY, fileName: PAY-20261202.csv, status: POSTED }
-                    - { id: BANK-20261103-000452, postedOn: '2026-11-03', amount: '64.85', method: BANK_BILL_PAY, fileName: PAY-20261103.csv, status: POSTED }
-                    - { id: BANK-20261002-000231, postedOn: '2026-10-02', amount: '58.12', method: BANK_BILL_PAY, fileName: PAY-20261002.csv, status: POSTED }
+                    - { id: BANK-20261103-000117, postedOn: '2026-11-03', amount: '64.85', method: BANK_BILL_PAY, fileName: PAY-20261103.csv, status: POSTED }
+                    - { id: BANK-20261002-000117, postedOn: '2026-10-02', amount: '58.12', method: BANK_BILL_PAY, fileName: PAY-20261002.csv, status: POSTED }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
@@ -566,13 +566,13 @@ paths:
               examples:
                 default:
                   value:
-                    - { runId: RUN-20261204-0206, fileName: PAY-20261204.csv, receivedAt: '2026-12-04T07:06:00Z', startedAt: '2026-12-04T07:06:02Z', finishedAt: '2026-12-04T07:06:43Z', status: NEEDS_REVIEW, statusReason: null, rowsTotal: 1845, rowsPosted: 1842, rowsQuarantined: 3, postedAmount: '171306.18' }
-                    - { runId: RUN-20261203-0205, fileName: PAY-20261203.csv, receivedAt: '2026-12-03T07:05:00Z', startedAt: '2026-12-03T07:05:01Z', finishedAt: '2026-12-03T07:05:37Z', status: POSTED, statusReason: null, rowsTotal: 1611, rowsPosted: 1611, rowsQuarantined: 0, postedAmount: '149872.40' }
-                    - { runId: RUN-20261202-0206, fileName: PAY-20261202.csv, receivedAt: '2026-12-02T07:06:00Z', startedAt: '2026-12-02T07:06:01Z', finishedAt: '2026-12-02T07:06:41Z', status: POSTED, statusReason: null, rowsTotal: 1977, rowsPosted: 1977, rowsQuarantined: 0, postedAmount: '183940.55' }
-                    - { runId: RUN-20261201-0209, fileName: PAY-20261201.csv, receivedAt: '2026-12-01T07:09:00Z', startedAt: '2026-12-01T07:09:01Z', finishedAt: '2026-12-01T07:09:01Z', status: REJECTED, statusReason: BAD_HEADER, rowsTotal: null, rowsPosted: 0, rowsQuarantined: null, postedAmount: '0.00' }
+                    - { runId: 00000000-0000-4000-8000-000000001204, fileName: PAY-20261204.csv, receivedAt: '2026-12-04T07:06:00Z', startedAt: '2026-12-04T07:06:02Z', finishedAt: '2026-12-04T07:06:43Z', status: NEEDS_REVIEW, statusReason: null, rowsTotal: 1845, rowsPosted: 1842, rowsQuarantined: 3, postedAmount: '171306.18' }
+                    - { runId: 00000000-0000-4000-8000-000000001203, fileName: PAY-20261203.csv, receivedAt: '2026-12-03T07:05:00Z', startedAt: '2026-12-03T07:05:01Z', finishedAt: '2026-12-03T07:05:37Z', status: POSTED, statusReason: null, rowsTotal: 1611, rowsPosted: 1611, rowsQuarantined: 0, postedAmount: '149872.40' }
+                    - { runId: 00000000-0000-4000-8000-000000001202, fileName: PAY-20261202.csv, receivedAt: '2026-12-02T07:06:00Z', startedAt: '2026-12-02T07:06:01Z', finishedAt: '2026-12-02T07:06:41Z', status: POSTED, statusReason: null, rowsTotal: 1977, rowsPosted: 1977, rowsQuarantined: 0, postedAmount: '183940.55' }
+                    - { runId: 00000000-0000-4000-8000-000000001201, fileName: PAY-20261201.csv, receivedAt: '2026-12-01T07:09:00Z', startedAt: '2026-12-01T07:09:01Z', finishedAt: '2026-12-01T07:09:01Z', status: REJECTED, statusReason: BAD_HEADER, rowsTotal: null, rowsPosted: 0, rowsQuarantined: null, postedAmount: '0.00' }
                 running:
                   value:
-                    - { runId: RUN-20261205-0204, fileName: PAY-20261205.csv, receivedAt: '2026-12-05T07:04:00Z', startedAt: '2026-12-05T07:04:01Z', finishedAt: null, status: RUNNING, statusReason: null, rowsTotal: null, rowsPosted: 0, rowsQuarantined: null, postedAmount: '0.00' }
+                    - { runId: 00000000-0000-4000-8000-000000001205, fileName: PAY-20261205.csv, receivedAt: '2026-12-05T07:04:00Z', startedAt: '2026-12-05T07:04:01Z', finishedAt: null, status: RUNNING, statusReason: null, rowsTotal: null, rowsPosted: 0, rowsQuarantined: null, postedAmount: '0.00' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
@@ -601,9 +601,9 @@ paths:
               examples:
                 default:
                   value:
-                    - { rowNumber: 212, paymentId: BANK-20261204-000212, accountId: 0000-9981-02, amountRaw: '54.10', reasonCode: ACCOUNT_NOT_FOUND, detail: null }
-                    - { rowNumber: 877, paymentId: BANK-20261203-000877, accountId: 0000-4410-77, amountRaw: '120.00', reasonCode: DUPLICATE_PAYMENT_ID, detail: 'Already posted 2026-12-03 in RUN-20261203-0205' }
-                    - { rowNumber: 1503, paymentId: BANK-20261204-001503, accountId: 0000-2307-15, amountRaw: 12O.50, reasonCode: BAD_AMOUNT, detail: null }
+                    - { rowNumber: 212, accountId: 0000-9981-02, amountRaw: '54.10', reasonCode: ACCOUNT_NOT_FOUND, detail: null }
+                    - { rowNumber: 877, accountId: 0000-4410-77, amountRaw: '120.00', reasonCode: DUPLICATE_PAYMENT_ID, detail: 'Already posted 2026-12-03 in 00000000-0000-4000-8000-000000001203' }
+                    - { rowNumber: 1503, accountId: 0000-2307-15, amountRaw: 12O.50, reasonCode: BAD_AMOUNT, detail: null }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -963,7 +963,7 @@ components:
       required: [id, postedOn, amount, method, fileName, status]
       properties:
         id: { type: string, description: The bank's payment id. }
-        postedOn: { type: string, format: date }
+        postedOn: { type: string, format: date, description: The business day of posting (America/New_York). }
         amount: { $ref: '#/components/schemas/Money' }
         method: { $ref: '#/components/schemas/PaymentMethod' }
         fileName: { type: string }
@@ -1175,7 +1175,7 @@ components:
       type: object
       required: [runId, fileName, receivedAt, startedAt, finishedAt, status, statusReason, rowsTotal, rowsPosted, rowsQuarantined, postedAmount]
       properties:
-        runId: { type: string }
+        runId: { type: string, description: Opaque (a uuid in payment_ops). }
         fileName: { type: string }
         receivedAt: { type: string, format: date-time }
         startedAt: { type: string, format: date-time }
@@ -1188,10 +1188,9 @@ components:
         postedAmount: { $ref: '#/components/schemas/Money' }
     QuarantinedRow:
       type: object
-      required: [rowNumber, paymentId, accountId, amountRaw, reasonCode, detail]
+      required: [rowNumber, accountId, amountRaw, reasonCode, detail]
       properties:
         rowNumber: { type: integer, minimum: 1 }
-        paymentId: { type: string, nullable: true, description: As written in the file. }
         accountId: { type: string, nullable: true, description: As written in the file (may not be valid). }
         amountRaw: { type: string, nullable: true, description: 'As written in the file; never parsed.' }
         reasonCode:
