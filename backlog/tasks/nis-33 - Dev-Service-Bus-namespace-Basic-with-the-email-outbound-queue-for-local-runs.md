@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T06:20:06Z'
-updated_date: '2026-12-05 21:25'
+updated_date: '2026-12-05 21:28'
 labels:
   - sat
 dependencies: []
@@ -116,4 +116,7 @@ changed:
 - kind: wording · else: user · seat: counsel-user-advocate · tag and README say delete after 2026-12-09; no "nis" in Azure names
 became: knowledge-base line (CI tools job is macOS)
 counsel paid: <written at Done>
+
+2026-12-05 16:28 ET (Platform, nisource-interview-6a): built in wt/NIS-33 at 55719f2 (branch NIS-33-dev-servicebus, not pushed): module, dev entry, servicebus-dev.sh, test-servicebus.sh (CI tools step), README, journal, KB. test-servicebus and test-ports pass under /bin/bash 3.2; every guard proven by deletion (docs/evidence/NIS-33/guard-proofs.md). Size so far M: 137 code / 15 comment / 63 test (the plan re-banded to M by counsel).
+WAITING ON JOHN: (1) brew install azure-cli + az login + AZURE_SUBSCRIPTION_ID in the worktree's .env; (2) his word for the GATED first 'up' (rg-upd-dev + one Basic namespace in eastus2, about $0.05 per million operations, no hourly charge). Then: az bicep build evidence, up, show read-back, env, one SDK send/receive, PR, review.
 <!-- SECTION:NOTES:END -->
