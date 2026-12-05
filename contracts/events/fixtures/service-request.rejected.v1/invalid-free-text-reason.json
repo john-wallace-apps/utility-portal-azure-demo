@@ -1,0 +1,20 @@
+{
+  "specversion": "1.0",
+  "id": "1d7eae74-ecd0-577a-8142-1085929a1f5d",
+  "source": "/mock-cis",
+  "type": "com.demoutility.service-request.rejected.v1",
+  "subject": "SR-10482",
+  "time": "2026-12-04T14:15:02Z",
+  "datacontenttype": "application/json",
+  "traceparent": "00-7f3a9c210b6e4d2a9c5b1e8f3a7d6c40-b7ad6b7169203331-01",
+  "accountid": "0000-1234-56",
+  "data": {
+    "requestId": "SR-10482",
+    "accountId": "0000-1234-56",
+    "type": "MOVE",
+    "notifyEmail": true,
+    "rejectedAt": "2026-12-04T14:16:40Z",
+    "reasonCode": "ADDRESS_NOT_SERVICEABLE",
+    "reasonText": "Sorry, 118 Lakeview Drive is outside our area."
+  }
+}

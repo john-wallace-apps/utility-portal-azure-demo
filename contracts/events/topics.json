@@ -1,0 +1,11 @@
+{
+  "$comment": "The one home of the event topics (NIS-5). Read by contracts-java (Topics, checked by test), local Kafka topic creation and the Azure Bicep (six event hubs). Every topic is keyed by account id.",
+  "partitions": 3,
+  "deadLetterSuffix": ".dlt",
+  "deadLetterRetentionDays": 7,
+  "topics": [
+    { "name": "service-requests", "key": "accountId", "events": ["com.demoutility.service-request.requested.v1"], "producer": "account-service", "consumers": ["mock-cis"] },
+    { "name": "service-request-results", "key": "accountId", "events": ["com.demoutility.service-request.confirmed.v1", "com.demoutility.service-request.rejected.v1"], "producer": "mock-cis", "consumers": ["account-service", "notification-worker"] },
+    { "name": "payments", "key": "accountId", "events": ["com.demoutility.payment.posted.v1"], "producer": "payment-processor", "consumers": ["account-service", "notification-worker"] }
+  ]
+}

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "gen:api": "node scripts/gen-api.mjs",
-    "lint:api": "redocly lint ../../contracts/account-api.openapi.yaml ../../contracts/cis-internal.openapi.yaml --config ../../contracts/redocly.yaml",
+    "lint:api": "redocly lint ../../contracts/account-api.openapi.yaml ../../contracts/cis-internal.openapi.yaml ../../contracts/account-internal.openapi.yaml --config ../../contracts/redocly.yaml",
     "predev": "npm run gen:api",
     "dev": "vite",
     "prebuild": "npm run lint:api && npm run gen:api",

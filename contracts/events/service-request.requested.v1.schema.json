@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://demoutility.example/events/service-request.requested.v1.schema.json",
+  "title": "com.demoutility.service-request.requested.v1",
+  "description": "Thin event (John, 2026-12-05; ADR-008): ids, type, dates and flags only. No address, phone or note: the Mock CIS fetches the details from GET /internal/service-requests/{requestId} (contracts/account-internal.openapi.yaml). Topic service-requests, key accountId.",
+  "allOf": [{ "$ref": "envelope.schema.json" }],
+  "properties": {
+    "type": { "const": "com.demoutility.service-request.requested.v1" },
+    "source": { "const": "/account-service" },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requestId", "accountId", "type", "submittedAt", "notifyEmail"],
+      "properties": {
+        "requestId": { "$ref": "envelope.schema.json#/$defs/requestId" },
+        "accountId": { "$ref": "envelope.schema.json#/$defs/accountId" },
+        "type": { "$ref": "envelope.schema.json#/$defs/requestType" },
+        "submittedAt": { "$ref": "envelope.schema.json#/$defs/timestamp" },
+        "notifyEmail": { "type": "boolean" },
+        "stop": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["serviceAddressId", "date"],
+          "properties": {
+            "serviceAddressId": { "type": "string", "pattern": "^SA-[0-9]{4,}$" },
+            "date": { "$ref": "envelope.schema.json#/$defs/date" }
+          }
+        },
+        "start": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["date"],
+          "properties": { "date": { "$ref": "envelope.schema.json#/$defs/date" } }
+        },
+        "finalBill": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["delivery"],
+          "properties": { "delivery": { "enum": ["MAIL", "EMAIL"] } }
+        },
+        "finalReading": { "enum": ["REMOTE", "ON_SITE"] },
+        "hasMeterAccess": { "type": "boolean", "description": "True when the request carries meter-access details (looked up, never in the event)." }
+      },
+      "allOf": [
+        { "if": { "properties": { "type": { "const": "START" } } }, "then": { "required": ["start"], "not": { "required": ["stop"] } } },
+        { "if": { "properties": { "type": { "const": "STOP" } } }, "then": { "required": ["stop", "finalBill", "finalReading"], "not": { "required": ["start"] } } },
+        { "if": { "properties": { "type": { "const": "MOVE" } } }, "then": { "required": ["stop", "start"] } }
+      ]
+    }
+  }
+}

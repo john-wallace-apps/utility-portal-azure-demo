@@ -30,8 +30,9 @@ rule enforces it), enforced by an APIM policy in Azure and by every service itse
 - **Fail closed.** No account claim, or no `customer` role: 403 on customer operations. No
   `ops-admin`: 403 on ops operations. Another account's resource, or a malformed id: **404**, never
   403, so ids cannot be probed.
-- **Two audiences.** User tokens carry audience `account-api`; service tokens carry `cis-internal` and
-  role `cis.internal`. A user token on `/internal/**` is 403; a service token on `/api/**` is 403.
+- **Audiences.** User tokens carry audience `account-api`; service tokens carry an internal audience
+  (`cis-internal`, `account-internal`). A user token on `/internal/**` is 403; a service token on
+  `/api/**` is 403. The table of audiences, roles and the clients holding them is architecture.md §5.
 - **Idempotent submit.** `POST /api/service-requests` needs an `Idempotency-Key` (UUID), scoped per
   account: the same key and body returns the original 202 and body; the same key with a different
   body is 409; a missing or malformed key is 400. The portal makes one key per reviewed body.
