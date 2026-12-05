@@ -7,7 +7,9 @@ import com.demoutility.contracts.events.Enums.Delivery;
 import com.demoutility.contracts.events.Enums.FinalReading;
 import com.demoutility.contracts.events.Enums.RejectReasonCode;
 import com.demoutility.contracts.events.Enums.RequestType;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.lang.reflect.RecordComponent;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -60,6 +62,17 @@ class RecordSchemaParityTest {
         "0000-1234-56", every);
     assertThat(Contracts.schema("service-request.requested.v1").validate(Contracts.STRICT.valueToTree(event)))
         .isEmpty();
+  }
+
+  @Test
+  void aConsumerReadingOtherCannedWordingNeverRefusesTheEvent() throws Exception {
+    ObjectNode event = (ObjectNode) Contracts.json(
+        "events/fixtures/service-request.rejected.v1/valid-address-not-serviceable.json");
+    ((ObjectNode) event.get("data")).put("reasonText", "Older wording from another producer version.");
+    CloudEvent<ServiceRequestRejected> read = Contracts.STRICT.copy()
+        .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+        .readValue(event.traverse(), new com.fasterxml.jackson.core.type.TypeReference<CloudEvent<ServiceRequestRejected>>() {});
+    assertThat(read.data().reasonText()).isEqualTo(RejectReasonCode.ADDRESS_NOT_SERVICEABLE.customerText());
   }
 
   @Test

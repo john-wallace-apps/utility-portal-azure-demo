@@ -2,6 +2,8 @@ package com.demoutility.contracts.events;
 
 import com.demoutility.contracts.events.Enums.RejectReasonCode;
 import com.demoutility.contracts.events.Enums.RequestType;
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.time.Instant;
 
 /**
@@ -31,6 +33,19 @@ public record ServiceRequestRejected(
       throw new IllegalArgumentException(
           "reasonText must be the canned text for " + reasonCode + "; clerk text never goes in an event");
     }
+  }
+
+  /**
+   * How consumers READ the event (Jackson): the text is rebuilt from the code and whatever text
+   * arrived is ignored, so a reader never refuses an event (tolerant reader, events.md) even when a
+   * producer runs other canned wording. The refusing check above guards the producer path.
+   */
+  @JsonCreator
+  static ServiceRequestRejected read(@JsonProperty("requestId") String requestId,
+      @JsonProperty("accountId") String accountId, @JsonProperty("type") RequestType type,
+      @JsonProperty("notifyEmail") boolean notifyEmail, @JsonProperty("rejectedAt") Instant rejectedAt,
+      @JsonProperty("reasonCode") RejectReasonCode reasonCode, @JsonProperty("reasonText") String ignored) {
+    return of(requestId, accountId, type, notifyEmail, rejectedAt, reasonCode);
   }
 
   public static ServiceRequestRejected of(String requestId, String accountId, RequestType type,
