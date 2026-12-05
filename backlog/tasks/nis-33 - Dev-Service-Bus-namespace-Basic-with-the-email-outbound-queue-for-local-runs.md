@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T06:20:06Z'
-updated_date: '2026-12-05 21:20'
+updated_date: '2026-12-05 21:25'
 labels:
   - sat
 dependencies: []
@@ -86,3 +86,34 @@ GATED: the first `up` (creates resource group and namespace; Basic is about $0.0
 
 Size band: S (about 80-110 lines of Bicep plus shell; the test, README and evidence counted beside it). Re-plan trigger: about 200 code lines, or review round 3.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+## Senior Counsel — plan (2026-12-05 16:25 ET)
+Seats: Investigator; core four; Operator (Azure resource, cost); Compliance and security (secrets). Reports: docs/evidence/NIS-33/counsel/ (ride in the PR). Plan read at 34e8bb1.
+Facts that changed things (Investigator): the CI script tests run in the required `tools` job on macos-latest, not ubuntu, and a new required check is a gated ruleset change. The ratified contract's GET /ops/dead-letters/summary returns emails.count (NIS-17), a second reader of the queue. No doc owns region or naming. NIS-25 doesn't mention reusing this module. The repo is PUBLIC; push protection is on, but nobody has checked whether it catches Service Bus strings. Azure facts are UNCHECKED (no web access, no az).
+Agreement: right tier and right lane; no ADR; flat slope; only never-exempt class 1 (a secret) is in play; no new required CI job; the module stays reusable by NIS-25.
+Splits: none on values. FACT, checked at drive time: whether Listen can peek $DeadLetterQueue (believed yes) and whether Basic accepts the queue properties and disableLocalAuth.
+Recommendation (adopted into the revised plan):
+1. env step (Risk, Security): refuses a target that `git check-ignore` does not ignore; asks az for each queue rule's primaryConnectionString by name only (never the namespace root key) via --query into a variable; writes with printf under umask 077 to a mktemp file beside .env (matched by .env.*), then mv; no sed, no set -x, never echoed. Proven by a stub-az test asserting the fake key never reaches stdout or stderr, the file is mode 600 and other lines are unchanged.
+2. up and down (Operator, Risk): up runs only against AZURE_SUBSCRIPTION_ID from .env and prints the subscription name first. down refuses anything but rg-upd-dev carrying the purpose tag, waits, and shows `az group exists` false.
+3. Module (Architect, Risk, Security): queue rules are a parameter (array of name+rights; default empty, so disableLocalAuth=true by default); the dev params pass send and listen. Guard: queue-scoped, Send or Listen only, never Manage. Output the namespace host name (not a secret). The module is the one home of TTL and lock; cite architecture §3.3 for max delivery 5.
+4. Static guard (Pragmatist, Security): source-level checks plus a key-VALUE-shape grep (SharedAccessKey=<43 base64>=) over tracked files, not the policy name; added as a step in the existing tools job; no az in CI. One local `az bicep build` kept as evidence.
+5. Live check (Pragmatist, Operator): read back the deployed sku, TLS version, queue properties and rule names with az (no keys); one send-and-receive from a scratch SDK script (not committed), with the message cleaned up. Abandon-5-times is left to NIS-18's integration test.
+6. Wording (User advocate): tag purpose=upd-dev-delete-after-2026-12-09; README says delete after 2026-12-09 (the tunnel fallback uses it); one worker per queue at a time; how to peek or purge the DLQ before a rehearsal; on a leak, rotate first.
+Seam notes to post: NIS-17 (count the email DLQ by peeking with its own Listen rule; never Manage or root); NIS-18 (Basic redelivers at once, so 5 deliveries go in seconds; show the integration test ran rather than skipped; Azure env name for the namespace host); NIS-25 (reuse infra/modules/servicebus.bicep; managed identity; pick the env name with NIS-18).
+Re-band: M (about 130-170 code lines); re-plan trigger 300.
+Dropped: delete the emulator profile (Architect's cheaper option; John kept it on purpose); a CI Bicep build with a pinned CLI (the source grep covers it at no runner cost); abandon-5 live (NIS-18 owns it); a third DLQ-reader rule now (NIS-17 decides; it's one array entry).
+Mechanism: nothing new. The "CI runs on macOS" trap is worth a knowledge-base line.
+changed:
+- kind: risk · else: nobody · seat: counsel-risk · env refuses a non-gitignored target (class-1 prevention before push)
+- kind: test · else: nobody · seat: counsel-security · stub-az test proves no key reaches stdout/stderr; .env mode 600
+- kind: defect · else: code review · seat: investigator · CI guard goes in the macOS tools job; no new required check (gated)
+- kind: scope-add · else: user · seat: counsel-architect · queue rules become a parameter; NIS-17's dead-letter reader planned for, not borrowed
+- kind: risk · else: nobody · seat: counsel-operator · up pins AZURE_SUBSCRIPTION_ID; down refuses an untagged or wrong group
+- kind: scope-cut · else: nobody · seat: counsel-pragmatist · live abandon-5 left to NIS-18; read-back with az plus one SDK send/receive
+- kind: wording · else: user · seat: counsel-user-advocate · tag and README say delete after 2026-12-09; no "nis" in Azure names
+became: knowledge-base line (CI tools job is macOS)
+counsel paid: <written at Done>
+<!-- SECTION:NOTES:END -->
