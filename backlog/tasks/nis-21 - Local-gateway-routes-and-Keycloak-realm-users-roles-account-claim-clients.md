@@ -1,11 +1,11 @@
 ---
 id: NIS-21
 title: 'Local gateway routes and Keycloak realm: users, roles, account claim, clients'
-status: Platform
+status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:57Z'
-updated_date: '2026-12-05 17:52'
+updated_date: '2026-12-05 18:34'
 labels:
   - sat
 dependencies:
