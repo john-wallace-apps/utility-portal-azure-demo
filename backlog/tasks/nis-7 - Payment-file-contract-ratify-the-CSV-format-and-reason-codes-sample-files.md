@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05T05:34:49Z'
-updated_date: '2026-12-05 18:48'
+updated_date: '2026-12-05 19:03'
 labels:
   - sat
   - contract
@@ -239,4 +239,14 @@ Agreed, checked against the design's ops screen (Admin.dc.html: "Account not fou
 changed: precedence (one list → two stages), the in-file dedupe wording, the re-drop rule, the sample names, the test's source of numbers, `--check` cut.
 became: a contract NIS-19 can build without deciding class-3 behaviour itself.
 counsel paid: yes. F1 would have produced a run record counting a payment twice while the ledger held it once.
+
+2026-12-05 (Data): built and in review.
+- PR #12 at 7ef1143. Review round 1 is running (typed reviewer).
+- Suite: db-schema-tests 73 run, 0 failed. 8 guards proven by planting (docs/evidence/NIS-7/guards-proven.txt).
+- Driven: the generator ran twice and was byte-identical (shasum -c OK on all three files). Rows 117, 212, 877 and 1503 were read back as planned, and the good rows total 171306.18. There is no processor yet (NIS-19), so nothing downstream can be driven.
+- Size: card-size reports 2011 "code", of which 1,920 are the generated CSVs (unknown extension). The real code is about 91 lines, so the M band holds.
+- Adopted from the counsel, by synthesis: all items 1-8.
+- Open for John: the 128.47 demo-account row in PAY-20261204 (built in; easy to remove).
+- Routed: rehearsal reset to Platform (nisource-interview-95); reason_text to NIS-37; email volume to Services for NIS-18.
+- UI restatement (04649b9) also asked that DUPLICATE detail carry the date: the contract's detail table does.
 <!-- SECTION:NOTES:END -->
