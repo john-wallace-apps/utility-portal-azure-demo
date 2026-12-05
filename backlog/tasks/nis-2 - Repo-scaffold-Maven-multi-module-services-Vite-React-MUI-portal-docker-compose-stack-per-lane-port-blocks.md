@@ -28,6 +28,7 @@ The empty but running skeleton every lane builds into.
 - `docker-compose.yml` with profiles: Postgres 16, Kafka (KRaft), Azurite, an SFTP container, the Service Bus emulator (+ its SQL container, in a `servicebus` profile because of its memory), Keycloak, Mailpit, Jaeger, an nginx gateway, and the four services.
 - **Per-lane port blocks** so each lane runs its own stack without sharing a database or cookies (Shoebox `lane-app.sh` pattern: `tools/dev/lane-stack.sh up|down|status <lane>`, hostnames `<lane>.localhost`).
 - `.env.example`, `tools/dev/bootstrap-worktree.sh`, README "Run it locally".
+- **Ports:** the main stack's portal is on **:5183** (`tools/dev/chrome-debug.command` opens it). Keep every block clear of the other projects on this machine: Stocker 5173, 5175, 9000-9801, 9502, 9512; Shoebox 3000, 3100, 4000, 5174, 5433, 6100, 9501, 9511; this project's board 9503 and debug Chrome 9513.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
@@ -37,4 +38,5 @@ The empty but running skeleton every lane builds into.
 - [ ] #3 docker compose up brings up every container healthy; each service answers /actuator/health through the gateway
 - [ ] #4 tools/dev/lane-stack.sh up <lane> runs a second stack on its own port block alongside the first
 - [ ] #5 README explains setup, the profiles and the memory the Service Bus emulator needs
+- [ ] #6 The main stack's portal answers on :5183 and each lane's block avoids the ports listed above; README covers tools/dev/chrome-debug.command and the chrome-devtools MCP setup
 <!-- AC:END -->
