@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05T05:34:50Z'
-updated_date: '2026-12-05 16:51'
+updated_date: '2026-12-05 16:57'
 labels:
   - sat
 dependencies:
@@ -239,4 +239,22 @@ The frame every portal screen sits in, matching the design (MUI default Material
 changed: config moves to build time; fail-closed guard driven from the route table; RequireAccount and the no-account page; return path in OIDC state; full sign-out; no prod mock session.
 became: L, about 450-650 code lines.
 counsel paid: yes. The runtime config would have broken CI's port check and left a Static Web Apps step with no owner, and the no-account loop would have been a dead end in the demo.
+
+## Progress (2026-12-05, UI / nisource-interview-2d)
+**Phase A done:** branch NIS-8-portal-shell at 8d3e2b5, draft PR #7. `npm test`: 7 files, 67 tests, all passing; `npm run build`: green. Size so far: 652 code / 65 comment / 368 test (band L).
+
+**Guards proven by deletion** (each mutation in apps/portal, run, then restored):
+- `RequireAccess` rendering children for any ready session: 12 guard tests fail (customer and no-role users on ops routes, no-account and ops-only users on customer routes).
+- The guard rendering ops children while loading: 2 tests fail ("while the session loads … no ops screen").
+- `safeReturnTo` without the "starts with /" check: 2 fail ("overview", " /overview").
+- `safeReturnTo` without the same-origin check: 2 fail (`//evil.example/overview`, `/\evil.example/overview`).
+- Sign-out without `removeUser()`: 1 fails.
+
+**One change from plan revision 4:** the separate `//` and `/\` prefix checks were dropped. Neither could be proven by deletion, because `new URL(v, origin).origin === origin` already rejects both (WHATWG reads `\` as `/`). The URL check is the one kept, and it is proven with the path-carrying cases.
+
+**Next:** Phase B, once NIS-4 (PR #6) merges. Rebase, wire the generated `handlers` into src/test/server.ts, add the API client, map `/me` → session (and clear the query cache on a user change), drive sign-in against Keycloak (if NIS-21 has landed), take the screenshot, then review.
+
+**Waiting on John:**
+1. Who owns the sign-in screen: NIS-8 (built) or NIS-9?
+2. If NIS-21 is late, may AC #1's live Keycloak check move to NIS-9?
 <!-- SECTION:NOTES:END -->
