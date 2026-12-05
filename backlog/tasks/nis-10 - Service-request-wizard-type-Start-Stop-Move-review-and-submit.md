@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05T05:34:51Z'
-updated_date: '2026-12-05 18:47'
+updated_date: '2026-12-05 18:56'
 labels:
   - sun
 dependencies:
@@ -216,4 +216,15 @@ counsel paid: <written at Done>
 **Size:** 696 code / 60 comment / 419 test (L, planned ~800).
 **Deviations from the plan, both small:** CONTINUE TO REVIEW stays enabled and shows the reasons on click, rather than sitting disabled with no reason given (the plan's own way-out rule). Submit is a plain async call with an in-flight ref, not a useMutation (less code, same behaviour). The select for several service addresses is built (~15 lines), pending John's answer on the VALUE split.
 Next: PR, then independent review.
+
+## Review dispositions — round 1 (61531ae..f85d6e0)
+Reviewer: the `reviewer` agent type (tools Read, Bash, Skill, SendMessage), sha f85d6e0 confirmed at the start and the end.
+- F1 the PR conflicted with main (journal and knowledge base), so CI and CodeQL never ran: FIXED. Merged origin/main into the branch (1463f5f) with both sides kept; no force push. PR now MERGEABLE.
+- F2 a 409 after an unknown outcome steered the customer to start a new request, so a duplicate was possible (CONFIRMED, DEFER): FIXED anyway, because it is cheap (~10 lines) and the card's own promise is "never two requests". On a 409 under a pinned key, the review says "Your earlier request went through…", SUBMIT is gone, and "Go to overview" is offered. New test guard (g); proven by deletion (`if (outcome === 'conflict' && wasPinned)` → `if (false)` gives "Unable to find an element with the text: /Your earlier request went through/"). Commit 57c458b.
+- F3 a lowercase state ("oh") was refused although it is sent uppercased (CONFIRMED, DEFER): FIXED, one line in `checkString` plus a test. 57c458b.
+- F4 the address check fires on every keystroke once the address is complete, with no debounce (PLAUSIBLE): GAP. If we do nothing: someone who fills city, state and ZIP before the street sends one check per character; a 429 shows "couldn't check" with RETRY. The design's field order fires about once.
+- F5 nits: Edit and the back link stay live while submitting; update() clears every server error; the check runs for STOP with a leftover start address; the authorization box stays ticked across Edit; local versus New York "today": DROPPED (the reviewer's reasons: cosmetic, safe, or already in the plan). Guard (e)'s location assertion proved nothing in jsdom: test reworded, assertion removed (57c458b). The unreachable 200 and 201 in outcomeOf: removed (57c458b).
+- CodeQL: not run on f85d6e0 (the conflict). It is read on the new head before merge.
+- examined: all 14 changed files under apps/portal; api/client.ts; the contract's /service-requests, IdempotencyKey, Address and MeterAccess; the journal and knowledge-base diffs; the card's plan and counsel synthesis; code-review.md, card-review.md, nis-implement §3. Re-proved guards (a) and (f) by deletion. vitest 126/126 under Node 22.23, tsc clean. Not read: the counsel reports, the PNGs.
+Suites after the fixes: 14 files, 128 tests passed; tsc clean. Round 2 reviews 1463f5f's merge plus 57c458b.
 <!-- SECTION:NOTES:END -->
