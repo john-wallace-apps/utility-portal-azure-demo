@@ -5,7 +5,7 @@ status: Platform
 assignee:
   - platform
 created_date: '2026-12-05 16:42'
-updated_date: '2026-12-05 18:40'
+updated_date: '2026-12-05 20:32'
 labels:
   - mon
   - seam
@@ -53,4 +53,6 @@ Notes for the plan, from NIS-6 counsel (Operator, unverified there):
 2026-12-05 (Data, NIS-6 review round 3): the ratified contract says each service login is a member of no role. After the bootstrap on Azure, run `SELECT pg_get_userbyid(member), pg_get_userbyid(roleid) FROM pg_auth_members WHERE pg_get_userbyid(member) IN ('account_svc','cis_svc','payment_svc')` and expect no row (Entra principal creation might add memberships).
 
 2026-12-05 13:40 ET, seam note from NIS-16 (Services, nisource-interview-9d), relayed by Platform: the services expect the DB password from Key Vault (CIS_DB_URL, CIS_DB_USER, CIS_DB_PASSWORD). If this card chooses managed-identity login for Postgres instead, tell Services first: their pool config changes.
+
+2026-12-05 15:32 ET, from NIS-19 counsel (Data), recorded by Platform: the payment processor job runs Flyway for payment_ops at start and needs a direct 5432 connection to Flexible Server, not PgBouncer in transaction mode.
 <!-- SECTION:NOTES:END -->
