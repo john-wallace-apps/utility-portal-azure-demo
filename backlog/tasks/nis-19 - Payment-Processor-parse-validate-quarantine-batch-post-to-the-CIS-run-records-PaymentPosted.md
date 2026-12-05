@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05T05:34:56Z'
-updated_date: '2026-12-05 21:47'
+updated_date: '2026-12-05 22:08'
 labels:
   - sat
 dependencies:
@@ -259,4 +259,23 @@ counsel paid: yes. The changed-file resume (Risk F1) and the stranded-chunk bran
   - The log grep for an account, amount, raw row, secret or token: 0 hits each.
 - Size: L, 880 code / 116 comment / 832 test (card-size, including prove-guards.py, pom and compose).
 - For John at the PR: the counsel's VALUE split on a 422 (I adopted the Architect's option).
+
+## Review dispositions — round 1 (edd715d..aba389b)
+- F1 The run-once job sat in the stack's default profiles, so `compose up --wait` (lane-stack main and platform, the README) failed: FIXED in 08957e6. The processor has its own profile `job` and its healthcheck disabled; the README says `--profile job run`. Re-driven: `--profile all up --wait` no longer starts it.
+- F2 paidOn went to the CIS as a JSON array [2026,12,1], not the contract's date string: FIXED in 08957e6.
+  - CisPaymentsClient.json() puts the client's own mapper first (dates as ISO strings) and sets the JSON content type.
+  - StubCis now 422s a non-string paidOn or amount, so the tests see the seam.
+  - Proven by planting (theDemoFilePosts1842AndQuarantinesThree fails).
+- F3 prove-guards.py left its last plant compiled (shutil.move kept the older mtime), so the worktree's target held token-logging code: FIXED in 08957e6. os.utime after the restore. Worktree cleaned (`mvn clean`); the clean suite is 51/0. The Docker image was never affected (.dockerignore excludes target/).
+- F4 Deleting the guarded finish (`AND status = 'RUNNING'`) is caught by no test: GAP. If we do nothing: a racing second instance may rewrite finished_at with identical counts. It is defence in depth, not what keeps two instances safe.
+- F5 CodeQL #9 (SHA-1 in RunIds' UUID v5): a false positive, the same case as dismissed #6. MY DISMISSAL WAS BLOCKED by the session's permission classifier ("undermining oversight"). It is for John: dismiss as false positive, or tell me to.
+- F6 A NUL byte in a row would fail the quarantine insert on every re-run: FIXED in 08957e6 (U+0000 → U+FFFD before insert). New test aNulByteInARowIsQuarantinedAndTheRunFinishes, proven by planting.
+- F7 Spring Kafka's default listener logs the record key (an account id) and payload on a send failure: FIXED in 08957e6. A quiet ProducerListener bean logs the topic and exception class only.
+- F8 Doc drift: FIXED in 08957e6 for the module README (ServiceTokens, "3 attempts in all", run command). The root README's payment-processor health route and port, and the unused PAYMENT_PROCESSOR_PORT in .env.example, are Platform's files: ROUTED to Platform (message sent).
+- F9 A token-endpoint blip is not retried: GAP. If we do nothing: one manual re-run of the same file after an IdP blip (exit 1, RUNNING).
+- F10 Relay send timeout shorter than Kafka's delivery timeout: DROPPED, for the reviewer's reason (consumers are idempotent on the deterministic id).
+- F11 amount_posted numeric(14,2) overflow: DROPPED, for the reviewer's reason (already on NIS-37; nil in the demo).
+- CodeQL: #9 open (F5), awaiting John.
+- examined: every main source file in the range; PaymentRunTest, RelayAndLogsTest, Harness; StubCis and the parser test skimmed; the compose diff, module README, journal/KB, prove-guards.py, guards-proven.txt, payment-file.md, cis-internal paidOn, the V1 schema, ServiceTokens, EventIds, the Dockerfile and .dockerignore, the nginx template, lane-stack.sh, the CI stack job; reviewer.md, code-review.md, card-review.md, nis-implement §3, and the card. Commands: git diff, gh pr view/checks, the CodeQL API, the worktree suite, a clean clone suite (50/50), a compose --wait probe, a RestClient paidOn probe, a guarded-finish plant, /code-review high.
+- Re-driven at 08957e6 on a wiped Data stack: PAY-20261204 NEEDS_REVIEW 1842/3, exit 0; Jordan 0.00; 1842 ledger rows.
 <!-- SECTION:NOTES:END -->
