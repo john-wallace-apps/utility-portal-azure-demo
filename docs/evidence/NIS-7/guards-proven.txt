@@ -1,31 +1,24 @@
 PROVEN  duplicate row drifts from the seeded payment (amount)
-        [ERROR]   SampleFilesTest.prepare:37 » ContainerLaunch Container startup failed for image postgres:16-alpine
+        [ERROR]   SampleFilesTest.theDuplicateRowRepeatsASeededPaymentExactly:132 
+        expected: "0000-4410-77 121.00 2026-12-02"
 PROVEN  a good row on an account the seed lacks
-        expected: "51"
-        [ERROR]   SampleFilesTest.everyOtherRowIsGood:136->assertGood:210 [PAY-20261204.csv: every good row's account is seeded] 
+        [ERROR]   SampleFilesTest.everyOtherRowIsGood:145->assertGood:219 [PAY-20261204.csv: every good row's account is seeded] 
         expected: "51"
 PROVEN  a live sample reuses a seeded run's file name
-        Expecting empty but was: "PAY-20261202.csv"
-        [ERROR]   SampleFilesTest.noLiveSampleIsASeededRun:173 [samples that are seeded runs] 
+        [ERROR]   SampleFilesTest.noLiveSampleIsASeededRun:182 [samples that are seeded runs] 
         Expecting empty but was: "PAY-20261202.csv"
 PROVEN  a good amount changes (total is off)
-        expected: 171306.18
-        [ERROR]   SampleFilesTest.theDemoFileHasTheExamplesCountsAndTotal:107 
+        [ERROR]   SampleFilesTest.theDemoFileHasTheExamplesCountsAndTotal:116 
         expected: 171306.18
 PROVEN  a second row pays the demo account
-        Expecting no elements of:
-        [ERROR]   SampleFilesTest.theCleanFileIsAllGoodAndNeverPaysTheDemoAccount:156 
+        [ERROR]   SampleFilesTest.theCleanFileIsAllGoodAndNeverPaysTheDemoAccount:165 
         Expecting no elements of:
 PROVEN  a payment id repeats across samples
-        Expected size: 1917 but was: 1916 in:
-        [ERROR]   SampleFilesTest.paymentIdsAreFreshAcrossTheSamples:188 [no id repeats across the samples] 
+        [ERROR]   SampleFilesTest.paymentIdsAreFreshAcrossTheSamples:197 [no id repeats across the samples] 
         Expected size: 1917 but was: 1916 in:
 PROVEN  the API example's total changes (one home)
-        expected: 171306.19
-        [ERROR]   SampleFilesTest.theDemoFileHasTheExamplesCountsAndTotal:107 
+        [ERROR]   SampleFilesTest.theDemoFileHasTheExamplesCountsAndTotal:116 
         expected: 171306.19
 PROVEN  the bad-header file gets the right header
+        [ERROR]   SampleFilesTest.theBadHeaderFileDiffersOnlyInItsHeader:170 
         Expecting actual:
-        [ERROR]   SampleFilesTest.theBadHeaderFileDiffersOnlyInItsHeader:161 
-        Expecting actual:
-?? local/sample-files/

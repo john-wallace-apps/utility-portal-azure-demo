@@ -25,7 +25,7 @@ run() { # $1 name, $2 the test method that must fail, then the plant command
 }
 run "duplicate row drifts from the seeded payment (amount)" theDuplicateRowRepeatsASeededPaymentExactly sed -i '' 's/^BANK-20261203-000877,0000-4410-77,120.00/BANK-20261203-000877,0000-4410-77,121.00/' $S/PAY-20261204.csv
 run "a good row on an account the seed lacks" everyOtherRowIsGood               sed -i '' '3s/,0000-[0-9-]*,/,0000-9981-02,/' $S/PAY-20261204.csv
-run "a live sample reuses a seeded run's file name" noLiveSampleIsASeededRun         mv $S/PAY-20261206.csv $S/PAY-20261202.csv
+run "a live sample reuses a seeded run's file name" noLiveSampleIsASeededRun         cp $S/PAY-20261206.csv $S/PAY-20261202.csv
 run "a good amount changes (total is off)" theDemoFileHasTheExamplesCountsAndTotal                sed -i '' '3s/\.\([0-9]\)\([0-9]\),/.\1X\2,/; 3s/X0/1/; 3s/X1/2/; 3s/X2/3/; 3s/X3/4/; 3s/X4/5/; 3s/X5/6/; 3s/X6/7/; 3s/X7/8/; 3s/X8/9/; 3s/X9/0/' $S/PAY-20261204.csv
 run "a second row pays the demo account" theCleanFileIsAllGoodAndNeverPaysTheDemoAccount                    sed -i '' '4s/,0000-[0-9-]*,/,0000-1234-56,/' $S/PAY-20261206.csv
 run "a payment id repeats across samples" paymentIdsAreFreshAcrossTheSamples                   sed -i '' '2s/^BANK-20261206-000001/BANK-20261204-000001/' $S/PAY-20261206.csv

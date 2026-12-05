@@ -47,7 +47,7 @@ The header is line 1, so row 212 is line 213.
 | `payment_id` | the bank's unique id, `^[A-Z0-9-]{6,40}$` | `BANK-20261202-000117` |
 | `account_id` | `^\d{4}-\d{4}-\d{2}$` | `0000-1234-56` |
 | `amount` | `^\d{1,10}(\.\d{1,2})?$` and greater than zero. Parsed as a decimal, never a float. No sign, currency symbol or thousands separator. A valid amount is **sent to the CIS as a two-place decimal string** (`96.2` → `96.20`, `96` → `96.00`), because the batch API's `Money` is `^-?\d+\.\d{2}$` and one malformed row is a 422 for the whole batch. | `96.20` |
-| `paid_on` | `YYYY-MM-DD`, a real date, not after today's business date in America/New_York at processing | `2026-12-01` |
+| `paid_on` | `YYYY-MM-DD`, a real date, not before 1900-01-01 (the batch API refuses earlier years for the whole batch) and not after today's business date in America/New_York at processing | `2026-12-01` |
 | `method` | `BANK_BILL_PAY` \| `ACH` \| `LOCKBOX` | `BANK_BILL_PAY` |
 
 ## Row outcomes and reason codes
@@ -71,7 +71,7 @@ fixed by `payment_ops.quarantined_row`'s CHECK and the API's `QuarantinedRow.rea
 
 1. `BAD_ROW`: not exactly five columns, or `payment_id` fails its pattern.
 2. `BAD_AMOUNT`: `amount` fails its pattern or is zero.
-3. `BAD_DATE`: `paid_on` fails its pattern, is not a real date, or is in the future.
+3. `BAD_DATE`: `paid_on` fails its pattern, is not a real date, is before 1900-01-01, or is in the future.
 4. `BAD_METHOD`: `method` is not one of the three.
 5. `ACCOUNT_NOT_FOUND`: `account_id` fails its pattern. It is decided here and never sent, because
    the batch API rejects a malformed account id with a 422 for the whole batch.
