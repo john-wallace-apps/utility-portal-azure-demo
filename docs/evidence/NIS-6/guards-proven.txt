@@ -1,0 +1,28 @@
+PROVEN  cis.payment PK -> ConstraintsTest#aPaymentIdPostsOnce: Expecting code to raise a throwable.
+PROVEN  cis.payment FK to account -> ConstraintsTest#aPaymentNeedsAKnownAccount: Expecting code to raise a throwable.
+PROVEN  payment amount > 0 -> ConstraintsTest#aPaymentAmountIsPositive: Expecting code to raise a throwable.
+PROVEN  run finished <-> not RUNNING -> ConstraintsTest#aRunningRunIsNotFinished+aFinishedRunIsNotRunning: Expecting code to raise a throwable.
+PROVEN  run counts add up -> ConstraintsTest#aFinishedRunAccountsForEveryRow: Expecting code to raise a throwable.
+PROVEN  posted run has counts -> ConstraintsTest#aPostedRunHasItsCounts: Expecting code to raise a throwable.
+PROVEN  rows_posted NOT NULL -> ConstraintsTest#postedCountAndAmountAreNeverNull: Expecting code to raise a throwable.
+PROVEN  decided_by enum -> ConstraintsTest#decidedByIsAutoOrClerkNeverAPerson: Expecting code to raise a throwable.
+PROVEN  decided item names who -> ConstraintsTest#aDecidedItemSaysWhoDecided: Expecting code to raise a throwable.
+PROVEN  no cross grant on customer_account (ADD forbidden) -> GrantsTest#theOnlyCrossSchemaRightsAreCisReadingTheTwoRunTables: expected: "cis_svc SELECT payment_ops.payment_run, cis_svc SELECT payment_ops.quarantined_
+PROVEN  POSTED has no quarantined -> ConstraintsTest#aPostedRunHasNoQuarantinedRows: Expecting code to raise a throwable.
+PROVEN  rejected run says why -> ConstraintsTest#aRejectedRunSaysWhy: Expecting code to raise a throwable.
+PROVEN  file_name unique -> ConstraintsTest#aFileIsRunOnce: Expecting code to raise a throwable.
+PROVEN  idempotency key unique -> ConstraintsTest#aRetriedSubmitDoesNotCreateASecondRequest: Expecting code to raise a throwable.
+PROVEN  request status enum -> ConstraintsTest#aRequestStatusIsOneOfTheApiEnum: Expecting code to raise a throwable.
+PROVEN  timeline step once -> ConstraintsTest#aTimelineStepIsRecordedOnce: Expecting code to raise a throwable.
+PROVEN  processed_event PK (account) -> ConstraintsTest#anEventIsProcessedOncePerConsumer: Expecting code to raise a throwable.
+PROVEN  cis read grant on run tables -> GrantsTest#cisReadsTheRunTablesButCannotChangeThem: Expecting code not to raise a throwable but caught
+PROVEN  no broad grant (ADD forbidden) -> GrantsTest#cisSeesNothingElseInPaymentOps: Expecting code to raise a throwable.
+PROVEN  no write grant (ADD forbidden) -> GrantsTest#cisReadsTheRunTablesButCannotChangeThem+cisCannotInsertARun: Expecting code to raise a throwable.
+PROVEN  cross-schema denial (ADD forbidden) -> GrantsTest#eachLoginReadsWritesAndCreatesOnlyInItsOwnSchema: Expecting code to raise a throwable.
+PROVEN  revoke CONNECT from PUBLIC -> GrantsTest#anyOtherLoginCannotConnect: Expecting code to raise a throwable.
+PROVEN  bootstrap SET without INHERIT -> GrantsTest#theBootstrapAdminDoesNotInheritServiceRights: Expecting code to raise a throwable.
+PROVEN  schema owned by its login -> GrantsTest#eachLoginReadsWritesAndCreatesOnlyInItsOwnSchema: expected: 0
+PROVEN  login lands in own schema -> GrantsTest#eachLoginLandsInItsOwnSchema: expected: "cis"
+PROVEN  seed: pinned payment id -> SeedTest#thePinnedPaymentsArePosted: expected: "BANK-20261002-000117 0000-1234-56 58.12 2026-10-01 2026-10-02 PAY-20261002.csv;
+PROVEN  rejection set iff REJECTED -> ConstraintsTest#aRejectedRequestSaysWhyAndOnlyThen: Expecting code to raise a throwable.
+PROVEN  no service-role membership (ADD forbidden) -> GrantsTest#noServiceLoginIsAMemberOfAnyRole: Expecting empty but was: "account_svc in cis_svc" 	at com.demoutility.dbschema.G

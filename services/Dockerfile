@@ -10,6 +10,8 @@ COPY account-service/pom.xml account-service/
 COPY mock-cis/pom.xml mock-cis/
 COPY notification-worker/pom.xml notification-worker/
 COPY payment-processor/pom.xml payment-processor/
+# Test-only module (NIS-6): listed in the reactor, so its pom must be here or every build fails.
+COPY db-schema-tests/pom.xml db-schema-tests/
 RUN --mount=type=cache,target=/root/.m2 ./mvnw -q -B -pl "$MODULE" -am dependency:go-offline
 COPY . .
 RUN --mount=type=cache,target=/root/.m2 ./mvnw -q -B -pl "$MODULE" -am -DskipTests package \

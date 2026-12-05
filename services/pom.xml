@@ -25,6 +25,7 @@
     <module>mock-cis</module>
     <module>notification-worker</module>
     <module>payment-processor</module>
+    <module>db-schema-tests</module>
   </modules>
 
   <properties>
