@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:54Z'
-updated_date: '2026-12-05 19:22'
+updated_date: '2026-12-05 19:30'
 labels:
   - sat
 dependencies:
@@ -262,4 +262,14 @@ Reviewer: the `reviewer` agent type (confirmed in this session's agent list).
 - CodeQL: one alert (#7), dismissed as above; none other open.
 - examined: range origin/main...2deabfa, 43 files; reviewer.md, code-review.md, card-review.md, nis-implement §3, the card; cis-internal yaml, account-api Money, database.md, payment-file.md; every main source file in the three modules, the tests and docs; mvn verify; /code-review high; two probe tests and a docker build in a scratch clone.
 Round 2 next: the delta 2deabfa..92e6378 plus every file it touched.
+
+## Review dispositions — round 2 (2deabfa..bd3f758)
+Re-drive after the F1 fix (bd3f758, docs/evidence/NIS-16/drive.md): an over-precision row is a 422 with nothing posted; the corrected batch posts both rows.
+- R2-1 The new bounds (10 integer digits, paidOn 1900..9999, fileName 255 printable) are stricter than the contract and payment-file.md: DEFER. ROUTED to Data for NIS-7 (copy the bounds into BAD_AMOUNT/BAD_DATE so the processor quarantines such rows before batching), and added to the later gated contract-wording card with "opaque runId" and "/contact Notification Worker only". If we do nothing: a row past 10 digits or before 1900 stops its run with a 422 naming the row, until a person removes it (no double post, no silent loss).
+- R2-2 A blank (spaces-only) fileName now posts: DROPPED (the contract doesn't require a non-blank name; no outcome changes).
+- R2-3 The 1900 lower bound and the 255 cap have no test: DROPPED (neither guards a 5xx; the guards that do are proven: the reviewer deleted the paidOn check → 200 and the fileName pattern → 500, and the author deleted the amount bound → 500).
+- Inner review items: C1/bidi in fileName, comment wording, leading-zero amounts: DROPPED for the reviewer's reasons. The missing journal line is FIXED in fce-journal commit (see round 3).
+- CodeQL: 0 open alerts on refs/pull/13/merge (#7 dismissed in round 1). CI on bd3f758 green.
+- examined: range 2deabfa..bd3f758 (4 files); PaymentBatch, PaymentBatchService, PaymentBatchTest, V1 payment DDL, cis-internal batch schema, Money, payment-file.md, drive.md, journal; mvn verify (47/0); /code-review high; three probe runs in a scratch clone.
+Round 3 next: the one-line journal delta only.
 <!-- SECTION:NOTES:END -->
