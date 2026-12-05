@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:46Z'
-updated_date: '2026-12-05 06:47'
+updated_date: '2026-12-05 06:50'
 labels:
   - sat
   - foundation
@@ -34,13 +34,13 @@ The empty but running skeleton every lane builds into.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 mvn -f services/pom.xml verify passes with one trivial test per module
-- [ ] #2 npm test and npm run build pass in apps/portal
-- [ ] #3 docker compose up brings up every container healthy; each service answers /actuator/health through the gateway
-- [ ] #4 tools/dev/lane-stack.sh up <lane> runs a second stack on its own port block alongside the first
-- [ ] #5 README explains setup, the profiles and the memory the Service Bus emulator needs
-- [ ] #6 The main stack's portal answers on :5183 and each lane's block avoids the ports listed above; README covers tools/dev/chrome-debug.command and the chrome-devtools MCP setup
-- [ ] #7 No fixed container_name; each lane stack runs under its own compose project name
+- [x] #1 mvn -f services/pom.xml verify passes with one trivial test per module
+- [x] #2 npm test and npm run build pass in apps/portal
+- [x] #3 docker compose up brings up every container healthy; each service answers /actuator/health through the gateway
+- [x] #4 tools/dev/lane-stack.sh up <lane> runs a second stack on its own port block alongside the first
+- [x] #5 README explains setup, the profiles and the memory the Service Bus emulator needs
+- [x] #6 The main stack's portal answers on :5183 and each lane's block avoids the ports listed above; README covers tools/dev/chrome-debug.command and the chrome-devtools MCP setup
+- [x] #7 No fixed container_name; each lane stack runs under its own compose project name
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -126,4 +126,9 @@ Plan v1, 2026-12-05 (Platform, second session for the foundation).
 - F9 DEFER→fixed: emulator 1g, its SQL 2g mem_limit.
 - F10 DROP→fixed with F1 (`pwd -P`). F11, F12 DROP: agreed (macOS only; CI sets JAVA_HOME; the no-network guarantee holds).
 Fix commit e267549. Also verified: `tools/dev/mvn verify` on the host's new JDK 21, 8 tests pass; JDK 11 is refused with the enforcer message.
+
+**Review round 2** (PR #2 at e267549, range e267549^..e267549): converges; all round-1 FIX NOW verified fixed by the reviewer (F1 re-run on :5187 incl. a non-Vite control, F2 resolveConfig, F3 log dir in the volume, F4 inbox owner). 0 FIX NOW, 1 DEFER, 1 DROP. CodeQL: not configured.
+- R2-F1 DEFER (GAP): the cross-checkout `down` kills the process group of the Vite on the portal port; a hand-run Vite sharing a group with a task runner or shell would take that group with it. If we do nothing: rarely, `down` also kills the shell or task runner that started a hand-run Vite.
+- R2-F2 DROP: round-1 lines "DEFER→fixed" should read FIXED (code-review.md §4: a DEFER is never fixed in the same change). Read F6-F9 above as FIXED; they were reviewed in round 2.
+Size: planned L (~650) -> actual 1,082 code (about 250 of it the generated `services/mvnw`; hand-written about 830) / 168 comment / 137 test. Under the 1,300 re-plan trigger.
 <!-- SECTION:NOTES:END -->
