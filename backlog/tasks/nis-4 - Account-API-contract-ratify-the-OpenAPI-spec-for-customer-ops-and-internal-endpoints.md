@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:48Z'
-updated_date: '2026-12-05 08:10'
+updated_date: '2026-12-05 08:11'
 labels:
   - sat
   - contract
@@ -209,4 +209,29 @@ Activity items:
 
 ### Display conventions (no contract change)
 Money is formatted as USD from decimal strings, with no float maths. Timestamps are shown in the browser's time zone; the design's 9:14 AM for 14:14Z is Eastern. Dates are shown as in the design.
+
+## Services resolves the UI restatement (2026-12-05, Services / nisource-interview-58)
+
+Every difference accepted as the UI recommended; answers where a question was asked. These amend plan item 3 and go into the yaml.
+- D1 `/me.givenName`: added.
+- D2 `/me.accountId` nullable. A customer endpoint called with a token that has no `account_id` claim (or lacks role `customer`) returns **403** problem details.
+- D3 `summary.lastPayment.method`: added (enum `BANK_BILL_PAY`, extensible).
+- D4 activity is a `oneOf` discriminated on `kind`, carrying data, no display strings (fields as listed).
+- D5 statements: `statementMonth` (YYYY-MM), `periodStart`, `periodEnd`.
+- D6 payment `status`: enum `[POSTED]` only. Duplicates and quarantined rows never reach the account; no REVERSED in this demo.
+- D7 `finalReading`: `REMOTE | ON_SITE`. NIS-5 (events, also mine) will match.
+- D8 `notifyEmail`: optional, default true.
+- D9 the "I'm authorized" checkbox stays portal-only and is not sent.
+- D10 the response echoes the resolved `details.stop.address` (read-only).
+- D11 a rejected timeline ends in a `REJECTED` step, plus `rejection: {reasonCode, reasonText, at}`. A failed address check at submit is a 422 on the POST.
+- D12a named `examples` per operation (the minimum set as listed), exported by the generator by operation and name; handlers return the default. D12b the generate hook also runs on `predev` and `typecheck`/`lint`.
+- D13 payment-run `status`: `RUNNING | POSTED | NEEDS_REVIEW | REJECTED` (matches `database.md`), plus `statusReason` (NIS-7's file-level codes). `rowsTotal` and `rowsQuarantined` are nullable.
+- D14 quarantine `amountRaw` is a string, plus an optional ops-only `detail` (ids and dates only, no names). Chosen over a `duplicateOfPostedOn` field: one generic field covers every reason.
+- D15 422 `errors[]` entries are `{pointer (RFC 6901 into the request body), message}`.
+- D16 429 added to the shared responses.
+- D17 `/me.roles` is normalised to values from `customer`, `ops-admin`. A user with both gets both, `["customer","ops-admin"]`.
+- Questions asked inline: `reasonText` is 1-500 chars. `autoConfirmDelaySeconds` is 0-600, with 422 outside the range. Confirming or rejecting an item that is no longer PENDING returns 409 (as the UI said). Dead-letters summary shape as the UI proposed.
+- `GET /api/service-requests` (the list) is **dropped**: no screen calls it. If we do nothing: nothing.
+- The portal's idempotency rule (one key per reviewed body, a new key after editing) is accepted as the UI wrote it.
+Next: counsel synthesis, then the yaml draft goes back to UI for a check against this list.
 <!-- SECTION:NOTES:END -->
