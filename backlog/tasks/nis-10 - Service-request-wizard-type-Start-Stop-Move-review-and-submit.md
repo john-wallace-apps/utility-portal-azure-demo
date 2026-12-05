@@ -1,7 +1,7 @@
 ---
 id: NIS-10
 title: 'Service request wizard: type, Start, Stop, Move, review and submit'
-status: In Progress
+status: Done
 assignee:
   - ui
 created_date: '2026-12-05T05:34:51Z'
@@ -25,10 +25,10 @@ The three-step wizard from the design. One form model per type; the review step 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Start, Stop and Move each validate their fields and reach review
-- [ ] #2 Address check result shown inline (serviceable or not)
-- [ ] #3 A double submit sends one Idempotency-Key and yields one request (test)
-- [ ] #4 On success navigates to the request's status page; screenshot in the PR
+- [x] #1 Start, Stop and Move each validate their fields and reach review
+- [x] #2 Address check result shown inline (serviceable or not)
+- [x] #3 A double submit sends one Idempotency-Key and yields one request (test)
+- [x] #4 On success navigates to the request's status page; screenshot in the PR
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -201,7 +201,7 @@ changed:
 - kind: scope-add · else: user · seat: counsel-user-advocate · address-check pending and failed states, catch-all error alert, design banner, stepper and labels
 - kind: wording · else: code review · seat: investigator · card description's key rule fixed to one key per reviewed body
 became: nothing (the mechanism above is a test in this card)
-counsel paid: <written at Done>
+counsel paid: yes: finalReading would have made every STOP a 422 in the demo; the pinned key and the no-<form> guard shipped as tested guards; generated limits removed a hand copy. Review then found a gap in the pin (pinned 409), fixed in round 1.
 
 2026-12-05 14:40 (UI / nisource-interview-92): built at f85d6e0. (The 14:05 on my first note was a wrong time; it was 13:29.)
 **Guards proven by deletion** (each in a copy, restored after; `npx vitest run src/pages/requests src/requests -t "guard (x)"`, Node 22.23):
@@ -238,4 +238,31 @@ Reviewer: `reviewer` agent type, sha 57c458b confirmed at the start and the end.
 - Re-drive after the round-1 FIXes (Chrome, throwaway Keycloak, mocks): a lowercase "oh" was accepted and shown as OH; Enter in the start-date field sent nothing and the URL stayed /requests/new; a real double click on SUBMIT REQUEST sent exactly ONE `POST /api/service-requests` [202] and navigated to /requests/SR-10482.
 - CodeQL: no open alerts on refs/pull/11/merge (java-kotlin and javascript-typescript, 0 results). CI: all checks green on 57c458b.
 - examined: the reviewer's list: reviewer.md, code-review.md, card-review.md, the card; NewRequestPage.tsx 75-200, its test 160-200, idempotency.ts, model.ts, model.test.ts, AddressFields.tsx 30-75, api/client.ts, the contract's 409; the remerge-diff of 1463f5f; three mutation probes in a scratch clone.
+
+## Closing note (2026-12-05, UI / nisource-interview-92)
+**Shipped** (PR #11, squash 196fca3):
+- **The wizard on /requests/new**, from the design: request type (with the new-account banner), then details, then review and submit, with the stepper and the "What happens after you submit" panel.
+  - Start: address with the inline check, start date, "Service: Gas", meter phone and notes, "billed to your existing account".
+  - Stop: service address (read-only, or a select when several are ACTIVE), stop date, final bill MAIL or EMAIL with a forwarding address, final reading.
+  - Move: current address and stop date, the new address with its check, and a start date.
+  - "Email me" on all three.
+- **Idempotency:** one key per reviewed body, pinned after an unknown outcome. A 409 under a pinned key says the earlier request went through.
+- **Errors and guards:** an in-flight ref; no `<form>`; a 422 maps onto its fields; 5xx and network errors give RETRY with the same key; 400, 403 and 429 get a catch-all alert.
+- **gen-api** writes `schemas.ts`, so validation reads the contract's limits.
+- **renderApp** carries a QueryClient and the real ApiProvider, for NIS-9 and NIS-11.
+
+**ACs:** #1 Start, Stop and Move validate and reach review (model tests plus three flows). #2 the inline check with checking, found, not served and failed-with-RETRY states. #3 a double submit makes one request with one key (guard a, proven by deletion; driven with a real double click: one POST). #4 a 202 navigates to /requests/{id}; screenshots in the PR.
+
+**Size:** planned L (~800) → actual 709 code / 64 comment / 439 test (prose and evidence reported separately).
+
+**Review:** round 1 had one FIX NOW (merge conflict), plus 2 cheap DEFERs fixed. Round 2 was clean. Recorded GAPs: no debounce on the address check; the wizard looks open after a pinned 409; a sign-in redirect drops the pinned key. CI and CodeQL green; 0 alerts.
+
+**Checks:** CI (services, portal, tools) and CodeQL (java-kotlin, javascript-typescript) green on 57c458b; local `npx vitest run` 128/128 under Node 22.23.
+
+**Still open:**
+- John's answer on the counsel VALUE split (the select for several service addresses). It is built; if he says drop, it is a ~15-line removal.
+- The live check with the seeded users stays with NIS-9 (NIS-21 is building).
+- NIS-14 (Services) carries three notes from this card's counsel.
+
+**Cleaned up:** the worktree and branch are removed; the throwaway Keycloak (`nis10-keycloak-throwaway`) and the dev server are stopped.
 <!-- SECTION:NOTES:END -->
