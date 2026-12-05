@@ -118,6 +118,17 @@ during implementation; group by topic.
   missing `testResource` directory is skipped, so the image build (`-DskipTests package`) still works.
 - Deterministic event ids: UUID v5 (SHA-1 of namespace bytes + name). Java has no built-in v5; Python's
   `uuid.uuid5` gives the same value, a cheap second implementation to pin fixtures with.
+- Postgres 16 roles (NIS-6): a CREATEROLE non-superuser (Azure Flexible Server's admin) can only
+  `CREATE SCHEMA … AUTHORIZATION r` after it can `SET ROLE r`. Grant it `WITH SET TRUE, INHERIT FALSE`
+  so it creates the schema without gaining r's table rights. PG 16 already denies CREATE on `public`,
+  but PUBLIC still has CONNECT and TEMP on the database; revoke those. `ALTER ROLE r SET search_path = s`
+  puts each login in its own schema.
+- Flyway (NIS-6): a versioned seed numbered above the schema (`V1000__seed`) makes every later
+  `V2__` fail validation ("resolved migration not applied"). Use an idempotent repeatable `R__seed.sql`
+  in a separate location that env switches on. Flyway's `schemas` puts its history table in that
+  schema, so a broad `GRANT SELECT ON ALL TABLES` there also exposes it.
+- Postgres image (NIS-6): `/docker-entrypoint-initdb.d` runs only on an empty data volume. An existing
+  volume never picks up new init scripts; remove the volume once.
 
 ## Portal: tests and driving (NIS-10)
 

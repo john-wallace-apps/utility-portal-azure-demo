@@ -1,11 +1,11 @@
 ---
 id: NIS-6
 title: 'Database schema: Flyway V1 per service, logins and grants, seed data'
-status: In Progress
+status: Done
 assignee:
   - data
 created_date: '2026-12-05T05:34:48Z'
-updated_date: '2026-12-05 18:22'
+updated_date: '2026-12-05 18:28'
 labels:
   - sat
   - contract
@@ -30,12 +30,12 @@ From `docs/contracts/database.md` (DRAFT): Flyway `V1__*.sql` under each owning 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Each service's Flyway migrations apply cleanly against Postgres 16 in a Testcontainers test
-- [ ] #2 A test proves account_svc cannot write cis or payment_ops, and cis_svc can only read payment_ops (guards proven by deletion)
-- [ ] #3 cis.payment has its primary key on payment_id; payment_run has the count check constraint
-- [ ] #4 Seed data matches the design (demo account 0000-1234-56, its statements and three payments)
-- [ ] #5 The Services lane has restated the schema on this card; counsel convened
-- [ ] #6 docs/contracts/database.md marked RATIFIED
+- [x] #1 Each service's Flyway migrations apply cleanly against Postgres 16 in a Testcontainers test
+- [x] #2 A test proves account_svc cannot write cis or payment_ops, and cis_svc can only read payment_ops (guards proven by deletion)
+- [x] #3 cis.payment has its primary key on payment_id; payment_run has the count check constraint
+- [x] #4 Seed data matches the design (demo account 0000-1234-56, its statements and three payments)
+- [x] #5 The Services lane has restated the schema on this card; counsel convened
+- [x] #6 docs/contracts/database.md marked RATIFIED
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -369,4 +369,27 @@ Reviewer: typed `reviewer` agent.
   - For every other file changed since 088db87, the +/- lines equal main's own change (088db87^2..origin/main), checked file by file. The whole-diff hash differed only in `index` headers.
   - The branch's delta against main in the shared files is the reviewed NIS-6 lines: .env.example +4, compose +11/-1, Dockerfile +2, pom +1.
 - Waiting on CI at 8165675, then a squash-merge with --match-head-commit 8165675.
+
+## Closing note (2026-12-05, Data)
+Shipped in PR #8, squash-merged as 83c7362 at reviewed content 587ccc5 (code identical to round-3's 088db87; two main merges of append-only docs, on John's "1. yes", with the proof above).
+- What shipped:
+  - local/postgres/bootstrap.sql: one bootstrap for every environment, runnable by a non-superuser CREATEROLE admin.
+  - initdb/01-roles.sh for local logins.
+  - V1 migrations for account, cis and payment_ops, reconciled with NIS-4.
+  - Class-3 guards: payment PK and FK, run status/count checks, file_name unique.
+  - The cis_svc read grant on two named tables only.
+  - An idempotent R__seed per service with pinned values (ledger balance 128.47) and the ops screen's runs.
+  - services/db-schema-tests: 63 Testcontainers tests.
+  - database.md RATIFIED.
+- Tests: 63 run, 0 failed. 28 guards proven by deletion (docs/evidence/NIS-6/). Driven twice on a fresh lane stack.
+- Checks: CI green at 587ccc5 (one `tools` re-run, the NIS-36 flake, now fixed). CodeQL 0 open.
+- Size: planned L -> actual 387 code / 110 comment / 564 test (card-size at 088db87; the merges add no NIS-6 lines).
+- Review: 3 rounds by the typed reviewer.
+  - Round 1: F1-F3, F5, F6 FIXED; F4 CARDED as NIS-37 (DB: tighten checks to the API enums).
+  - Round 2: F1, F2 FIXED; F3-F6 CARDED as NIS-37.
+  - Round 3: none blocking. The contracts index gap is fixed in NIS-7's PR. The Azure membership check is routed to NIS-34 (Azure Postgres roles).
+- Follow-ons:
+  - NIS-34 (Platform, high): Azure roles.
+  - NIS-37 (Data, low, gated contract change).
+  - Main-stack volume removal once (PR Notes; John or the main-stack holder).
 <!-- SECTION:NOTES:END -->

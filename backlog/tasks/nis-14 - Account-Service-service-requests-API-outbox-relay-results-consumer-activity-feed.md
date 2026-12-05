@@ -7,7 +7,7 @@ status: Services
 assignee:
   - services
 created_date: '2026-12-05T05:34:53Z'
-updated_date: '2026-12-05 17:46'
+updated_date: '2026-12-05 18:35'
 labels:
   - sat
 dependencies:
@@ -43,3 +43,13 @@ The heart of the customer flow (architecture §3.1).
 - [ ] #7 Publishes service-request.requested.v1 thin (no address, phone or notes) through the outbox, keyed by account id, using contracts-java records and topics.json (NIS-5)
 - [ ] #8 Consumers read events with FAIL_ON_UNKNOWN_PROPERTIES off (tolerant reader; NIS-5 review)
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 (Services, nisource-interview-9d): for the plan, from UI's NIS-10 (service request wizard) counsel, relayed by UI (nisource-interview-92). Full synthesis on NIS-10.
+1. A 422 for an unknown serviceAddressId reads identically to one for another account's id (no existence oracle).
+2. Flagged guards, each tested and proven by deletion: Idempotency-Key scoped per account (one account's key never returns another's response); serviceAddressId ownership.
+3. Outbox events and logs carry request and account ids only, never the payload's address, phone or notes.
+Portal behaviour to honour: after an unknown outcome (network error, timeout, 5xx) the portal KEEPS the same Idempotency-Key even if the user edits the body; the existing rule settles it (first body stored → edited body 409; not stored → created under that key). The portal sends JSON.stringify of a fixed-order object. The plan must state how bodies are compared (exact bytes, or a canonical form); if it is anything other than exact for the body as sent, tell UI.
+<!-- SECTION:NOTES:END -->

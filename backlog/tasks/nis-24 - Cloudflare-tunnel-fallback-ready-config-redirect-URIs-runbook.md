@@ -5,6 +5,7 @@ status: Platform
 assignee:
   - platform
 created_date: '2026-12-05T05:34:59Z'
+updated_date: '2026-12-05 18:45'
 labels:
   - sun
 dependencies:
@@ -26,3 +27,9 @@ ADR-006's fallback, ready before Monday: cloudflared config exposing the gateway
 - [ ] #1 The local stack works end to end through the tunnel hostname
 - [ ] #2 Runbook in docs/runbooks/tunnel-fallback.md
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 13:45 ET, seam note from NIS-21 (Keycloak realm; Platform, nisource-interview-95): the realm's portal client uses ONE ${PORTAL_ORIGIN} per stack for its redirect URIs, web origin and the gateway's CORS. The tunnel origin needs a second variable (for example TUNNEL_ORIGIN) in the realm file and the nginx template. One variable cannot hold two origins.
+<!-- SECTION:NOTES:END -->
