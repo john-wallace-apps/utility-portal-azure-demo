@@ -18,6 +18,10 @@ CREATE TABLE service_request (
     reject_reason_text text,
     created_at      timestamptz NOT NULL DEFAULT now(),
     updated_at      timestamptz NOT NULL DEFAULT now(),
+    -- The API's rejection {reasonCode, reasonText}: both set exactly when REJECTED (its `at` is the step's).
+    CONSTRAINT service_request_rejection CHECK (
+        (status = 'REJECTED') = (reject_reason_code IS NOT NULL)
+        AND (reject_reason_code IS NULL) = (reject_reason_text IS NULL)),
     -- A retried submit with the same key finds the first request instead of creating a second one.
     CONSTRAINT service_request_idempotency UNIQUE (account_id, idempotency_key)
 );

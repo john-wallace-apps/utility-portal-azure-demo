@@ -57,6 +57,39 @@ class GrantsTest {
         }
     }
 
+    /**
+     * Every privilege any service login holds outside its own schema, read from the catalog, over every
+     * table, sequence and schema (not one probe table). A later grant on any table, such as
+     * cis.customer_account or cis.payment, makes this fail.
+     */
+    @Test
+    void theOnlyCrossSchemaRightsAreCisReadingTheTwoRunTables() throws Exception {
+        String crossRights = queryOne(ADMIN, """
+                WITH login(rolname, own) AS (VALUES ('account_svc', 'account'), ('cis_svc', 'cis'),
+                                                    ('payment_svc', 'payment_ops')),
+                     rel AS (SELECT n.nspname, c.relname, c.oid, c.relkind FROM pg_class c
+                             JOIN pg_namespace n ON n.oid = c.relnamespace
+                             WHERE n.nspname IN ('account', 'cis', 'payment_ops') AND c.relkind IN ('r', 'p', 'v', 'S')),
+                     table_priv(p) AS (VALUES ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE'),
+                                              ('REFERENCES'), ('TRIGGER')),
+                     schema_priv(p) AS (VALUES ('USAGE'), ('CREATE'))
+                SELECT coalesce(string_agg(r, ', ' ORDER BY r), '') FROM (
+                  SELECT l.rolname || ' ' || tp.p || ' ' || rel.nspname || '.' || rel.relname AS r
+                  FROM login l CROSS JOIN rel CROSS JOIN table_priv tp
+                  WHERE rel.nspname <> l.own AND rel.relkind <> 'S' AND has_table_privilege(l.rolname, rel.oid, tp.p)
+                  UNION ALL
+                  SELECT l.rolname || ' ' || sp.p || ' ' || rel.nspname || '.' || rel.relname
+                  FROM login l CROSS JOIN rel CROSS JOIN (VALUES ('USAGE'), ('SELECT'), ('UPDATE')) sp(p)
+                  WHERE rel.nspname <> l.own AND rel.relkind = 'S' AND has_sequence_privilege(l.rolname, rel.oid, sp.p)
+                  UNION ALL
+                  SELECT l.rolname || ' ' || sp.p || ' schema ' || n.nspname
+                  FROM login l CROSS JOIN pg_namespace n CROSS JOIN schema_priv sp
+                  WHERE n.nspname IN ('account', 'cis', 'payment_ops') AND n.nspname <> l.own
+                    AND has_schema_privilege(l.rolname, n.oid, sp.p)) x""");
+        assertThat(crossRights).isEqualTo("cis_svc SELECT payment_ops.payment_run, "
+                + "cis_svc SELECT payment_ops.quarantined_row, cis_svc USAGE schema payment_ops");
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"payment_run", "quarantined_row"})
     void cisReadsTheRunTablesButCannotChangeThem(String table) throws Exception {

@@ -4,6 +4,10 @@ PROVEN  payment amount > 0 -> ConstraintsTest#aPaymentAmountIsPositive: Expectin
 PROVEN  run finished <-> not RUNNING -> ConstraintsTest#aRunningRunIsNotFinished+aFinishedRunIsNotRunning: Expecting code to raise a throwable.
 PROVEN  run counts add up -> ConstraintsTest#aFinishedRunAccountsForEveryRow: Expecting code to raise a throwable.
 PROVEN  posted run has counts -> ConstraintsTest#aPostedRunHasItsCounts: Expecting code to raise a throwable.
+PROVEN  rows_posted NOT NULL -> ConstraintsTest#postedCountAndAmountAreNeverNull: Expecting code to raise a throwable.
+PROVEN  decided_by enum -> ConstraintsTest#decidedByIsAutoOrClerkNeverAPerson: Expecting code to raise a throwable.
+PROVEN  decided item names who -> ConstraintsTest#aDecidedItemSaysWhoDecided: Expecting code to raise a throwable.
+PROVEN  no cross grant on customer_account (ADD forbidden) -> GrantsTest#theOnlyCrossSchemaRightsAreCisReadingTheTwoRunTables: expected: "cis_svc SELECT payment_ops.payment_run, cis_svc SELECT payment_ops.quarantined_
 PROVEN  POSTED has no quarantined -> ConstraintsTest#aPostedRunHasNoQuarantinedRows: Expecting code to raise a throwable.
 PROVEN  rejected run says why -> ConstraintsTest#aRejectedRunSaysWhy: Expecting code to raise a throwable.
 PROVEN  file_name unique -> ConstraintsTest#aFileIsRunOnce: Expecting code to raise a throwable.
@@ -20,17 +24,4 @@ PROVEN  bootstrap SET without INHERIT -> GrantsTest#theBootstrapAdminDoesNotInhe
 PROVEN  schema owned by its login -> GrantsTest#eachLoginReadsWritesAndCreatesOnlyInItsOwnSchema: expected: 0
 PROVEN  login lands in own schema -> GrantsTest#eachLoginLandsInItsOwnSchema: expected: "cis"
 PROVEN  seed: pinned payment id -> SeedTest#thePinnedPaymentsArePosted: expected: "BANK-20261002-000117 0000-1234-56 58.12 2026-10-01 2026-10-02 PAY-20261002.csv;
- M .env.example
- M docker-compose.yml
- M docs/contracts/database.md
- M docs/journal.md
- M docs/knowledge-base.md
- M services/Dockerfile
- M services/pom.xml
-?? docs/evidence/NIS-6/
-?? local/postgres/
-?? services/account-service/src/main/resources/db/
-?? services/db-schema-tests/
-?? services/mock-cis/src/main/resources/db/
-?? services/payment-processor/src/main/resources/db/
-PROVEN-line: rows_posted NOT NULL -> postedCountAndAmountAreNeverNull
+PROVEN  rejection set iff REJECTED -> ConstraintsTest#aRejectedRequestSaysWhyAndOnlyThen: Expecting code to raise a throwable.

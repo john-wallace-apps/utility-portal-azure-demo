@@ -16,15 +16,16 @@
 --   id formats        statements ST-<account id>-<YYYY-MM> (ST-0000-1234-56-2026-11); addresses SA-NNNN (SA-0001)
 
 -- 50 accounts: the three named ones, then 47 visibly synthetic ones (0000-5004-04 ... 0000-5050-50).
-INSERT INTO customer_account (id, name, email, status) VALUES
-    ('0000-1234-56', 'Jordan Rivera',       'j.rivera@example.com',    'ACTIVE'),
-    ('0000-4410-77', 'Sample Customer 002', 'customer002@example.com', 'ACTIVE'),
-    ('0000-2307-15', 'Sample Customer 003', 'customer003@example.com', 'ACTIVE')
+INSERT INTO customer_account (id, name, given_name, email, status) VALUES
+    ('0000-1234-56', 'Jordan Rivera',       'Jordan', 'j.rivera@example.com',    'ACTIVE'),
+    ('0000-4410-77', 'Sample Customer 002', 'Sample', 'customer002@example.com', 'ACTIVE'),
+    ('0000-2307-15', 'Sample Customer 003', 'Sample', 'customer003@example.com', 'ACTIVE')
 ON CONFLICT DO NOTHING;
 
-INSERT INTO customer_account (id, name, email, status)
+INSERT INTO customer_account (id, name, given_name, email, status)
 SELECT format('0000-5%s-%s', lpad(i::text, 3, '0'), lpad(i::text, 2, '0')),
        format('Sample Customer %s', lpad(i::text, 3, '0')),
+       'Sample',
        format('customer%s@example.com', lpad(i::text, 3, '0')),
        'ACTIVE'
 FROM generate_series(4, 50) AS i
@@ -76,13 +77,15 @@ INSERT INTO payment (payment_id, account_id, amount, paid_on, method, file_name,
 ON CONFLICT DO NOTHING;
 
 -- SR-10311, the demo's completed start request (the Overview feed's "Confirmed by billing system").
-INSERT INTO work_item (request_id, account_id, type, payload, status, received_at, decided_at, decided_by)
+INSERT INTO work_item (request_id, account_id, type, payload, submitted_at, status, received_at, decided_at,
+                       decided_by, cis_order_number)
 VALUES ('SR-10311', '0000-1234-56', 'START',
         '{"requestId": "SR-10311", "accountId": "0000-1234-56", "type": "START",
           "start": {"address": {"line1": "42 Elm Street", "city": "Columbus", "state": "OH", "postalCode": "43215"},
                     "date": "2026-11-20"},
           "notifyEmail": true, "submittedAt": "2026-11-15T14:02:10Z"}',
-        'CONFIRMED', '2026-11-15 09:02:31-05', '2026-11-15 09:12:04-05', 'AUTO')
+        '2026-11-15 09:02:10-05', 'CONFIRMED', '2026-11-15 09:02:31-05', '2026-11-15 09:12:04-05', 'AUTO',
+        'CIS-771093')
 ON CONFLICT DO NOTHING;
 
 -- The clerk confirms live in the demo, so auto-confirm starts off; its delay is ADR-007's 10 s.

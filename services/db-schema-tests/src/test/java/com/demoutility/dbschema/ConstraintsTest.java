@@ -120,6 +120,24 @@ class ConstraintsTest {
                 VALUES ('00000000-0000-4000-8000-000000001202', 1, 'x', 'WHATEVER', 'x')""", CHECK);
     }
 
+    // ---- cis.work_item: the API's decidedBy enum ----
+
+    @Test
+    void decidedByIsAutoOrClerkNeverAPerson() {
+        assertRefused("cis_svc", """
+                INSERT INTO work_item (request_id, account_id, type, payload, submitted_at, status, received_at,
+                                       decided_at, decided_by)
+                VALUES ('SR-99999', '0000-1234-56', 'MOVE', '{}', now(), 'CONFIRMED', now(), now(), 'jdoe')""", CHECK);
+    }
+
+    @Test
+    void aDecidedItemSaysWhoDecided() {
+        assertRefused("cis_svc", """
+                INSERT INTO work_item (request_id, account_id, type, payload, submitted_at, status, received_at,
+                                       decided_at, decided_by)
+                VALUES ('SR-99999', '0000-1234-56', 'MOVE', '{}', now(), 'CONFIRMED', now(), now(), NULL)""", CHECK);
+    }
+
     // ---- account: idempotent submits, the API's enums ----
 
     private static final String REQUEST = """
@@ -134,6 +152,16 @@ class ConstraintsTest {
     @Test
     void aRequestStatusIsOneOfTheApiEnum() {
         assertRefused("account_svc", REQUEST.formatted("SR-99999", "PENDING", "k-1"), CHECK);
+    }
+
+    @Test
+    void aRejectedRequestSaysWhyAndOnlyThen() {
+        assertRefused("account_svc", REQUEST.formatted("SR-99999", "REJECTED", "k-2"), CHECK);
+        assertRefused("account_svc", """
+                INSERT INTO service_request (id, account_id, type, status, payload, correlation_id, idempotency_key,
+                                             reject_reason_code, reject_reason_text)
+                VALUES ('SR-99999', '0000-1234-56', 'MOVE', 'CONFIRMED', '{}', 'c', 'k-3', 'ADDRESS_NOT_SERVICEABLE', 'x')""",
+                CHECK);
     }
 
     @Test

@@ -26,15 +26,21 @@ prove "cis.payment FK to account" $CIS "account_id text           NOT NULL REFER
 prove "payment amount > 0" $CIS "NOT NULL CHECK (amount > 0)" "NOT NULL" "ConstraintsTest#aPaymentAmountIsPositive"
 prove "run finished <-> not RUNNING" $PAY "CONSTRAINT payment_run_finished CHECK ((status = 'RUNNING') = (finished_at IS NULL))," "" "ConstraintsTest#aRunningRunIsNotFinished+aFinishedRunIsNotRunning"
 prove "run counts add up" $PAY "AND rows_posted + rows_quarantined = rows_total" "" "ConstraintsTest#aFinishedRunAccountsForEveryRow"
-prove "posted run has counts" $PAY "OR (rows_total IS NOT NULL AND rows_posted IS NOT NULL AND rows_quarantined IS NOT NULL
-            AND amount_posted IS NOT NULL
+prove "posted run has counts" $PAY "OR (rows_total IS NOT NULL AND rows_quarantined IS NOT NULL
             AND" "OR (" "ConstraintsTest#aPostedRunHasItsCounts"
+prove "rows_posted NOT NULL" $PAY "rows_posted      integer        NOT NULL DEFAULT 0" "rows_posted      integer        DEFAULT 0" "ConstraintsTest#postedCountAndAmountAreNeverNull"
+prove "decided_by enum" $CIS "decided_by  text CHECK (decided_by IN ('AUTO', 'CLERK'))," "decided_by  text," "ConstraintsTest#decidedByIsAutoOrClerkNeverAPerson"
+prove "decided item names who" $CIS " AND (status = 'PENDING') = (decided_by IS NULL))" ")" "ConstraintsTest#aDecidedItemSaysWhoDecided"
+prove "no cross grant on customer_account (ADD forbidden)" $CIS "CREATE INDEX service_address_account" "GRANT USAGE ON SCHEMA cis TO account_svc; GRANT SELECT ON customer_account TO account_svc;
+CREATE INDEX service_address_account" "GrantsTest#theOnlyCrossSchemaRightsAreCisReadingTheTwoRunTables"
 prove "POSTED has no quarantined" $PAY "
             AND (status = 'POSTED') = (rows_quarantined = 0)" "" "ConstraintsTest#aPostedRunHasNoQuarantinedRows"
 prove "rejected run says why" $PAY "    CONSTRAINT payment_run_rejected_reason CHECK (status <> 'REJECTED' OR status_reason IS NOT NULL)" "    CONSTRAINT payment_run_rejected_reason CHECK (true)" "ConstraintsTest#aRejectedRunSaysWhy"
 prove "file_name unique" $PAY "file_name        text        NOT NULL UNIQUE," "file_name        text        NOT NULL," "ConstraintsTest#aFileIsRunOnce"
 prove "idempotency key unique" $ACC "    CONSTRAINT service_request_idempotency UNIQUE (account_id, idempotency_key)" "    CONSTRAINT service_request_idempotency CHECK (true)" "ConstraintsTest#aRetriedSubmitDoesNotCreateASecondRequest"
 prove "request status enum" $ACC "    status          text        NOT NULL CHECK (status IN ('SUBMITTED', 'CHECKED', 'SENT_TO_BILLING', 'CONFIRMED', 'REJECTED'))," "    status          text        NOT NULL," "ConstraintsTest#aRequestStatusIsOneOfTheApiEnum"
+prove "rejection set iff REJECTED" $ACC "        (status = 'REJECTED') = (reject_reason_code IS NOT NULL)
+        AND " "        " "ConstraintsTest#aRejectedRequestSaysWhyAndOnlyThen"
 prove "timeline step once" $ACC "    CONSTRAINT service_request_step_once UNIQUE (request_id, step)" "    CONSTRAINT service_request_step_once CHECK (true)" "ConstraintsTest#aTimelineStepIsRecordedOnce"
 prove "processed_event PK (account)" $ACC "    PRIMARY KEY (consumer, event_id)" "    CHECK (true)" "ConstraintsTest#anEventIsProcessedOncePerConsumer"
 prove "cis read grant on run tables" $PAY "GRANT SELECT ON payment_run, quarantined_row TO cis_svc;" "" "GrantsTest#cisReadsTheRunTablesButCannotChangeThem"
@@ -46,4 +52,3 @@ prove "bootstrap SET without INHERIT" $BOOT "WITH SET TRUE, INHERIT FALSE" "WITH
 prove "schema owned by its login" $BOOT "CREATE SCHEMA IF NOT EXISTS cis         AUTHORIZATION cis_svc;" "CREATE SCHEMA IF NOT EXISTS cis         AUTHORIZATION cis_svc; GRANT ALL ON SCHEMA cis TO account_svc;" "GrantsTest#eachLoginReadsWritesAndCreatesOnlyInItsOwnSchema"
 prove "login lands in own schema" $BOOT "ALTER ROLE cis_svc     SET search_path = cis;" "" "GrantsTest#eachLoginLandsInItsOwnSchema"
 prove "seed: pinned payment id" services/mock-cis/src/main/resources/db/seed/R__seed.sql "('BANK-20261202-000117', '0000-1234-56',  96.20" "('BANK-20261202-000118', '0000-1234-56',  96.20" "SeedTest#thePinnedPaymentsArePosted"
-git status --porcelain

@@ -73,6 +73,14 @@ class SeedTest {
     }
 
     @Test
+    void theDemoCustomerIsGreetedByGivenName() throws Exception {
+        assertThat(queryOne("cis_svc", "SELECT given_name FROM customer_account WHERE id = '0000-1234-56'"))
+                .isEqualTo("Jordan");
+        assertThat(queryOne("cis_svc", "SELECT decided_by || ' ' || cis_order_number FROM work_item WHERE request_id = 'SR-10311'"))
+                .isEqualTo("AUTO CIS-771093");
+    }
+
+    @Test
     void theDemoAddressIsTheDesigns() throws Exception {
         assertThat(queryOne("cis_svc", """
                 SELECT id || ' ' || line1 || ', ' || city || ' ' || state || ' ' || postal_code || ' ' || service

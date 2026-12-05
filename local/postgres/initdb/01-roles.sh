@@ -2,8 +2,11 @@
 # Local only: create the three service logins, then run the shared bootstrap (../bootstrap.sql).
 # The postgres image runs this once, on an EMPTY data volume. An existing volume never re-runs it:
 # remove that volume once (docs/contracts/database.md, "Local stack").
-# Passwords come from env (compose passes them; local-only values) and reach psql as variables, so they
-# never appear in SQL text, the process list or logs. No `set -x`: it would print them.
+# Passwords come from env (compose passes them; local-only placeholders). They reach psql as variables,
+# so the server quotes them (format %L) and this script never prints them. They are NOT secret here:
+# psql's argv shows them to `ps` inside the container, and the generated CREATE ROLE text would appear in
+# a server log with log_statement=ddl. Fine for published local-only values; a real password (Azure,
+# NIS-34) must not follow this pattern. No `set -x`: it would print them.
 set -eu
 
 for v in ACCOUNT_DB_PASSWORD CIS_DB_PASSWORD PAYMENT_DB_PASSWORD; do

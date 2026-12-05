@@ -32,7 +32,9 @@ There is one Postgres server, with one schema and one login per owning service (
 - **Logins:**
   - Locally, `local/postgres/initdb/01-roles.sh` creates them on an empty data volume. The passwords
     come from env (`ACCOUNT_DB_PASSWORD`, `CIS_DB_PASSWORD`, `PAYMENT_DB_PASSWORD`; local-only
-    values), are passed to psql as variables and are never echoed. The script then runs the bootstrap.
+    values), are passed to psql as variables and never echoed by the script. They still show in the
+    container's process list and would appear in a DDL statement log, which is acceptable only for
+    these published placeholders. The script then runs the bootstrap.
   - On Azure, NIS-34 (Azure Postgres roles) creates the roles, authenticated by managed identity or
     a Key Vault password, and runs the same bootstrap. **Services never connect as the admin.**
 - Every login is NOSUPERUSER, NOCREATEDB, NOCREATEROLE and NOBYPASSRLS.
@@ -58,7 +60,7 @@ There is one Postgres server, with one schema and one login per owning service (
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `service_request` | `id` (`SR-#####`, from sequence `service_request_number`, starting at 10482), `account_id`, `type` (`START`, `STOP`, `MOVE`), `status`, `payload` (jsonb), `correlation_id`, `idempotency_key`, `reject_reason_code`, `reject_reason_text`, `created_at`, `updated_at` | `status` is checked against the API enum `SUBMITTED`, `CHECKED`, `SENT_TO_BILLING`, `CONFIRMED`, `REJECTED`. `(account_id, idempotency_key)` is unique. |
+| `service_request` | `id` (`SR-#####`, from sequence `service_request_number`, starting at 10482), `account_id`, `type` (`START`, `STOP`, `MOVE`), `status`, `payload` (jsonb), `correlation_id`, `idempotency_key`, `reject_reason_code`, `reject_reason_text`, `created_at`, `updated_at` | `status` is checked against the API enum `SUBMITTED`, `CHECKED`, `SENT_TO_BILLING`, `CONFIRMED`, `REJECTED`. `(account_id, idempotency_key)` is unique. The reject reason code and text are both set exactly when `status` is REJECTED (the API's `rejection`; its `at` is the REJECTED step's time). |
 | `service_request_step` | `request_id`, `step`, `at` | The timeline. `(request_id, step)` is unique. |
 | `activity` | `id`, `account_id`, `kind` (`REQUEST`, `PAYMENT`, `BILL`), `request_id`, `request_type`, `request_status`, `payment_id`, `statement_id`, `amount`, `file_name`, `statement_month`, `occurred_at` | The Overview feed, stored **as data**: the portal owns every display string (NIS-4 D4). Which columns are set depends on `kind` (checked). There is one row per business object; the projection is updated in place. |
 | `outbox` | `id` (the CloudEvents id), `topic`, `key`, `payload` (jsonb), `created_at`, `published_at` | The relay publishes rows where `published_at` is null (indexed). |
@@ -68,12 +70,12 @@ There is one Postgres server, with one schema and one login per owning service (
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `customer_account` | `id` (`0000-1234-56`), `name`, `email`, `status` | Seeded. The only place names and emails live. |
-| `service_address` | `id` (`SA-0001`), `account_id` (FK), `line1`, `city`, `state`, `postal_code`, `service` (`GAS`), `active` | |
+| `customer_account` | `id` (`0000-1234-56`), `name`, `given_name` (the contact API's `givenName`, stored and never derived), `email`, `status` | Seeded. The only place names and emails live. |
+| `service_address` | `id` (`SA-0001`), `account_id` (FK), `line1`, `line2`, `city`, `state`, `postal_code`, `service` (`GAS`), `active` | |
 | `serviceable_area` | `postal_code`, `services` (text[]) | Drives the address check. |
 | `statement` | `id` (`ST-<account id>-<YYYY-MM>`), `account_id` (FK), `statement_month` (`2026-11`), `period_start`, `period_end`, `issued_on`, `amount`, `due_date` | Seeded. `(account_id, statement_month)` is unique. |
 | `payment` | `payment_id` (the bank's id, **PK**), `account_id` (FK), `amount` numeric(12,2) > 0, `paid_on`, `method`, `file_name`, `run_id`, `posted_at` | **The PK on `payment_id` is the guard against double posting.** The API's `postedOn` is `(posted_at AT TIME ZONE 'America/New_York')::date`, the utility's business day of processing (not `paid_on`). `run_id` has no FK, because it points across schemas. |
-| `work_item` | `request_id` (PK), `account_id`, `type`, `payload`, `status` (`PENDING`, `CONFIRMED`, `REJECTED`), `received_at`, `decided_at`, `decided_by` (`AUTO` or the clerk's user id, never a name), `reason_code`, `reason_text` | The confirmation queue. `decided_at` is set exactly when the item is not PENDING. |
+| `work_item` | `request_id` (PK), `account_id`, `type`, `payload`, `submitted_at` (the customer's submit time, from the event), `status` (`PENDING`, `CONFIRMED`, `REJECTED`), `received_at`, `decided_at`, `decided_by` (`AUTO` or `CLERK`, the API enum; never a name or user id), `cis_order_number` (`CIS-778201`), `reason_code`, `reason_text` | The confirmation queue. `decided_at` and `decided_by` are set exactly when the item is not PENDING. |
 | `ops_setting` | `key`, `value` | `auto_confirm`, `auto_confirm_delay_seconds` |
 | `outbox`, `processed_event` | as in `account` | |
 

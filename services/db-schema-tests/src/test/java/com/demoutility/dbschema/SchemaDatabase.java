@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -69,15 +70,16 @@ final class SchemaDatabase {
             return;
         }
         PG.start();
-        try (Connection su = DriverManager.getConnection(PG.getJdbcUrl(), PG.getUsername(), PG.getPassword());
-                Statement st = su.createStatement()) {
-            st.execute("CREATE ROLE " + ADMIN + " LOGIN CREATEROLE CREATEDB PASSWORD '" + PASSWORD.get(ADMIN) + "'");
-            st.execute("CREATE DATABASE " + DB + " OWNER " + ADMIN);
-            st.execute("CREATE ROLE intruder LOGIN PASSWORD '" + PASSWORD.get("intruder") + "'");
+        try (Connection su = DriverManager.getConnection(PG.getJdbcUrl(), PG.getUsername(), PG.getPassword())) {
+            createLogin(su, ADMIN, "CREATEROLE CREATEDB");
+            createLogin(su, "intruder", "");
+            try (Statement st = su.createStatement()) {
+                st.execute("CREATE DATABASE utility OWNER azure_admin");
+            }
         }
-        try (Connection admin = connect(ADMIN); Statement st = admin.createStatement()) {
+        try (Connection admin = connect(ADMIN)) {
             for (String login : SCHEMA_OF.keySet()) {
-                st.execute("CREATE ROLE " + login + " LOGIN PASSWORD '" + PASSWORD.get(login) + "'");
+                createLogin(admin, login, "");
             }
         }
         runBootstrap();
@@ -86,6 +88,27 @@ final class SchemaDatabase {
             migrate(login);
         }
         prepared = true;
+    }
+
+    /**
+     * CREATE ROLE takes no bind parameters, so the server quotes the name and password itself
+     * (format %I and %L, both bound): no value is concatenated into SQL text here.
+     */
+    private static void createLogin(Connection c, String login, String attributes) throws SQLException {
+        String ddl;
+        try (PreparedStatement ps = c.prepareStatement(
+                "SELECT format('CREATE ROLE %I LOGIN ' || ? || ' PASSWORD %L', ?::text, ?::text)")) {
+            ps.setString(1, attributes.matches("[A-Z ]*") ? attributes : "");
+            ps.setString(2, login);
+            ps.setString(3, PASSWORD.get(login));
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                ddl = rs.getString(1);
+            }
+        }
+        try (Statement st = c.createStatement()) {
+            st.execute(ddl);
+        }
     }
 
     /** The real bootstrap file, through psql, as the non-superuser admin. */

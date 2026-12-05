@@ -4,8 +4,10 @@
 -- The ONLY table holding customer names and emails (never-exempt class 4). Never logged.
 CREATE TABLE customer_account (
     id     text PRIMARY KEY CHECK (id ~ '^[0-9]{4}-[0-9]{4}-[0-9]{2}$'),
-    name   text NOT NULL,
-    email  text NOT NULL,
+    name       text NOT NULL,
+    -- The greeting name ("Good morning, Jordan"; the contact API's givenName): stored, never derived.
+    given_name text NOT NULL,
+    email      text NOT NULL,
     status text NOT NULL CHECK (status IN ('ACTIVE', 'CLOSED'))
 );
 
@@ -14,6 +16,7 @@ CREATE TABLE service_address (
     id          text PRIMARY KEY,
     account_id  text    NOT NULL REFERENCES customer_account (id),
     line1       text    NOT NULL,
+    line2       text,
     city        text    NOT NULL,
     state       char(2) NOT NULL,
     postal_code text    NOT NULL,
@@ -65,14 +68,18 @@ CREATE TABLE work_item (
     type        text        NOT NULL CHECK (type IN ('START', 'STOP', 'MOVE')),
     -- The request as received (addresses, phone): never logged.
     payload     jsonb       NOT NULL,
+    -- When the customer submitted it (the event's submittedAt); received_at is when the CIS consumed it.
+    submitted_at timestamptz NOT NULL,
     status      text        NOT NULL CHECK (status IN ('PENDING', 'CONFIRMED', 'REJECTED')),
     received_at timestamptz NOT NULL,
     decided_at  timestamptz,
-    -- 'AUTO' or the clerk's user id; never a name.
-    decided_by  text,
+    -- Who decided (the API's decidedBy): AUTO or CLERK, never a name or user id.
+    decided_by  text CHECK (decided_by IN ('AUTO', 'CLERK')),
+    -- The CIS order created on confirmation (cisOrderNumber, e.g. CIS-778201).
+    cis_order_number text,
     reason_code text,
     reason_text text,
-    CONSTRAINT work_item_decided CHECK ((status = 'PENDING') = (decided_at IS NULL))
+    CONSTRAINT work_item_decided CHECK ((status = 'PENDING') = (decided_at IS NULL) AND (status = 'PENDING') = (decided_by IS NULL))
 );
 CREATE INDEX work_item_pending ON work_item (received_at) WHERE status = 'PENDING';
 
