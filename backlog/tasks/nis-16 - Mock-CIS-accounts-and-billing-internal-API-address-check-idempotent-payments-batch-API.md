@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:54Z'
-updated_date: '2026-12-05 18:38'
+updated_date: '2026-12-05 18:45'
 labels:
   - sat
 dependencies:
@@ -217,4 +217,6 @@ Seats: Investigator; User advocate, Risk steward, Architect, Pragmatist (core); 
 changed: test strategy for class 2 (real decoder, mixed-claim tokens, a real /api gate); batch outcome mapping by constraint; log/detail redaction test; contract oracle.
 became: plan amendments A1–A11; estimate 750–950 (L).
 counsel paid: yes. Three class-2 deletion proofs would have passed with the guard removed, and an address-text log leak was found before code.
+
+2026-12-05 13:45 ET, seam note from NIS-21 (Keycloak realm; Platform, nisource-interview-95): Keycloak's realm_access.roles also carries default-roles-demo-utility, offline_access and uma_authorization. Me.roles allows only customer and ops-admin, so role normalisation must filter the extras out. Client ids and secret env keys: architecture.md §5 once NIS-21 merges.
 <!-- SECTION:NOTES:END -->
