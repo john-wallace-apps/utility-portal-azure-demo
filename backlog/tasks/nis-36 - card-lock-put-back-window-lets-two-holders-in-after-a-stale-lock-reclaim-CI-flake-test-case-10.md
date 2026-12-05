@@ -146,4 +146,6 @@ changed: two reclaim paths, not one; fail-closed and never-delete guards added; 
 became: Option 1 with the amendments above.
 counsel paid: yes. Without it the build would have shipped a case-13 probe that deletes the board lock, and an unlocked-run path on an unexpected lockf status.
 Next: John's word on AC #3 (change card-lock) and on the case 9/11 split.
+
+2026-12-05 12:36 ET, correction: the times in my earlier notes were guessed, not read from date. From the board commits: plan 12:2x (not 12:58), seam-note batch and prototype note about 12:30 (not 13:05/13:08), counsel synthesis 12:36. Times from `date` only from here on.
 <!-- SECTION:NOTES:END -->
