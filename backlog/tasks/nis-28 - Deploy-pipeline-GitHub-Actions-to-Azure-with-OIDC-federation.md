@@ -5,6 +5,7 @@ status: Platform
 assignee:
   - platform
 created_date: '2026-12-05T05:35:01Z'
+updated_date: '2026-12-05 08:28'
 labels:
   - mon
 dependencies:
@@ -29,3 +30,9 @@ A deploy workflow on push to main (and manual dispatch): build and push images t
 - [ ] #2 A merge to main deploys and the new revision serves traffic (evidence: revision name and a request through APIM)
 - [ ] #3 Environment protection requires John's approval
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 from NIS-3 review F7 (routed): CodeQL scans java-kotlin and javascript-typescript only. When this card adds workflows, add the `actions` language to the matrix in .github/workflows/codeql.yml. Its check name 'analyze (actions)' then also goes into .github/rulesets/main-merge-gate.json, and John re-applies the ruleset (gated). Also from the NIS-3 counsel (security seat): id-token: write on the deploy job only; bind the OIDC subject to a GitHub environment limited to main; store no Azure secret.
+<!-- SECTION:NOTES:END -->
