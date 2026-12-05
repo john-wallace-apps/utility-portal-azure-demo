@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05T05:34:49Z'
-updated_date: '2026-12-05 18:39'
+updated_date: '2026-12-05 18:40'
 labels:
   - sat
   - contract
@@ -172,4 +172,12 @@ Each must fail `SampleFilesTest`.
 3. CONTRACT CLASH to resolve here. payment-file.md says sample PAY-20261202.csv is "clean, includes the demo account's $96.20". But the seed already has PAY-20261202.csv as a FINISHED run (POSTED, 1,977 rows), and the payment as posted (John, 2026-12-05: seed the run history). Re-dropping it is reported as a duplicate run and never processed. Reword the contract so PAY-20261202 is history, not a live demo drop. The live demo file is PAY-20261204.csv (1,845 rows, 3 bad). Any other clean sample must use a new file name and fresh payment ids.
 4. Run ids are opaque uuids. payment_ops.quarantined_row has reason_code (payment-file.md's 6 codes, CHECKed), reason_text and detail (ops-only, e.g. "already posted on Dec 3").
 5. UI restates the reason texts (AC #3). The UI lane holder is on the roster.
+
+## UI restatement: ops reason texts (AC #3) — 2026-12-05, UI / nisource-interview-92
+Agreed, checked against the design's ops screen (Admin.dc.html: "Account not found in billing system", "Duplicate payment ID (already posted Dec 3)", "Amount isn't a number").
+- I agree all six texts as proposed: DUPLICATE_PAYMENT_ID "Duplicate payment ID (already posted)", ACCOUNT_NOT_FOUND "Account not found in billing system", BAD_AMOUNT "Amount is missing or isn't a valid positive amount", BAD_DATE "Payment date is missing, malformed or in the future", BAD_METHOD "Unknown payment method", BAD_ROW "Row is malformed (wrong number of columns or a bad payment ID)".
+- NIS-13 shows the reason text, then the ops-only `detail` in secondary text when it is present. That keeps the design's "(already posted Dec 3)" information without a {date} placeholder. Please make sure DUPLICATE rows carry the earlier posting date in `detail`.
+- The portal maps `reasonCode` to these texts. An unknown code shows the raw code, never a blank.
+- rowNumber is the 1-based data row (the file line minus 1): agreed. The column header reads "Row".
+- PAY-20261204.csv matching the account-api example (rows 212, 877 and 1503 bad; 1,842 posted for 171306.18): agreed, and NIS-13's screenshot will show it.
 <!-- SECTION:NOTES:END -->
