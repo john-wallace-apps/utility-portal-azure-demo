@@ -3,11 +3,11 @@ id: NIS-4
 title: >-
   Account API contract: ratify the OpenAPI spec for customer, ops and internal
   endpoints
-status: In Progress
+status: Done
 assignee:
   - services
 created_date: '2026-12-05T05:34:48Z'
-updated_date: '2026-12-05 17:04'
+updated_date: '2026-12-05 17:06'
 labels:
   - sat
   - contract
@@ -31,11 +31,11 @@ Turn `docs/contracts/account-api.md` (DRAFT) into `contracts/account-api.openapi
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 contracts/account-api.openapi.yaml validates (redocly or spectral lint in CI)
-- [ ] #2 The UI lane has restated the contract on this card in its own words and every difference is resolved
-- [ ] #3 Counsel convened; synthesis and John's decision on the card
-- [ ] #4 Portal types and MSW handlers are generated from the spec by a script, not hand-written
-- [ ] #5 docs/contracts/account-api.md marked RATIFIED and points at the yaml
+- [x] #1 contracts/account-api.openapi.yaml validates (redocly or spectral lint in CI)
+- [x] #2 The UI lane has restated the contract on this card in its own words and every difference is resolved
+- [x] #3 Counsel convened; synthesis and John's decision on the card
+- [x] #4 Portal types and MSW handlers are generated from the spec by a script, not hand-written
+- [x] #5 docs/contracts/account-api.md marked RATIFIED and points at the yaml
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -326,4 +326,16 @@ Clean round: no FIX NOW. F1 from round 1 verified FIXED. No FIXED this round, so
 - O1 CI `tools` job red on 6ab072c ("FAIL stale race: only 5 of 6 survive", tools/board/test-card-lock.sh): out of range (no tools/ or .github/ change), passed on 7e97454. Failed job re-run; Platform told.
 - CodeQL: 0 open alerts on refs/pull/6/merge (both analyses, 0 results).
 - examined: the reviewer's list, verbatim: "the full range diff; contracts/cis-internal.openapi.yaml 135-270 (batch operation and schemas in full); contracts/account-api.openapi.yaml quarantine operation (580-600), runId sites, QuarantinedRow schema; docs/contracts/account-api.md (diff); docs/contracts/events.md:78-92; payment-file.md and database.md (grep duplicate, run_id); .claude/agents/reviewer.md; docs/process/shared/code-review.md and docs/process/card-review.md; the NIS-4 card (plan, UI restatement, round 1 dispositions); NIS-16, NIS-6, NIS-5 cards (grep); NIS-19 board commit 1b880a9. Commands: gh pr view 6 --json headRefOid; git diff --stat / git diff on the range; scratch clone at 6ab072c npm ci, npm test, npm run lint:api, npm run build; stale-id grep; gh api code-scanning alerts and analyses; gh pr checks 6, gh run list, gh run view --log-failed; /code-review high <range>."
+
+## Done (2026-12-05): PR #6 squash-merged as 6c7afe9
+Shipped:
+- contracts/account-api.openapi.yaml: OpenAPI 3.0.3, 17 operations, the gateway and APIM file.
+- contracts/cis-internal.openapi.yaml: internal, never published; caller identity cis-internal + cis.internal; the batch rules for class 3.
+- contracts/redocly.yaml: lint, with x-required-role required, run in prebuild and so in CI.
+- apps/portal/scripts/gen-api.mjs: openapi-typescript types and example-driven MSW mocks, gitignored, generated on dev, build, test and typecheck.
+- docs/contracts/account-api.md RATIFIED; architecture §5/§8 and lanes.md (Platform agreed) updated.
+Checks: CI green at 6ab072c (services, portal, tools after one re-run of the NIS-36 flake, both CodeQL analyses); CodeQL 0 open alerts; Dependabot 0.
+Size: planned L (band raised to ~1,800 by John) -> actual 1,551 code / 24 comment / 55 test / prose excluded.
+Review: 2 rounds. Round 1: F1 FIX NOW (class 3) fixed, 9 deferred (NIS-15/16/19 ACs or gaps). Round 2 clean.
+Carried: NIS-5 (status enum, reason codes, finalReading ON_SITE, uuid run ids in events.md, the class-4 question on addresses in events); NIS-6 restated (Data reconciling).
 <!-- SECTION:NOTES:END -->
