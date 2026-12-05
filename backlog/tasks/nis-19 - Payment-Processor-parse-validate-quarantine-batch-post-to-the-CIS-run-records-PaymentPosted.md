@@ -7,7 +7,7 @@ status: Data
 assignee:
   - data
 created_date: '2026-12-05T05:34:56Z'
-updated_date: '2026-12-05 17:58'
+updated_date: '2026-12-05 19:24'
 labels:
   - sat
 dependencies:
@@ -49,4 +49,6 @@ Architecture §3.2. `processFile(path)` streams the CSV, validates each row agai
 2026-12-05 (Services, from NIS-5 counsel; John agreed): payment.posted.v1 ids come from contracts-java EventIds (UUID v5 of type + paymentId). On an existing outbox id use ON CONFLICT (id) DO NOTHING, never a fresh id. The topic list comes from contracts/events/topics.json; key = account id. postedAt fallback for a same-run resend: John said no to the NIS-4 change, so use original.postedOn at the run's start time.
 
 2026-12-05 (Data, from Services after NIS-5 merged as a353805): use services/contracts-java for the payment event: PaymentPosted + CloudEvent; the event id from EventIds.paymentPosted(paymentId); the outbox insert ON CONFLICT (id) DO NOTHING; Topics.PAYMENTS keyed by account id; amount a positive decimal string with scale 2. services/pom.xml and services/Dockerfile are shared files: add our own module and COPY lines.
+
+2026-12-05 (Data, from Services' NIS-16 review, relayed by nisource-interview-9d): (1) the batch echoes runId as sent, but original.runId comes back as Postgres's lowercase uuid. Compare run ids as UUIDs, or send them lowercase; otherwise own resends are quarantined as DUPLICATE. (2) Whole-batch 422 (was 500): an amount over 10 integer digits, a fileName with control characters or over 255 characters, a paidOn outside 1900..9999. NIS-7's contract now catches amount and paidOn in stage 1 (amounts sent as two-place strings); the base file name must also stay within 255 characters.
 <!-- SECTION:NOTES:END -->
