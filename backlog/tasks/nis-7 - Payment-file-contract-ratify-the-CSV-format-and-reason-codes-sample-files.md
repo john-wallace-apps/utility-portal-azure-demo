@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05T05:34:49Z'
-updated_date: '2026-12-05 19:33'
+updated_date: '2026-12-05 20:11'
 labels:
   - sat
   - contract
@@ -273,4 +273,7 @@ counsel paid: yes. F1 would have produced a run record counting a payment twice 
 - F5 The merge put the NIS-7 KB bullet under the NIS-10 heading, the journal lacks a blank line, and the journal has no line for the review rounds: DROPPED as a separate fix. The journal entry for the review rounds and the KB placement ride the final main merge before the squash, with a round-3 review of that delta.
 - examined: the card; code-review.md, card-review.md, reviewer.md; payment-file.md; SampleFilesTest.java 60-219; prove-guards.sh; guards-proven.txt; architecture.md:158; cis-internal.openapi.yaml 225-250; account-api.openapi.yaml 582-614 and 799-807; NIS-16 PaymentBatchService.java 55-110; the journal and KB merge resolution. Commands: gh pr view/checks, git diff/show, the merge-side diffs, mvn (73/0), prove-guards.sh in a scratch clone (8/8), jshell, the code-scanning API, PII and secret greps, /code-review high.
 - WAITING on John: AC #4, the row-117 demo-account payment (128.47) in PAY-20261204. Asked 14:03, again 14:24. Merge after his answer: merge main, add the journal and KB lines, run a round-3 review of that delta, then squash with --match-head-commit.
+
+2026-12-05 (John, verbatim, to "Should row 117 of the demo file PAY-20261204.csv pay Jordan's 128.47 ...?"): "1. yes"
+- AC #4 closes: the counsel's VALUE split is decided; the row stays.
 <!-- SECTION:NOTES:END -->
