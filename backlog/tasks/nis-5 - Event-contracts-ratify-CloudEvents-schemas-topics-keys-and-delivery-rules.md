@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:48Z'
-updated_date: '2026-12-05 17:39'
+updated_date: '2026-12-05 17:46'
 labels:
   - sat
   - contract
@@ -237,4 +237,20 @@ Building now.
 - Seven guards proven by deletion (each restored): allowlist (add start.address), closed data, the canned reason if/then, the positive amount, the account guard, pinned EventIds (fixture ids from Python uuid5), the closed envelope. Commands and failures are in the PR body.
 - Size: 975 code / 56 comment / 373 test (band ~1,200).
 - Platform (nisource-interview-fa) agreed the lanes.md row and put notes on NIS-21, NIS-25, NIS-26 and NIS-27.
+
+## Review dispositions — round 1 (merge-base..09b756b)
+- F1 The privacy guard checked the schemas, not the Java records producers serialise (class 4, CONFIRMED): FIXED in 38137b4. RecordSchemaParityTest requires every record component (nested too) to be a schema property, and a fully populated record must validate. Proven: the reviewer's probe (`String newAddressLine1` on the record) now fails `everyRecordComponentIsASchemaProperty`.
+- F2 ServiceRequestRejected accepted any reasonText through its constructor (class 4, CONFIRMED): FIXED in 38137b4. A compact constructor refuses any text but the canned one for the code (null is filled in). Proven: removing the check fails `aRejectionRefusesClerkTextThroughTheConstructor`.
+- F3 CodeQL #6 java/potentially-weak-cryptographic-algorithm (high), EventIds.java:36: DISMISSED on GitHub as a false positive. Reason, copied: "RFC 9562 UUID v5 is defined as SHA-1 over namespace+name. EventIds uses it to derive deterministic event ids (de-duplication keys), not for any security purpose: no secret, signature or integrity check depends on it."
+- F4 CI `tools` red, "stale race: only 5 of 6 survive": ROUTED to Platform (the known NIS-36 flake); the new push re-runs CI.
+- Inner 1, tolerant reading depends on each service's mapper: CARDED as an AC on NIS-14, NIS-17 and NIS-18 (consumers read with FAIL_ON_UNKNOWN_PROPERTIES off).
+- Inner 3, confirmed and rejected ids differ, so a racing double decision is possible: CARDED as an NIS-17 AC (decide once: a conditional update from PENDING; the loser publishes nothing).
+- Inner 4, amount scale on a hand-built BigDecimal: GAP. If we do nothing, a BigDecimal not of scale 2 emits "96.2"; the source column is numeric(12,2), so the processor always has scale 2.
+- Inner 5, null checks and a producer-side account check in CloudEvent: GAP. If we do nothing, a producer bug yields an event that fails consumers' guard and goes to the DLT, visible on the ops tile.
+- Inner 6, behaviour after the last lookup retry: CARDED with inner 3 on NIS-17 (after 60 s keep retrying at 60 s; never DLT a 5xx; the request shows "sent to billing" until the Account Service answers).
+- Inner 7, allowlist walk depth: GAP. If we do nothing, a property declared only in if/then cannot validate (every data object is closed; the reviewer proved it), and a new $ref'd object still needs an allowlist line a reviewer sees.
+- Inner 8, topics.json fields not all compared: GAP. If we do nothing, retention, producer and consumer lists rely on infra reading the file itself (NIS-25).
+- Inner 9, duplicate fixture ids: DROPPED (reviewer: misleads only a future replay test).
+- CodeQL: #6 dismissed (F3); no other alerts.
+- examined: the reviewer's list, verbatim: "every file in the range: the schemas, all 21 fixtures, topics.json, all 10 main and 6 test Java files, the allowlist, the pom, account-internal.openapi.yaml, redocly.yaml, package.json, the Dockerfile, services/pom.xml, events.md, ADR-008, the architecture, account-api.md and contracts README diffs, lanes.md, the journal and the knowledge base; counsel evidence skimmed. Context: the card, .claude/agents/reviewer.md, docs/process/shared/code-review.md, docs/process/card-review.md, nis-implement §3, the PR body, NIS-4's account-api.openapi.yaml. Commands: git diff --stat/--numstat; tools/dev/mvn -B verify (43 tests); npm run lint:api; npx vitest run (7); Python uuid5 check; gh api code-scanning alerts, gh pr checks 9, gh run view 47549133028 --log-failed; three probes in a scratch clone (record field, free text through the constructor, deleted schema guard); /code-review high on the range."
 <!-- SECTION:NOTES:END -->
