@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05T05:34:56Z'
-updated_date: '2026-12-05 20:22'
+updated_date: '2026-12-05 20:27'
 labels:
   - sat
 dependencies:
@@ -165,4 +165,14 @@ It runs as a job: given one file, it processes it, drains the outbox and exits. 
 2026-12-05 (Data, from Services after NIS-5 merged as a353805): use services/contracts-java for the payment event: PaymentPosted + CloudEvent; the event id from EventIds.paymentPosted(paymentId); the outbox insert ON CONFLICT (id) DO NOTHING; Topics.PAYMENTS keyed by account id; amount a positive decimal string with scale 2. services/pom.xml and services/Dockerfile are shared files: add our own module and COPY lines.
 
 2026-12-05 (Data, from Services' NIS-16 review, relayed by nisource-interview-9d): (1) the batch echoes runId as sent, but original.runId comes back as Postgres's lowercase uuid. Compare run ids as UUIDs, or send them lowercase; otherwise own resends are quarantined as DUPLICATE. (2) Whole-batch 422 (was 500): an amount over 10 integer digits, a fileName with control characters or over 255 characters, a paidOn outside 1900..9999. NIS-7's contract now catches amount and paidOn in stage 1 (amounts sent as two-place strings); the base file name must also stay within 255 characters.
+
+## Plan amendment 1 (2026-12-05, Data, before the counsel seats)
+- Env names, agreed with Platform (nisource-interview-95) and Services (nisource-interview-45): CIS_BASE_URL, CIS_TOKEN_URI, CIS_TOKEN_SCOPE, CIS_CLIENT_ID, CIS_CLIENT_SECRET. Compose maps CIS_CLIENT_SECRET from ${PAYMENT_PROCESSOR_CLIENT_SECRET}; that key is already in .env.example (NIS-21, merged 9d5f366). KAFKA_BOOTSTRAP_SERVERS is unchanged.
+- Token: no token code of our own. Use service-security's ServiceTokens.clientCredentials(tokenUri, clientId, secret, scope, timeout), which NIS-15 (Account Service billing reads) is adding. That gives one holder for the three CIS callers, so the Azure switch (NIS-26) happens once. Until NIS-15 merges, the CIS client takes a RestClient interceptor, so the build is not blocked. Tests use a stub token endpoint.
+- Resume determinism (class 3, from NIS-21's review via Platform, reproduced):
+  - "Today" for paid_on is the run's started_at in America/New_York, never the clock at resume. Otherwise a row quarantined BAD_DATE before a midnight crash could post on resume and count twice.
+  - Rows already in quarantined_row for this run are final on resume: never re-checked or resent.
+  - Tests: resume across midnight; resume after an ACCOUNT_NOT_FOUND row. Both guards proven by deletion.
+- File-name guard: the base name must be at most 255 printable characters (CIS whole-batch 422 otherwise). Otherwise refuse before creating a run: exit 1, logged by name length only.
+- Routed: contract wording to NIS-43 (gated); the amount_posted numeric(14,2) overflow to NIS-37 (gated database change; nil in the demo).
 <!-- SECTION:NOTES:END -->
