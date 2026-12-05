@@ -12,6 +12,9 @@
 # - Memory: Docker Desktop has 8 GB. Every container has a mem_limit and every JVM a capped heap;
 #   measured numbers are in docs/knowledge-base.md. Raise a limit only on evidence (an OOM kill).
 
+# The stack's portal origin: Keycloak's redirect URIs and web origin, and the gateway's CORS (NIS-21).
+x-portal-origin: &portal-origin http://${STACK_HOST:?}:${PORTAL_PORT:?}
+
 x-service: &service
   build:
     context: ./services
@@ -20,6 +23,11 @@ x-service: &service
   restart: unless-stopped
   environment: &service-env
     JAVA_OPTS: -Xmx192m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k
+    # Token validation (NIS-16's names; NIS-21's realm). The issuer is the one the browser sees
+    # (KC_HOSTNAME); keys are fetched inside the network. Azure sets all three for Entra (NIS-26).
+    JWT_ISSUER_URI: http://${STACK_HOST:?}:${KEYCLOAK_PORT:?}/realms/demo-utility
+    JWT_JWK_SET_URI: http://keycloak:8080/realms/demo-utility/protocol/openid-connect/certs
+    JWT_ROLE_CLAIM: realm_access.roles
 
 services:
   postgres:
@@ -115,7 +123,16 @@ services:
       KC_HTTP_ENABLED: "true"
       KC_HEALTH_ENABLED: "true"
       JAVA_OPTS_KC_HEAP: -Xms128m -Xmx384m
+      # The realm (local/keycloak/demo-utility-realm.json, NIS-21) reads these as ${...} placeholders
+      # on import; the file holds no secret. Local-only defaults keep a pre-NIS-21 .env working.
+      PORTAL_ORIGIN: *portal-origin
+      DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:-local-only-demo-user}
+      ACCOUNT_SERVICE_CLIENT_SECRET: ${ACCOUNT_SERVICE_CLIENT_SECRET:-local-only-account-service}
+      NOTIFICATION_WORKER_CLIENT_SECRET: ${NOTIFICATION_WORKER_CLIENT_SECRET:-local-only-notification-worker}
+      PAYMENT_PROCESSOR_CLIENT_SECRET: ${PAYMENT_PROCESSOR_CLIENT_SECRET:-local-only-payment-processor}
+      MOCK_CIS_CLIENT_SECRET: ${MOCK_CIS_CLIENT_SECRET:-local-only-mock-cis}
     ports: ["127.0.0.1:${KEYCLOAK_PORT:?}:8080"]
+    # Imported on every start of a fresh container (no volume): the realm file is the whole config.
     volumes: [./local/keycloak:/opt/keycloak/data/import:ro]
     healthcheck:
       test:
@@ -161,7 +178,10 @@ services:
     profiles: [all, platform]
     mem_limit: 64m
     ports: ["127.0.0.1:${GATEWAY_PORT:?}:80"]
-    volumes: [./local/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro]
+    environment:
+      PORTAL_ORIGIN: *portal-origin
+    # The image renders templates/*.template into conf.d at start (envsubst).
+    volumes: [./local/nginx/templates:/etc/nginx/templates:ro]
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/healthz"]
       interval: 5s
@@ -177,6 +197,15 @@ services:
     <<: *service
     build: { context: ./services, args: { MODULE: mock-cis } }
     ports: ["127.0.0.1:${MOCK_CIS_PORT:?}:8080"]
+    # NIS-16: the Mock CIS fails fast without its database and JWT settings (on purpose).
+    environment:
+      <<: *service-env
+      CIS_DB_URL: jdbc:postgresql://postgres:5432/utility
+      CIS_DB_USER: cis_svc
+      CIS_DB_PASSWORD: ${CIS_DB_PASSWORD:-local-only-cis-db}
+      SEED: ${SEED:-true}
+    depends_on:
+      postgres: { condition: service_healthy }
 
   notification-worker:
     <<: *service

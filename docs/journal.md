@@ -182,3 +182,22 @@ discoveries. Summary level. Newest at the bottom.
   - from NIS-16's review: paid_on before 1900 became stage-1 BAD_DATE.
 - Round 2 was clean. John: "1. yes" to row 117 paying Jordan's 128.47 (the live drop zeroes the
   balance).
+
+## 2026-12-05 (NIS-21, Platform)
+
+Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak realm.
+- Picked up Platform from the handoff doc; plan on the card, then counsel (Investigator plus five seats).
+  Counsel changed:
+  - class 1: no realm export is ever made (the realm is hand-written), and a static check refuses
+    keys, hashes and literal secrets;
+  - class 2: token checks for jordan without ops-admin, empty default roles, and service tokens with
+    one audience each;
+  - class 4: login by email off and Keycloak's event log listener removed, with a log grep in the test;
+  - the ops user gets a name and email (Avery Patel), so login works and the Me contract holds.
+- One `PORTAL_ORIGIN` per stack for the redirect URIs, web origin and CORS, instead of five static
+  origins.
+- Found while building:
+  - Keycloak's login cookies are Secure. Python's cookie jar drops them over http.
+  - nginx's quoted regex strings eat `\\`.
+  - The account_id test, run with its guard removed, really changed jordan's account and tainted the
+    next runs. It now restores the value.
