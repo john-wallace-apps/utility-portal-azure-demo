@@ -3,11 +3,11 @@ id: NIS-3
 title: >-
   CI and governance: GitHub Actions build and test, CodeQL, Dependabot, PR
   template, ruleset
-status: Platform
+status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:47Z'
-updated_date: '2026-12-05 08:05'
+updated_date: '2026-12-05 08:07'
 labels:
   - sat
   - foundation
