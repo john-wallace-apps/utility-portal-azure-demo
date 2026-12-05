@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:53Z'
-updated_date: '2026-12-05 21:11'
+updated_date: '2026-12-05 21:12'
 labels:
   - sat
 dependencies:
@@ -239,4 +239,6 @@ Cross-lane:
 - Data's NIS-19 outbox relay: lift it into a shared module when NIS-14 needs a second copy (agreed; to note on NIS-14).
 
 Next: independent review round 1.
+
+Correction (16:13 ET): the note above headed 17:35 ET was written at 16:05 ET; the time was guessed, not read from the clock.
 <!-- SECTION:NOTES:END -->
