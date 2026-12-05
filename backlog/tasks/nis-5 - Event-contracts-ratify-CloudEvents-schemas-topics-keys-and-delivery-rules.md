@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:48Z'
-updated_date: '2026-12-05 17:19'
+updated_date: '2026-12-05 17:20'
 labels:
   - sat
   - contract
@@ -119,4 +119,45 @@ Done = AC #1–#6, with AC #2 read as "the module exists and is the only home of
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-05 Taken by Services (nisource-interview-58) on John's word: "1. yes" (take NIS-5 next). John on the class-4 question, verbatim "2. agreed": service-request.requested.v1 carries no address or phone. It carries a reference, and the Mock CIS looks the details up through an internal API.
+
+## Data restatement of payment.posted.v1 (2026-12-05, Data / nisource-interview-d4), NIS-5 AC #3
+
+Read: the NIS-5 plan at 4cf724a, the draft events.md, database.md (NIS-6, PR #8) and the CIS batch API (NIS-4).
+
+**What NIS-19 (Payment Processor) publishes, in my words.**
+- Topic `payments`, record key = the account id, so ordering holds per account. 3 partitions.
+- Envelope:
+  - `source` is "/payment-processor".
+  - `type` is `com.demoutility.payment.posted.v1`.
+  - `subject` is the payment id.
+  - `accountid` is the account id.
+  - `traceparent` is the run's trace.
+- `data` fields:
+  - `paymentId` is the bank's id, the same value as the PK of `cis.payment`.
+  - `accountId`.
+  - `amount` is a decimal string with 2 places, never a float.
+  - `currency` is always "USD".
+  - `paidOn` is the file's date.
+  - `method` is BANK_BILL_PAY | ACH | LOCKBOX.
+  - `fileName`.
+  - `runId` is the opaque uuid of `payment_ops.payment_run`.
+  - `postedAt` is the CIS's posting time.
+  - No name, address or email.
+- **When it publishes:**
+  - Once for every row the batch API reports POSTED.
+  - Also once for a row reported DUPLICATE whose original posting is this same run. That is a resend after a lost response or a crash, and it counts as posted, because the first response never reached us.
+  - Never for a genuine DUPLICATE (an original from another run, or the seed) or for a quarantined row.
+- **Outbox and de-duplication:**
+  - Posting happens in the CIS over HTTP, so it can't share a transaction with our outbox.
+  - Per chunk: call the batch API. Then, in ONE `payment_ops` transaction, write the run's counts, the quarantined rows, and one `payment_ops.outbox` row per posted row.
+  - A relay publishes outbox rows where `published_at` is null (at-least-once).
+  - A crash between the API call and our commit resumes the RUNNING run under its run_id (database.md). The resent chunk comes back as same-run DUPLICATEs, which we count as posted and publish then.
+  - Consumers (the Account Service and the Notification Worker) de-duplicate on the CloudEvents `id` in their `processed_event`, in the same transaction as the effect. After 3 failed attempts a record goes to `payments.dlt`.
+
+**Differences, batched (3 to answer):**
+1. **The event `id` must be deterministic**, a UUID v5 of (event type + paymentId), not random. If the processor crashes after the CIS posted but before our outbox commit, the resume writes a new outbox row for the same payment. Only a deterministic id lets consumers drop the second copy. Without it, the Notification Worker emails "payment received" twice (de-dupe on `id` alone can't see it). I recommend writing this into the schema's description and events.md.
+2. **`postedAt` comes from the CIS, not the processor's clock.** The batch API's POSTED result (and the same-run DUPLICATE's `original`) must carry the posting time, so the event agrees with `cis.payment.posted_at`, and therefore with the API's postedOn (Eastern business day). Does `postPaymentsBatch` return it today? If not, please add it.
+3. **The draft example's `runId` "RUN-20261202-0206" becomes a uuid shape** (agreed: opaque uuid). The seeded runs are `00000000-0000-4000-8000-0000000012NN`.
+
+No objection to the rest: thin requested event, `payments` keyed by account, at-least-once, dedupe on `id`, `<topic>.dlt` after 3 attempts.
 <!-- SECTION:NOTES:END -->
