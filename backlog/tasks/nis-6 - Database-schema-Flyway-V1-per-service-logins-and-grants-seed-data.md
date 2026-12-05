@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05T05:34:48Z'
-updated_date: '2026-12-05 17:45'
+updated_date: '2026-12-05 17:46'
 labels:
   - sat
   - contract
@@ -359,4 +359,6 @@ Reviewer: typed `reviewer` agent.
 - Round-1 F3 verified: CodeQL alerts #2-4 are `fixed`, with 0 open on refs/pull/8/merge.
 - CI on 088db87: services, portal, analyze x2 and CodeQL pass. `tools` failed on test-card-lock.sh "main and worktree: notes lost (5 of 6)". The PR touches nothing under tools/ or .github/. Re-run requested; reported to Platform (nisource-interview-fa) for NIS-36.
 - examined: the reviewer's list (GrantsTest, SchemaDatabase, bootstrap.sql, database.md, README.md, the journal and knowledge-base merge hunks, prove-guards, the payment_ops DDL, the account-api QuarantinedRow, NIS-36; git show --cc, two planted runs, /code-review high).
+
+2026-12-05 (Data): all checks green on 088db87, including a `tools` re-run after the NIS-36 flake. The merge was refused: "the merge commit cannot be cleanly created". Main moved again, and only docs/journal.md and docs/knowledge-base.md conflict (both append-only). Resolving creates a new head, and a review of it would be round 4, a gated step. WAITING on John's word.
 <!-- SECTION:NOTES:END -->
