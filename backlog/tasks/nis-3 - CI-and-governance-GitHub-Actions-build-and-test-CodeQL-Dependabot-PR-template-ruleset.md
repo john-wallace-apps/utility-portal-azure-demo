@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:47Z'
-updated_date: '2026-12-05 08:28'
+updated_date: '2026-12-05 08:32'
 labels:
   - sat
   - foundation
@@ -168,4 +168,13 @@ Reviewer: `reviewer` agent type, confirmed loaded.
 - CodeQL: PR #3 has no open alerts (refs/pull/3/merge). Both categories were analysed at merge commit 9fee777.
 - Note on AC #4 (the ruleset needs John's word, which comes after merge): put to John.
 - examined: the reviewer's list, verbatim. "Files read in full: ci.yml, codeql.yml, dependabot.yml, main-history.json, main-merge-gate.json, pull_request_template.md, .nvmrc, docs/process/ruleset.md, journal + KB hunks, tools/dev/mvn, head of test-board-commit.sh, card-review.md, shared/code-review.md, reviewer.md, nis-implement §3 and §8, the card. Not read line by line: counsel reports. Commands: git diff --stat, local suites, YAML/JSON parse, gh pr view/checks 3 and 4, gh run view --log 47498340578, gh api GETs (alerts and analyses PR 3/4, merge parents, action tag shas, job log 145607010123, PR 4 files), greps. Inner /code-review high: 6 findings."
+
+## Review dispositions — round 2 (8d3c7c4..30b733e)
+- R2-F1 ruleset.md says a plain `gh pr merge --squash` over red checks is not refused. The gh CLI may refuse a BLOCKED PR and suggest `--admin`. GAP (PLAUSIBLE, untestable until the rulesets are applied). If we do nothing: one sentence about gh's exact behaviour may be wrong. Action at the ruleset-apply step: on a red test PR, see whether plain `gh pr merge` refuses, then correct the sentence (a docs fix after apply).
+- R2-F2 No written "never `gh pr merge --admin`" rule anywhere. DEFER, ROUTED Platform: a one-line rule in nis-implement step 8 is a `.claude/**` change with counsel, outside this card's paths. Put to John (card it or not). Step 8's "red: stop and fix" covers it meanwhile.
+- Inner 3, 4 and 5 (Dependabot header order, journal style, probe.md guard label): DROPPED, for the reviewer's reasons.
+- CodeQL: 0 open alerts on refs/pull/3/merge; both categories analysed at merge commit ec0583e.
+- Checks: green at 30b733e. CI run 47499251454 (services, portal, tools) and CodeQL run 47499251483 (java-kotlin, javascript-typescript).
+- Converged: no FIX NOW. Merging at 30b733e.
+- examined: the reviewer's list, verbatim. "dependabot.yml, codeql.yml, ruleset.md, probe.md in full; journal 40-57, KB hunk, ci.yml parse; card, reviewer.md, code-review.md, card-review.md, nis-implement step 8 greps; runs 47498357282, 47498512261, 47498895153, 47499074547, 47499251454, 47499251483; code-scanning alerts/1, PR 3 alerts and analyses, commits a6aeca4, pulls/4/commits; local suites (75, 6, 20/20); strings gh; greps for --admin; inner /code-review high: 5 findings."
 <!-- SECTION:NOTES:END -->
