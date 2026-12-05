@@ -1,11 +1,11 @@
 ---
 id: NIS-7
 title: 'Payment file contract: ratify the CSV format and reason codes; sample files'
-status: Data
+status: In Progress
 assignee:
   - data
 created_date: '2026-12-05T05:34:49Z'
-updated_date: '2026-12-05 18:33'
+updated_date: '2026-12-05 18:36'
 labels:
   - sat
   - contract
