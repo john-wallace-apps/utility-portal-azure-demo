@@ -103,8 +103,10 @@ Every endpoint and credential comes from configuration, so the same images run i
 ## 5. Security
 
 - **Every service validates the JWT itself**, even behind the gateway (defence in depth); APIM also
-  validates in Azure. Customer endpoints take the account from the token's subject, never from the
-  URL or body. Ops endpoints require the `ops-admin` role.
+  validates in Azure. Customer endpoints take the account from the validated token's account claim
+  (default `account_id`, name set by configuration, admin-set and never user-editable), never from
+  the URL or body. Ops endpoints require the `ops-admin` role. Internal endpoints accept only service
+  tokens (audience `cis-internal`, role `cis.internal`). Details: `docs/contracts/account-api.md`.
 - **No secrets in the repo.** Locally `.env` (gitignored, with `.env.example`); in Azure Key Vault and
   managed identities. Secret scanning with push protection is on.
 - **No customer data in logs:** log ids, never names, addresses or emails.
@@ -139,7 +141,8 @@ services/mock-cis/              (Services lane)
 services/notification-worker/   (Services lane)
 services/payment-processor/     (Data lane)
 services/*/src/main/resources/db/migration/   Flyway migrations (Data lane designs, owner service runs)
-contracts/                      account-api.openapi.yaml, events/*.schema.json (machine-readable contracts)
+contracts/                      account-api.openapi.yaml (gateway), cis-internal.openapi.yaml (internal),
+                                events/*.schema.json, redocly.yaml (machine-readable contracts)
 infra/                          Bicep + azure.yaml (azd) (Platform lane)
 local/                          compose support: nginx, keycloak realm, sample files (Platform lane)
 docker-compose.yml

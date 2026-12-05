@@ -7,6 +7,7 @@ status: Services
 assignee:
   - services
 created_date: '2026-12-05T05:34:53Z'
+updated_date: '2026-12-05 16:59'
 labels:
   - sat
 dependencies:
@@ -29,4 +30,5 @@ Lane: Services. Risk flag: flagged. Counsel: no (S card or no trigger). Plan on 
 - [ ] #1 Every billing read is scoped to the token's account (test)
 - [ ] #2 CIS unavailable returns a problem response the portal can show, not a 500 stack trace
 - [ ] #3 Contract tests against the OpenAPI spec
+- [ ] #4 An unknown serviceAddressId and another account's serviceAddressId get the identical 422 (no existence oracle; NIS-4 review F9)
 <!-- AC:END -->

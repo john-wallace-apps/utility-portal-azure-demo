@@ -3,11 +3,11 @@ id: NIS-4
 title: >-
   Account API contract: ratify the OpenAPI spec for customer, ops and internal
   endpoints
-status: In Progress
+status: Done
 assignee:
   - services
 created_date: '2026-12-05T05:34:48Z'
-updated_date: '2026-12-05 08:15'
+updated_date: '2026-12-05 17:06'
 labels:
   - sat
   - contract
@@ -31,11 +31,11 @@ Turn `docs/contracts/account-api.md` (DRAFT) into `contracts/account-api.openapi
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 contracts/account-api.openapi.yaml validates (redocly or spectral lint in CI)
-- [ ] #2 The UI lane has restated the contract on this card in its own words and every difference is resolved
-- [ ] #3 Counsel convened; synthesis and John's decision on the card
-- [ ] #4 Portal types and MSW handlers are generated from the spec by a script, not hand-written
-- [ ] #5 docs/contracts/account-api.md marked RATIFIED and points at the yaml
+- [x] #1 contracts/account-api.openapi.yaml validates (redocly or spectral lint in CI)
+- [x] #2 The UI lane has restated the contract on this card in its own words and every difference is resolved
+- [x] #3 Counsel convened; synthesis and John's decision on the card
+- [x] #4 Portal types and MSW handlers are generated from the spec by a script, not hand-written
+- [x] #5 docs/contracts/account-api.md marked RATIFIED and points at the yaml
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -278,4 +278,64 @@ Next: counsel synthesis, then the yaml draft goes back to UI for a check against
 changed: version 3.0.3; internal audience and role; batch outcome rules; claim name configurable; /me from claims plus an internal contact endpoint; NIS-19 dependency
 became: band L→up to ~1,800 (pending John)
 counsel paid: yes (two class-2 gaps and one class-3 gap found before the yaml)
+
+2026-12-05 NIS-3 merged (f994094): ci.yml's `portal` job runs on every PR (no path filter) and runs `npm run build`. So redocly lint in `prebuild` runs in CI, AC #1 is checkable on this card, and the counsel's NIS-3 carry ("portal job also on contracts/**") is moot. Worktree fast-forwarded to f994094. Waiting on John: fixing the class-2/3 gaps in this card, OpenAPI 3.0.3, the size band (~1,800), and ratifying without NIS-6's balance answer.
+
+## John's decision on the counsel (2026-12-05)
+John, verbatim, to the four questions: "1. yes 2. yes 3. yes 4. yes". Meaning:
+1. The class-2 and class-3 gaps are fixed in this card.
+2. OpenAPI 3.0.3, not 3.1 (the card description's "3.1" is superseded).
+3. Size band up to ~1,800 counted lines; re-plan trigger ~2,200 or review round 4.
+4. Ratify without waiting for NIS-6's balance rule.
+Building now.
+
+2026-12-05 Build: PR #6 opened (head 7e97454); review round 1 running.
+- Lint is clean (0 errors, 0 warnings); 7 tests pass; the build passes (generated mocks type-check).
+- Guards proven by deletion (each restored): dropping x-required-role fails lint (rule/operation-required-role); dropping root security fails lint (security-defined); an /internal path in the public spec fails gen-api.test.mjs.
+- Size: 1,547 code lines (band ~1,800).
+- UI (nisource-interview-2d) checked the yaml at 4a9b3b2 against its restatement: "no mismatches". It asked which example the default mock serves. Answer: the first-listed 2xx example, now documented and pinned by a test (7e97454).
+- Platform (nisource-interview-f4) agreed the lanes.md Services-row edit (in the PR) and put pointers on NIS-21, NIS-26 and NIS-27.
+- NIS-16 ACs updated (ledger balance, batch results, caller identity).
+
+## Review dispositions — round 1 (f994094..7e97454)
+- F1 In-file duplicate payment ids read as the caller's own resend (class 3, CONFIRMED): FIXED in 6ab072c. The caller removes repeats within the whole file before batching and quarantines each as DUPLICATE_PAYMENT_ID, so a DUPLICATE naming its own run can only be a resend. The same id twice in one request is now 422. The explainer matches. A note goes on NIS-19.
+- F2 The batch accepts zero and negative amounts: CARDED as NIS-16 AC (a non-positive amount is a malformed row → 422). If we do nothing at contract level, NIS-16 still enforces it.
+- F3 Lint severity for invalid examples is a warning: GAP. If we do nothing, example drift on a later contract card shows only as a warning (0 today).
+- F4 The generator skips silently under a symlinked path: GAP. If we do nothing, a worktree reached via a symlink uses stale mocks; this project uses real paths and CI does too.
+- F5 Explainer vs code on the default mock: GAP. If we do nothing, the wording differs only when an example named `default` is not listed first; none is today, and a test pins getMe and checkAddress.
+- F6 A `default:` response or an example-name collision in the generator: GAP. If we do nothing, a future spec change fails loudly (RangeError), not silently.
+- F7 traceparent is declared on 2xx only: GAP. If we do nothing, an error response may omit the support reference; NIS-22 (observability) sets it on every response.
+- F8 `x-required-role: any` on getMe: GAP. If we do nothing, an APIM mapping could let a service token reach /me, which carries no customer data; services check the audience.
+- F9 Unknown vs another account's serviceAddressId may give different 422s: CARDED as NIS-15 AC (the same 422 for both; no existence oracle).
+- F10 Card record says "round 4" vs counsel's "round 3": DROPPED (reviewer's reason: not in the diff; rounds past 3 need John anyway). Correction: the re-plan trigger is review round 3, as the counsel wrote.
+- Routed (inner review 3 and 4): amountDue vs database.md, and API fields without columns. These are NIS-6's (Data); its restatement (223271d) and Data's answers reconcile them.
+- Also in 6ab072c, not findings: alignment with NIS-6's answers (Data, 2026-12-05). `original.runId` is nullable. The run ids are opaque uuids. Examples use the pinned payment and statement ids. `paymentId` is dropped from quarantined rows (no column; the UI never asked for it). `postedOn` is the America/New_York business day.
+- CodeQL: no open alerts on refs/pull/6/merge (both analyses present, 0 results). Dependabot: 0.
+- examined: the reviewer's list, verbatim: "Files read in full: contracts/account-api.openapi.yaml, contracts/cis-internal.openapi.yaml, contracts/redocly.yaml, apps/portal/scripts/gen-api.mjs, apps/portal/scripts/gen-api.test.mjs, docs/contracts/account-api.md, docs/evidence/NIS-4/counsel/security.md, the card (worktree and origin/main copies), docs/process/shared/code-review.md, docs/process/card-review.md, .claude/skills/nis-implement/SKILL.md §3. Diffs read: apps/portal/package.json, .gitignore, architecture.md, docs/contracts/README.md, lanes.md, journal.md, knowledge-base.md. Grepped: payment-file.md, database.md, events.md, NIS-6/7/16/19 cards. Commands: gh pr view 6 (head sha start/end), git diff --stat; scratch clone npm ci, npm test, npm run build, lint:api with planted bad examples, the generator via a symlinked path; gh pr checks 6, gh run view (CI log); gh api CodeQL alerts and analyses, Dependabot alerts; /code-review high."
+
+## Review dispositions — round 2 (7e97454..6ab072c)
+Clean round: no FIX NOW. F1 from round 1 verified FIXED. No FIXED this round, so no round 3.
+- R2-F1 A valid later repeat is quarantined as "already posted" when the first occurrence was itself quarantined: CARDED as an NIS-19 AC (dedupe only against the first occurrence actually sent; in-file repeats get a detail with no posted date).
+- R2-F2 No outcome is defined for the rows of a batch the CIS rejects with 422: CARDED as an NIS-19 AC (on any 422 every row of the chunk gets an outcome and the run ends NEEDS_REVIEW or REJECTED; counts still add up).
+- R2-F3 The new 422 line lacks "nothing is posted": GAP. If we do nothing, NIS-16 AC #7 already requires "with nothing posted".
+- R2-F4 runId is opaque but a uuid column: CARDED as an NIS-16 AC (a non-uuid runId in a batch is 422, a non-uuid path id is 404, never 500).
+- R2-F5 paymentId dropped from QuarantinedRow: GAP. If we do nothing, ops sees the row number, account and amount but not the bank id; bank reconciliation is not in the demo.
+- R2-F6 events.md still shows a RUN- run id: ROUTED to NIS-5 (event contracts, Services: mine next), whose fixtures set the shape.
+- R2-F7 The business-day postedOn is defined only on Payment: CARDED as an NIS-16 AC (every postedOn is the America/New_York date).
+- R2-F8 The detail example embeds a nullable run id: DROPPED (reviewer: ops-only free text, an example not a format).
+- O1 CI `tools` job red on 6ab072c ("FAIL stale race: only 5 of 6 survive", tools/board/test-card-lock.sh): out of range (no tools/ or .github/ change), passed on 7e97454. Failed job re-run; Platform told.
+- CodeQL: 0 open alerts on refs/pull/6/merge (both analyses, 0 results).
+- examined: the reviewer's list, verbatim: "the full range diff; contracts/cis-internal.openapi.yaml 135-270 (batch operation and schemas in full); contracts/account-api.openapi.yaml quarantine operation (580-600), runId sites, QuarantinedRow schema; docs/contracts/account-api.md (diff); docs/contracts/events.md:78-92; payment-file.md and database.md (grep duplicate, run_id); .claude/agents/reviewer.md; docs/process/shared/code-review.md and docs/process/card-review.md; the NIS-4 card (plan, UI restatement, round 1 dispositions); NIS-16, NIS-6, NIS-5 cards (grep); NIS-19 board commit 1b880a9. Commands: gh pr view 6 --json headRefOid; git diff --stat / git diff on the range; scratch clone at 6ab072c npm ci, npm test, npm run lint:api, npm run build; stale-id grep; gh api code-scanning alerts and analyses; gh pr checks 6, gh run list, gh run view --log-failed; /code-review high <range>."
+
+## Done (2026-12-05): PR #6 squash-merged as 6c7afe9
+Shipped:
+- contracts/account-api.openapi.yaml: OpenAPI 3.0.3, 17 operations, the gateway and APIM file.
+- contracts/cis-internal.openapi.yaml: internal, never published; caller identity cis-internal + cis.internal; the batch rules for class 3.
+- contracts/redocly.yaml: lint, with x-required-role required, run in prebuild and so in CI.
+- apps/portal/scripts/gen-api.mjs: openapi-typescript types and example-driven MSW mocks, gitignored, generated on dev, build, test and typecheck.
+- docs/contracts/account-api.md RATIFIED; architecture §5/§8 and lanes.md (Platform agreed) updated.
+Checks: CI green at 6ab072c (services, portal, tools after one re-run of the NIS-36 flake, both CodeQL analyses); CodeQL 0 open alerts; Dependabot 0.
+Size: planned L (band raised to ~1,800 by John) -> actual 1,551 code / 24 comment / 55 test / prose excluded.
+Review: 2 rounds. Round 1: F1 FIX NOW (class 3) fixed, 9 deferred (NIS-15/16/19 ACs or gaps). Round 2 clean.
+Carried: NIS-5 (status enum, reason codes, finalReading ON_SITE, uuid run ids in events.md, the class-4 question on addresses in events); NIS-6 restated (Data reconciling).
 <!-- SECTION:NOTES:END -->

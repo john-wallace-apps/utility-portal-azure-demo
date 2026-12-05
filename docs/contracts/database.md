@@ -1,8 +1,8 @@
 # Database contract
 
-**Status:** DRAFT, ratified by NIS-6 (database schema: the Data lane holds it, the Services lane
-restates it). Once it is ratified, the Flyway migrations are the source of truth and this page explains
-them:
+**Status:** RATIFIED by NIS-6 (database schema), 2026-12-05. The Data lane holds it; the Services lane
+restated it on the card and agreed the seam. The Flyway migrations are the source of truth and this
+page explains them:
 
 - `services/account-service/src/main/resources/db/migration/` holds schema `account`.
 - `services/mock-cis/src/main/resources/db/migration/` holds schema `cis`.
@@ -37,7 +37,8 @@ There is one Postgres server, with one schema and one login per owning service (
     these published placeholders. The script then runs the bootstrap.
   - On Azure, NIS-34 (Azure Postgres roles) creates the roles, authenticated by managed identity or
     a Key Vault password, and runs the same bootstrap. **Services never connect as the admin.**
-- Every login is NOSUPERUSER, NOCREATEDB, NOCREATEROLE and NOBYPASSRLS.
+- Every login is NOSUPERUSER, NOCREATEDB, NOCREATEROLE and NOBYPASSRLS, and is a member of no role
+  (no `SET ROLE` into another service).
 - **Local stack:** the postgres image runs `initdb/` only when the data volume is empty. A volume
   created before NIS-6 lacks the logins; remove it once (`docker volume rm <project>_postgres-data`)
   and start the stack again.

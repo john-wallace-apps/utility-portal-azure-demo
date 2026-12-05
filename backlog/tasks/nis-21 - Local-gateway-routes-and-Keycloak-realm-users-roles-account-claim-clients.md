@@ -5,14 +5,14 @@ status: Platform
 assignee:
   - platform
 created_date: '2026-12-05T05:34:57Z'
-updated_date: '2026-12-05 06:56'
+updated_date: '2026-12-05 17:30'
 labels:
   - sat
 dependencies:
   - NIS-2
   - NIS-4
 priority: medium
-ordinal: 4000
+ordinal: 3400
 ---
 
 ## Description
@@ -35,4 +35,11 @@ nginx routes `/api/**` per the ratified contract (customer paths to the Account 
 
 <!-- SECTION:NOTES:BEGIN -->
 From NIS-2 (John, 2026-12-05): `tools/dev/lane-stack.sh down` stops the process group of the listener on the stack's portal port. Before killing that group, check that the listener's command line contains `vite`, and refuse otherwise (name the holder). NIS-2 review round 2, R2-F1: a hand-run Vite sharing a group with a task runner or shell would take that group with it.
+
+2026-12-05 from NIS-4 (Account API contract) counsel and John's decision, relayed by Services; details on the NIS-4 card (backlog/tasks/nis-4 - Account-API-contract-ratify-the-OpenAPI-spec-for-customer-ops-and-internal-endpoints.md). Keycloak: account_id attribute admin-only (not editable in the account console); a second audience cis-internal for service clients, with role cis.internal; user tokens use audience account-api; realm users' name, given_name and email match the CIS seed (Jordan Rivera, j.rivera@example.com).
+
+2026-12-05 from NIS-8 (portal shell) counsel, relayed by UI; details in NIS-8's counsel note on main at b4dd7e5. (1) Register two redirect URIs for every portal origin: <origin>/auth/callback (sign-in) and <origin>/ (post-logout). Origins: each lane's port-block portal per tools/dev/ports.sh (5183, ui.localhost:5184, ...). (2) Set the access-token lifespan to about 30 minutes for the demo, or enable refresh tokens on the public portal client. The portal renews with the refresh token and has no silent-renew iframe, so a 5-minute default without refresh signs the presenter out mid-demo. (3) Phase B portal config is build-time VITE_OIDC_AUTHORITY, VITE_OIDC_CLIENT_ID, VITE_OIDC_SCOPES and VITE_IDP_LABEL; UI will ask Platform to add them to .env.example and lane-stack.sh.
+
+2026-12-05 13:05 ET, seam note from NIS-5 (event contracts; Services, nisource-interview-58; John agreed its counsel). The one home for these identities is architecture.md §5 (internal-audience table), landing in NIS-5's PR: build from it.
+- A `mock-cis` client is the ONLY holder of role `account.internal`, audience `account-internal`. Its secret comes from .env and is never in the realm export. It joins the existing `cis-internal` audience from NIS-4.
 <!-- SECTION:NOTES:END -->

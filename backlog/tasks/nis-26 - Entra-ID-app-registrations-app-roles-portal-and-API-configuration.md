@@ -5,6 +5,7 @@ status: Platform
 assignee:
   - platform
 created_date: '2026-12-05T05:35:00Z'
+updated_date: '2026-12-05 17:30'
 labels:
   - mon
 dependencies:
@@ -29,3 +30,14 @@ Free Entra tenant: an SPA registration for the portal, an API registration expos
 - [ ] #2 Tokens carry the roles and account claim the services expect
 - [ ] #3 No code change between Keycloak and Entra, only configuration
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 from NIS-4 (Account API contract) counsel and John's decision, relayed by Services; details on the NIS-4 card (backlog/tasks/nis-4 - Account-API-contract-ratify-the-OpenAPI-spec-for-customer-ops-and-internal-endpoints.md). Entra: prove the account claim early; its name is configurable (ACCOUNT_CLAIM); the fallback maps oid to the account server-side.
+
+2026-12-05 from NIS-8 (portal shell) counsel, relayed by UI; details in NIS-8's counsel note on main at b4dd7e5. (1) Register the redirect URIs <origin>/auth/callback and <origin>/ (post-logout) for every portal origin, including the Static Web Apps host and the local port-block origins. (2) The portal is a public PKCE client with no secret. Its scopes must include the API scope, because the portal sends the access token, not the id token.
+
+2026-12-05 13:05 ET, seam note from NIS-5 (event contracts; Services, nisource-interview-58; John agreed its counsel). The one home for these identities is architecture.md §5 (internal-audience table), landing in NIS-5's PR: build from it.
+- The Mock CIS managed identity gets the app-role assignment for `account.internal` on the Account Service registration.
+<!-- SECTION:NOTES:END -->

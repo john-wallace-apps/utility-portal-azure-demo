@@ -90,6 +90,20 @@ class GrantsTest {
                 + "cis_svc SELECT payment_ops.quarantined_row, cis_svc USAGE schema payment_ops");
     }
 
+    /**
+     * has_*_privilege sees only rights a login holds or inherits, never a role it may SET ROLE to. So no
+     * service login may be a member of any role at all: `GRANT cis_svc TO account_svc WITH SET TRUE`
+     * would let the Account Service SET ROLE and read cis.customer_account.
+     */
+    @Test
+    void noServiceLoginIsAMemberOfAnyRole() throws Exception {
+        assertThat(queryOne(ADMIN, """
+                SELECT coalesce(string_agg(pg_get_userbyid(member) || ' in ' || pg_get_userbyid(roleid), ', '), '')
+                FROM pg_auth_members
+                WHERE pg_get_userbyid(member) IN ('account_svc', 'cis_svc', 'payment_svc')"""))
+                .isEmpty();
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"payment_run", "quarantined_row"})
     void cisReadsTheRunTablesButCannotChangeThem(String table) throws Exception {

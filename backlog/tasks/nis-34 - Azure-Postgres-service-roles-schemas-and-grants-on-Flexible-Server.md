@@ -1,0 +1,52 @@
+---
+id: NIS-34
+title: 'Azure Postgres: service roles, schemas and grants on Flexible Server'
+status: Platform
+assignee:
+  - platform
+created_date: '2026-12-05 16:42'
+updated_date: '2026-12-05 17:16'
+labels:
+  - mon
+  - seam
+dependencies:
+  - NIS-6
+  - NIS-25
+priority: high
+ordinal: 15000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Blocks: NIS-30 (Azure end to end), and every service's first boot on Azure.
+Lane: Platform. Risk flag: flagged (infra identity, secrets). Counsel: per docs/process/counsel.md (Operator, Security).
+
+Created by Data from NIS-6's counsel, on John's word (2026-12-05: "2. yes", to "card the Azure role step in Platform at high").
+
+On Azure Database for PostgreSQL Flexible Server, create the three service roles `account_svc`, `cis_svc` and `payment_svc`. Then run NIS-6's shared, idempotent bootstrap SQL, which creates the schemas `account`, `cis` and `payment_ops`, sets ownership, grants CONNECT and revokes from PUBLIC. NIS-6 tests that file as a non-superuser CREATEROLE role, as on Azure. Each service authenticates as its own role, through managed identity (Entra) or a Key Vault password. Never as the server admin: that undoes ADR-005.
+
+Notes for the plan, from NIS-6 counsel (Operator, unverified there):
+- The Flexible Server admin is not a superuser. It may need `GRANT <role> TO <admin>` before `CREATE SCHEMA ... AUTHORIZATION <role>`.
+- With Entra auth, a role name may have to equal the identity's name. Decide whether the roles keep the NIS-6 names or the bootstrap takes them as variables.
+- Use no extensions (each needs allow-listing).
+- Cap each service's Hikari pool at about 5 (B1ms connection limit).
+- Flyway always runs as the owning role (NIS-6 contract), never the admin, or cis_svc's grants on payment_ops tables break.
+- Post-deploy evidence: each schema's top flyway_schema_history row is `success`, and the demo balance query returns 128.47.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Three service roles exist on the Azure server, none superuser, CREATEDB, CREATEROLE or BYPASSRLS
+- [ ] #2 NIS-6 bootstrap SQL applied unchanged; each service connects as its own role, never the admin
+- [ ] #3 No password in app settings or the repo (managed identity or Key Vault)
+- [ ] #4 Evidence on the card: flyway_schema_history success per schema, demo balance 128.47 through the deployed API
+<!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 (Data, from the NIS-6 review): two notes for the plan.
+1. If Azure creates the roles through an Entra function such as pgaadauth_create_principal, the admin may not hold ADMIN on them. bootstrap.sql's `GRANT <role> TO current_user WITH SET TRUE` would then fail. Test that first.
+2. Don't copy local/postgres/initdb/01-roles.sh's password handling for real passwords. psql argv is visible to `ps`, and the generated CREATE ROLE text would land in a DDL statement log. Fine for the local placeholders only.
+<!-- SECTION:NOTES:END -->

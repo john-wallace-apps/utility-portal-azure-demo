@@ -3,11 +3,11 @@ id: NIS-3
 title: >-
   CI and governance: GitHub Actions build and test, CodeQL, Dependabot, PR
   template, ruleset
-status: In Progress
+status: Done
 assignee:
   - platform
 created_date: '2026-12-05T05:34:47Z'
-updated_date: '2026-12-05 08:32'
+updated_date: '2026-12-05 17:20'
 labels:
   - sat
   - foundation
@@ -35,11 +35,11 @@ Every PR is built, tested and scanned, and main is protected.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A PR runs CI and CodeQL and shows both checks
-- [ ] #2 Dependabot is configured for all four ecosystems
-- [ ] #3 Workflows declare least-privilege permissions
-- [ ] #4 docs/process/ruleset.md and its JSON exist; John has applied the ruleset (his word on the card)
-- [ ] #5 A planted vulnerable line (e.g. SQL built by string concatenation) raises a CodeQL alert on a throwaway PR, then the PR is closed
+- [x] #1 A PR runs CI and CodeQL and shows both checks
+- [x] #2 Dependabot is configured for all four ecosystems
+- [x] #3 Workflows declare least-privilege permissions
+- [x] #4 docs/process/ruleset.md and its JSON exist; John has applied the ruleset (his word on the card)
+- [x] #5 A planted vulnerable line (e.g. SQL built by string concatenation) raises a CodeQL alert on a throwaway PR, then the PR is closed
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -177,4 +177,43 @@ Reviewer: `reviewer` agent type, confirmed loaded.
 - Checks: green at 30b733e. CI run 47499251454 (services, portal, tools) and CodeQL run 47499251483 (java-kotlin, javascript-typescript).
 - Converged: no FIX NOW. Merging at 30b733e.
 - examined: the reviewer's list, verbatim. "dependabot.yml, codeql.yml, ruleset.md, probe.md in full; journal 40-57, KB hunk, ci.yml parse; card, reviewer.md, code-review.md, card-review.md, nis-implement step 8 greps; runs 47498357282, 47498512261, 47498895153, 47499074547, 47499251454, 47499251483; code-scanning alerts/1, PR 3 alerts and analyses, commits a6aeca4, pulls/4/commits; local suites (75, 6, 20/20); strings gh; greps for --admin; inner /code-review high: 5 findings."
+
+2026-12-05 03:40 ET: PR #3 squash-merged as f994094 (--match-head-commit 30b733e). Worktree and branches removed. Root fast-forwarded to f994094. The four live lane holders were told about the rule change (docs/process/ruleset.md, CI live).
+- Size: planned M -> actual 186 code / 21 comment / 0 test / 10 prose.
+- Review: 2 rounds. Round 1 had 2 FIX NOW, both fixed, plus 3 wording fixes; round 2 converged with no FIX NOW.
+- ACs 1, 2, 3 and 5 are checked. AC #4 is open: the files exist, but John has not applied the rulesets.
+- WAITING ON JOHN: (1) bypass shape (admin role vs deploy key); (2) Dependabot security updates on/off; (3) Done now with AC #4 recorded as awaiting John, or stay In Progress until he applies the rulesets. Also R2-F2: whether to card a "never --admin" line in nis-implement step 8.
+
+2026-12-05 John's words, verbatim, on the four questions. 1 (bypass: admin role now vs deploy key): "1. agreed". 2 (Dependabot security updates): "2. off". 3 (Done now, AC #4 awaiting John): "3. ok". 4 (card a "never --admin" line): "4. ok", carded as NIS-35 (Later).
+
+## Closing note
+Shipped in PR #3 (f994094):
+- ci.yml: services and portal on ubuntu, tools on macOS.
+- codeql.yml: java-kotlin and javascript-typescript, build-mode none, security-extended; PR, push to main and weekly.
+- dependabot.yml: four ecosystems, majors ignored.
+- PR template.
+- Two rulesets as JSON: main-history with no bypass, and main-merge-gate with the admin role as bypass (John's choice).
+- docs/process/ruleset.md, .nvmrc 22.
+- Evidence in docs/evidence/NIS-3/: probe.md and the counsel reports.
+
+Size: planned M -> actual 186 code / 21 comment / 0 test / 10 prose.
+Review: 2 rounds, converged.
+CodeQL: 0 open alerts on PR #3.
+
+**AC #4 is open, awaiting John:** he applies both rulesets per docs/process/ruleset.md "Apply", then the "Verify" steps run. That includes testing plain `gh pr merge` on a red PR, which feeds NIS-35. Dependabot security updates stay OFF until after the demo (John).
+
+2026-12-05 John's words, verbatim: "1. yes" (apply the rulesets now), "2. yes" (NIS-36 ahead of NIS-33), "3. yes" (wrap up after the rulesets; a fresh agent takes the next Platform card).
+- Rulesets applied by nisource-interview-f4 on that word: main-history id 28823710 and main-merge-gate id 28823711, both active.
+- `rules/branches/main` lists deletion, non_fast_forward, pull_request and required_status_checks.
+- main-history's live copy matches its file.
+- main-merge-gate's live copy has two fields the file lacks, both GitHub defaults: require_extra_approval_for_unattributed_changes=true and required_reviewers=[]. Being checked on a real PR.
+- This note's board commit is the PUSHED check.
+
+2026-12-05 ruleset verify, per docs/process/ruleset.md:
+- (1) A board commit printed PUSHED, with the remote note "Bypassed rule violations: Changes must be made through a pull request; 5 of 5 required status checks are expected".
+- (2) rules/branches/main lists deletion, non_fast_forward, pull_request and required_status_checks.
+- (3) `gh pr checks 5 --required` lists all five checks. Dependabot PR #5's mergeStateStatus is CLEAN with reviewDecision null, so the defaulted require_extra_approval_for_unattributed_changes=true does not demand an approval.
+- (4) The live copy matches main-history.json. main-merge-gate differs only by those two GitHub-default fields; add them to the JSON in NIS-35 so the comparison is exact.
+- Not yet observed: plain `gh pr merge` on a red PR (R2-F1). It needs a red PR, so it goes to NIS-35.
+- AC #4 is now checked.
 <!-- SECTION:NOTES:END -->

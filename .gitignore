@@ -31,3 +31,5 @@ target/
 
 # Python bytecode (tools/lanes, tools/board tests)
 __pycache__/
+# generated from contracts/ by apps/portal/scripts/gen-api.mjs (NIS-4)
+apps/portal/src/api/generated/

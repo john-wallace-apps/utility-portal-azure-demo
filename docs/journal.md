@@ -56,6 +56,20 @@ discoveries. Summary level. Newest at the bottom.
   CodeQL upload succeeds without `security-events: write`, so that guard was proven on a push run
   instead (`docs/evidence/NIS-3/probe.md`).
 
+## 2026-12-05 (NIS-4, Services)
+
+- 03:05 Services lane claimed by nisource-interview-58 (first holder, no handoff doc). NIS-4 (Account
+  API contract) taken on John's word. Plan, then UI restatement (17 differences, all accepted), then
+  counsel (Investigator plus five seats). John agreed: the two class-2 gaps and the class-3 gap fixed
+  in the card, OpenAPI 3.0.3, band up to ~1,800 lines, ratify without NIS-6's balance answer.
+- Counsel found: a user token from the same Keycloak issuer could have read any account through
+  `/internal/**` (fixed with two audiences and a service role); the batch API had no outcome for an
+  unknown account and could not tell a resend from a true duplicate (fixed: `ACCOUNT_NOT_FOUND`, and
+  DUPLICATE names the original run). NIS-19 now depends on NIS-4; NIS-16's ACs updated.
+- Found: APIM imports OpenAPI 3.1 only partially and ignores `security` entirely, so roles live in
+  `x-required-role` (lint-enforced). `$ref` inside an example value is NOT resolved (examples are
+  literal); YAML anchors share nested example data instead.
+
 ## 2026-12-05 (NIS-6, Data)
 
 - 03:04 Data lane picked up by nisource-interview-d4: doc-only pickup, since the lane had never been

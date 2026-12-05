@@ -25,3 +25,4 @@ PROVEN  schema owned by its login -> GrantsTest#eachLoginReadsWritesAndCreatesOn
 PROVEN  login lands in own schema -> GrantsTest#eachLoginLandsInItsOwnSchema: expected: "cis"
 PROVEN  seed: pinned payment id -> SeedTest#thePinnedPaymentsArePosted: expected: "BANK-20261002-000117 0000-1234-56 58.12 2026-10-01 2026-10-02 PAY-20261002.csv;
 PROVEN  rejection set iff REJECTED -> ConstraintsTest#aRejectedRequestSaysWhyAndOnlyThen: Expecting code to raise a throwable.
+PROVEN  no service-role membership (ADD forbidden) -> GrantsTest#noServiceLoginIsAMemberOfAnyRole: Expecting empty but was: "account_svc in cis_svc" 	at com.demoutility.dbschema.G

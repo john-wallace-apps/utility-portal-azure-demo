@@ -7,6 +7,7 @@ status: Services
 assignee:
   - services
 created_date: '2026-12-05T05:34:55Z'
+updated_date: '2026-12-05 17:29'
 labels:
   - sun
 dependencies:
@@ -32,4 +33,5 @@ Consume confirmed, rejected and posted events; look up the contact email from th
 - [ ] #2 SMTP down queues messages and they send when it returns; after 5 failures they dead-letter
 - [ ] #3 No email address or name appears in logs (test on log output)
 - [ ] #4 Works against the dev Service Bus namespace (connection from .env); unit tests mock the Service Bus client and one integration test runs against the namespace, skipped when no connection string is set
+- [ ] #5 The Service Bus email command is the one deliberate carrier of the email address (from GET /internal/accounts/{id}/contact); message bodies and dead-lettered bodies are never logged; consumes with contracts-java, tolerant reader, de-duplicates on event id (NIS-5)
 <!-- AC:END -->
