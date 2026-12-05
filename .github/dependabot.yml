@@ -1,0 +1,45 @@
+# Dependabot (NIS-3). Quiet until after the demo (Tue 2026-12-08): weekly on Wednesday, one open PR
+# per ecosystem, minor and patch only (majors, e.g. temurin 21 -> 25 or Spring Boot 4, are ignored:
+# the pom enforces JDK 21). Owner: the Platform lane merges green minor/patch PRs after review and
+# closes the rest; none merged Mon-Tue of demo week unless it fixes a security alert.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /services
+    schedule: { interval: weekly, day: wednesday }
+    open-pull-requests-limit: 1
+    groups:
+      maven: { patterns: ['*'] }
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: npm
+    directory: /apps/portal
+    schedule: { interval: weekly, day: wednesday }
+    open-pull-requests-limit: 1
+    groups:
+      npm: { patterns: ['*'] }
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: wednesday }
+    open-pull-requests-limit: 1
+    groups:
+      actions: { patterns: ['*'] }
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: docker
+    directory: /services
+    schedule: { interval: weekly, day: wednesday }
+    open-pull-requests-limit: 1
+    groups:
+      docker: { patterns: ['*'] }
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']

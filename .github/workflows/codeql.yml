@@ -1,0 +1,48 @@
+# CodeQL (NIS-3): scans Java and TypeScript on every PR, every push to main, and weekly.
+# The two matrix legs are REQUIRED status checks in .github/rulesets/main-merge-gate.json, named
+# "analyze (java-kotlin)" and "analyze (javascript-typescript)": renaming the job or the matrix key
+# blocks every merge until the ruleset is updated (docs/process/ruleset.md).
+name: CodeQL
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'backlog/**'
+      - 'docs/handoffs/**'
+  schedule:
+    - cron: '17 6 * * 3'   # Wednesdays 06:17 UTC
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+      security-events: write   # upload results to code scanning; this job only
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [java-kotlin, javascript-typescript]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # build-mode none: no compile step, so no JDK coupling and no second Maven build per PR.
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          queries: security-extended
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          category: /language:${{ matrix.language }}

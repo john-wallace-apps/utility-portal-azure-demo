@@ -1,0 +1,78 @@
+# CI (NIS-3): every PR and every push to main builds and tests the services, the portal and the
+# process tools. The job names below are REQUIRED status checks in .github/rulesets/main-merge-gate.json:
+# renaming a job blocks every merge until the ruleset is updated to match (docs/process/ruleset.md).
+name: CI
+
+on:
+  pull_request:          # unfiltered: a required check must report on every PR, docs-only included
+  push:
+    branches: [main]
+    paths-ignore:        # board commits land on main every few minutes and change no code
+      - 'backlog/**'
+      - 'docs/handoffs/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # REQUIRED CHECK: services
+  services:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      # tools/dev/mvn is the one home of how the services build (it takes JAVA_HOME from setup-java).
+      # Testcontainers tests use the runner's Docker.
+      - run: tools/dev/mvn -B -ntp verify
+
+  # REQUIRED CHECK: portal
+  portal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/portal
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: apps/portal/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      # build runs `tsc -b` (the type check: the portal's lint until it has ESLint) and vite build.
+      - run: npm run build
+
+  # REQUIRED CHECK: tools
+  # macOS because the process tools run on John's Mac and use BSD shlock(1), BSD sed and ps formats;
+  # on macOS every suite runs, card-lock and board-commit included, with no skip list.
+  tools:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: python3 -m unittest discover -s tools/lanes -p 'test_*.py'
+      - run: python3 -m unittest discover -s tools/board -p 'test_*.py'
+      - run: node --test tools/board/card-size.test.mjs
+      - run: bash tools/dev/test-ports.sh
+      - run: bash tools/board/test-card-lock.sh
+      - run: bash tools/board/test-board-commit.sh
