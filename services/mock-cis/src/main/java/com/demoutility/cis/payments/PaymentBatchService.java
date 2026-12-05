@@ -58,7 +58,15 @@ public class PaymentBatchService {
         return new Response(batch.runId(), results);
     }
 
-    /** The rules the schema annotations cannot carry: a positive amount, and no paymentId twice. */
+    /** paidOn outside this range is refused up front (Postgres would reject the far ones mid-batch). */
+    static final LocalDate EARLIEST_PAID_ON = LocalDate.of(1900, 1, 1);
+    static final LocalDate LATEST_PAID_ON = LocalDate.of(9999, 12, 31);
+
+    /**
+     * The rules the schema annotations cannot carry: a positive amount, a paidOn the ledger can hold, and
+     * no paymentId twice. Every value that reaches an INSERT must fit its column, so a bad row is a
+     * whole-batch 422 and never a 5xx that every resend repeats (class 3; review F1).
+     */
     static void checkWholeBatch(List<Row> rows) {
         List<FieldError> errors = new ArrayList<>();
         Set<String> seen = new HashSet<>();
@@ -66,6 +74,9 @@ public class PaymentBatchService {
             Row row = rows.get(i);
             if (new BigDecimal(row.amount()).signum() <= 0) {
                 errors.add(new FieldError("/payments/" + i + "/amount", "must be greater than zero"));
+            }
+            if (row.paidOn().isBefore(EARLIEST_PAID_ON) || row.paidOn().isAfter(LATEST_PAID_ON)) {
+                errors.add(new FieldError("/payments/" + i + "/paidOn", "must be between 1900-01-01 and 9999-12-31"));
             }
             if (!seen.add(row.paymentId())) {
                 errors.add(new FieldError("/payments/" + i + "/paymentId", "repeats an earlier row in this request"));

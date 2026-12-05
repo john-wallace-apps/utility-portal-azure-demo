@@ -1,7 +1,6 @@
 package com.demoutility.cis.payments;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -22,13 +21,15 @@ public final class PaymentBatch {
     public record Request(
             @NotNull @Pattern(regexp = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
                     message = "must be a uuid") String runId,
-            @NotBlank String fileName,
+            // The ledger's file_name: printable text only (a NUL is refused by Postgres mid-batch otherwise).
+            @NotNull @Pattern(regexp = "^[^\\p{Cntrl}]{1,255}$", message = "must be 1-255 printable characters") String fileName,
             @NotNull @Size(min = 1, max = 500, message = "must hold 1 to 500 rows") List<@NotNull @Valid Row> payments) {}
 
     public record Row(
             @NotNull @Pattern(regexp = "^[A-Z0-9-]{6,40}$", message = "must be 6-40 of A-Z, 0-9 and -") String paymentId,
             @NotNull @Pattern(regexp = "^\\d{4}-\\d{4}-\\d{2}$", message = "must be an account id") String accountId,
-            @NotNull @Pattern(regexp = "^-?\\d+\\.\\d{2}$", message = "must be a decimal with two places") String amount,
+            // At most 10 digits before the point: the ledger's numeric(12,2) holds nothing larger.
+            @NotNull @Pattern(regexp = "^-?\\d{1,10}\\.\\d{2}$", message = "must be a decimal with two places and at most 10 digits before the point") String amount,
             @NotNull @Pattern(regexp = "^USD$", message = "must be USD") String currency,
             @NotNull LocalDate paidOn,
             @NotNull Method method) {}

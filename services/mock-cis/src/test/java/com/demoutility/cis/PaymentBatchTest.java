@@ -195,6 +195,24 @@ class PaymentBatchTest extends MockCisTest {
                 List.of(id, other), "/payments/2/paymentId");
     }
 
+    /**
+     * A row the ledger cannot hold is refused up front, never a mid-batch 5xx on every resend (review F1:
+     * numeric(12,2) overflow, a control character in fileName, a date outside the business range).
+     */
+    @Test
+    void aRowTheLedgerCannotHoldIs422AndNothingPosted() throws Exception {
+        String a = freshId();
+        String b = freshId();
+        assertNothingPosted(send(batch(UUID.randomUUID().toString(),
+                        List.of(row(a, ACCOUNT, "1.00"), row(b, ACCOUNT, "12345678901.00")))),
+                List.of(a, b), "/payments/1/amount");
+        assertNothingPosted(send(batch(UUID.randomUUID().toString(),
+                        List.of(row(a, ACCOUNT, "1.00").replace("2026-12-04", "+10000-01-01")))),
+                List.of(a), "/payments/0/paidOn");
+        assertNothingPosted(send("{\"runId\":\"" + UUID.randomUUID() + "\",\"fileName\":\"PAY\\u0000.csv\",\"payments\":["
+                + row(a, ACCOUNT, "1.00") + "]}"), List.of(a), "/fileName");
+    }
+
     /** AC #8: a non-uuid runId is 422, never 500. */
     @Test
     void aNonUuidRunIdIs422() throws Exception {
