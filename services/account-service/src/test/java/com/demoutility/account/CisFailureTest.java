@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 
+@org.junit.jupiter.api.extension.ExtendWith(org.springframework.boot.test.system.OutputCaptureExtension.class)
 /** AC #2: the CIS failing in any way is a 503 problem the portal can show, never a stack trace. */
 class CisFailureTest extends AccountServiceTest {
 
@@ -53,6 +54,18 @@ class CisFailureTest extends AccountServiceTest {
     void anUnparseable200Is503() {
         cisAnswers(aResponse().withHeader("Content-Type", "application/json").withBody("{not json"));
         assertUnavailable();
+    }
+
+    /** A refused client secret is logged as the token endpoint's status (never its body), so an operator can tell it from an outage. */
+    @Test
+    void aRefusedClientIs503AndLogsTheErrorCode(org.springframework.boot.test.system.CapturedOutput output) {
+        CIS.stubFor(post(urlPathEqualTo("/token")).willReturn(aResponse().withStatus(401)
+                .withHeader("Content-Type", "application/json").withBody("{\"error\":\"invalid_client\"}")));
+        cisAnswers(aResponse().withStatus(401));
+        apiGet("/api/account/summary", customer(A)); // drops any cached token
+        stubRead(A, "summary", summaryBody(A, "1.00"));
+        assertUnavailable();
+        assertThat(output.getAll()).contains("CIS unavailable: token endpoint status 401").doesNotContain("invalid_client");
     }
 
     @Test

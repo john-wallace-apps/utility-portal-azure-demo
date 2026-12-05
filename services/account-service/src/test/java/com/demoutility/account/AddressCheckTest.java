@@ -18,7 +18,7 @@ class AddressCheckTest extends AccountServiceTest {
     private static final String CHECK = "/internal/addresses/check";
     private static final String BODY = "{\"address\":{\"line1\":\"118 Lakeview Drive\",\"city\":\"New Albany\",\"state\":\"OH\",\"postalCode\":\"43054\"}}";
     private static final String INVALID = """
-            {"type":"about:blank","title":"Unprocessable Entity","status":422,"detail":"The request is not valid.",
+            {"type":"about:blank","title":"Unprocessable Entity","status":422,"detail":"The request is not valid.","instance":"/internal/addresses/check",
              "errors":[{"pointer":"/address/postalCode","message":"must match \\"^\\\\d{5}(-\\\\d{4})?$\\""}]}""";
 
     private static void cisAnswers(int status, String contentType, String body) {
@@ -53,7 +53,7 @@ class AddressCheckTest extends AccountServiceTest {
         ResponseEntity<String> r = apiPost("/api/addresses/check", customer(A), "{\"address\":{\"postalCode\":\"x\"}}");
         assertThat(r.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
         assertThat(r.getHeaders().getContentType().isCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)).isTrue();
-        assertThat(r.getBody()).contains("/address/postalCode");
+        assertThat(r.getBody()).contains("/address/postalCode").doesNotContain("/internal").doesNotContain("instance");
         API.assertConforms("POST", "/addresses/check", 422, r.getBody());
     }
 

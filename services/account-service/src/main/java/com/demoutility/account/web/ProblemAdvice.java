@@ -11,6 +11,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.oauth2.core.OAuth2AuthorizationException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
@@ -30,8 +31,28 @@ public class ProblemAdvice extends ResponseEntityExceptionHandler {
      */
     @ExceptionHandler({CisUnavailable.class, RestClientException.class, OAuth2AuthorizationException.class})
     ResponseEntity<Object> unavailable(Exception e) {
-        LOG.warn("CIS unavailable: {}", e instanceof CisUnavailable c ? c.getMessage() : e.getClass().getName());
+        LOG.warn("CIS unavailable: {}", reason(e));
         return problem(HttpStatus.SERVICE_UNAVAILABLE, "Account information is unavailable right now. Try again shortly.");
+    }
+
+    /**
+     * A status number, a fixed reason or a class name, never a message. A failed token request names the
+     * token endpoint's status: a 401 there is a wrong client id or secret, which an operator must be able
+     * to tell from a CIS outage (found driving NIS-15).
+     */
+    static String reason(Exception e) {
+        if (e instanceof CisUnavailable c) {
+            return c.getMessage();
+        }
+        if (e instanceof OAuth2AuthorizationException o) {
+            for (Throwable t = o.getCause(); t != null; t = t.getCause()) {
+                if (t instanceof HttpStatusCodeException h) {
+                    return "token endpoint status " + h.getStatusCode().value();
+                }
+            }
+            return "token " + o.getError().getErrorCode();
+        }
+        return e.getClass().getName();
     }
 
     /** The token names an account the CIS does not hold: the contract's 403 for a missing account. */

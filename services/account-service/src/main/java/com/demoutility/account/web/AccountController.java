@@ -76,6 +76,10 @@ public class AccountController {
     @PostMapping("/addresses/check")
     public ResponseEntity<JsonNode> checkAddress(@RequestBody(required = false) String body) {
         Relayed answer = cis.checkAddress(body);
+        if (answer.body() instanceof ObjectNode problem && answer.status() != 200) {
+            // The CIS's `instance` names its internal route: never shown to a customer (found driving NIS-15).
+            problem.remove("instance");
+        }
         return ResponseEntity.status(answer.status())
                 .contentType(answer.status() == 200 ? MediaType.APPLICATION_JSON : MediaType.APPLICATION_PROBLEM_JSON)
                 .body(answer.body());
