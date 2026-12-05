@@ -7,7 +7,7 @@ status: Services
 assignee:
   - services
 created_date: '2026-12-05T05:34:54Z'
-updated_date: '2026-12-05 16:59'
+updated_date: '2026-12-05 17:04'
 labels:
   - sat
 dependencies:
@@ -34,6 +34,7 @@ The legacy system of record stand-in. Internal endpoints only (client-credential
 - [ ] #5 Batch results per NIS-4's cis-internal.openapi.yaml: exactly one result per row, POSTED | DUPLICATE (with original runId/postedOn) | ACCOUNT_NOT_FOUND; >500 rows is 422 for the whole batch
 - [ ] #6 Internal endpoints accept only audience cis-internal + role cis.internal; a user token on /internal/** is 403 and an internal token on /api/** is 403 (guards proven by deletion)
 - [ ] #7 Batch: a non-positive amount, or the same paymentId twice in one request, is 422 for the whole batch, with nothing posted (NIS-4 review F1/F2)
+- [ ] #8 A non-uuid runId in a batch is 422 and a non-uuid run id in a path is 404, never 500; every postedOn (payments, lastPayment, a DUPLICATE's original) is the America/New_York business date (NIS-4 review R2-F4/F7)
 <!-- AC:END -->
 
 ## Implementation Notes
