@@ -69,3 +69,10 @@ discoveries. Summary level. Newest at the bottom.
 - Found: APIM imports OpenAPI 3.1 only partially and ignores `security` entirely, so roles live in
   `x-required-role` (lint-enforced). `$ref` inside an example value is NOT resolved (examples are
   literal); YAML anchors share nested example data instead.
+## 2026-12-05 · NIS-8 (portal shell), UI lane
+- 03:15 Started. Phase A on John's word (build what doesn't cross the account API contract); Phase B waits for NIS-4.
+- Counsel moved config from a runtime `config.json` to build-time VITE_*. A runtime file would have
+  broken CI's `test-ports.sh` and needed a Static Web Apps step that no card owns. Counsel also made the
+  guard fail closed (loading, error) and gave the no-account user a home, so `/` can't loop.
+- Discovery: proving `safeReturnTo` by deletion showed the `//` and `/\` prefix checks add nothing next
+  to `new URL(v, origin).origin === origin`, so they were dropped and the URL check is the one tested.

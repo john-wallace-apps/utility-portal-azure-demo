@@ -77,3 +77,10 @@ during implementation; group by topic.
   `null`. Redocly's `no-invalid-media-type-examples` catches all three.
 - Redocly configurable rules: `rule/<name>` with `subject: {type: Operation, property: x-...}` and
   `assertions: {defined: true, enum: [...]}` makes a custom field mandatory on every operation.
+
+## Portal: proving a redirect guard by deletion (NIS-8)
+- Two overlapping checks (a prefix test and a same-origin test) can't each be proven by deleting it:
+  either one alone still passes the suite. Keep the one that is authoritative (`new URL(v, origin)`
+  plus an origin comparison; WHATWG treats `\` as `/`, so `/\host` is caught) and test it with
+  path-carrying values like `//evil.example/overview`. A bare `//evil.example` passes even without
+  the check, because the function returns only a path (`/`).
