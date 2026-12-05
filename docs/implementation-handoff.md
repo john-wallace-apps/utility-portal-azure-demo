@@ -60,8 +60,11 @@ The cards and their dependencies are on the board; `backlog board` or `backlog b
 
 ## 5. Implementation notes and gotchas
 
-- **Service Bus emulator** needs a SQL Edge/SQL Server container and a lot of memory (reports of
-  8 GB for the emulator). Give Docker Desktop 16 GB, or run it only in the Services lane's stack.
+- **Memory:** Docker Desktop is set to 8 GB, and John trades live from this Mac on weekdays. Cap every
+  container (JVM heap, Kafka heap, `mem_limit`), start only what a lane needs (compose profiles), and
+  raise the limit only on evidence (an out-of-memory kill or swapping).
+- **Service Bus locally is a real Basic namespace** (NIS-33), not the emulator, which needs 8 GB or
+  more. The emulator stays as an optional profile.
 - **Event Hubs Kafka endpoint:** port 9093, `SASL_SSL`, mechanism `PLAIN`, username `$ConnectionString`,
   password the connection string (or OAUTHBEARER with managed identity). Standard tier or above;
   Basic has no Kafka. Only producer/consumer APIs; no Kafka Streams, no compaction.
