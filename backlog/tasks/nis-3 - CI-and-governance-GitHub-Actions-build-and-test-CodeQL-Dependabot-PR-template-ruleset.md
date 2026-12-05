@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:47Z'
-updated_date: '2026-12-05 08:08'
+updated_date: '2026-12-05 08:14'
 labels:
   - sat
   - foundation
@@ -108,6 +108,19 @@ Every PR is built, tested and scanned, and main is protected.
 - (2) AC #5 planted alert;
 - (3) a deliberately failing test on the throwaway PR shows CI red.
 Counsel: yes (situational seat: Compliance and security, trigger "secrets/anything exposed beyond the machine"; Operator not triggered).
+
+## Plan revision after counsel (2026-12-05 04:25 ET), supersedes the lines above where they differ
+1. **Rulesets: two, not one** (Risk + Security). `main-history`: deletion + non_fast_forward, NO bypass (board-commit.sh only fast-forwards, so it still works). `main-merge-gate`: pull_request (0 approvals, squash only — the ruleset is the one holder of squash-only) + required checks pinned to GitHub Actions (`integration_id: 15368`), strict off, bypass = admin role `always` (option a). Files at `.github/rulesets/main-history.json` and `.github/rulesets/main-merge-gate.json` (config, not docs; Architect). ruleset.md says honestly what it does NOT stop: an admin push of code to main; the gate for agents is the process (nis-implement step 8), and "never `--admin`".
+2. **`tools` job on `macos-latest`** (Architect): every suite runs, card-lock and board-commit included; no skip list, no copied NIS-1 note (shlock, BSD `sed -i ''`, `ps -o lstart=` are all macOS-native). services + portal stay on ubuntu (Docker for Testcontainers).
+3. **Push to main ignores board paths** (Operator): `push: branches [main], paths-ignore: [backlog/**, docs/handoffs/**]` in both workflows; PR trigger unfiltered so required checks always report. `cancel-in-progress` only for pull_request.
+4. **CI calls `tools/dev/mvn -B verify`** (one home for the JDK-21 build); **Node from a repo-root `.nvmrc` = 22** (README: 20.19+ or 22.12+; Node 24 had no source).
+5. **Dependabot quiet until after the demo** (UA, Pragmatist, Operator): ignore `version-update:semver-major` in all four ecosystems (this also stops temurin 21→25, which the pom enforcer would reject), open-pull-requests-limit 1, schedule weekly on Wednesday. Owner: Platform lane merges green minor/patch after review, closes the rest; none merged Mon-Tue (Azure and demo days) unless it fixes an alert.
+6. **Secret scanning and push protection: verified ON 2026-12-05** (Investigator #1). The ask to John is dropped.
+7. **AC #5 + guard proofs on ONE throwaway PR, successive commits** (Pragmatist): drop `security-events: write` → upload fails; restore + plant SQL concatenation → alert; add a failing test → CI red. **Fake code only**: refs/pull/N/head stays public after close (Risk, Security). Evidence (PR number, alert link) in docs/evidence/NIS-3/ for NIS-31. No test-report artifacts uploaded (public repo).
+8. **Apply order (ruleset.md):** merge NIS-3 with no ruleset → read exact check names from the green run → John applies both rulesets (gated) → verify: a board commit prints PUSHED, a force push to main is refused, a test PR shows the checks as required → tell live lane holders. Rollback: enforcement `disabled` or delete (`evaluate` is Enterprise-only, dropped).
+9. **New re-plan trigger:** CI not green after ~2 h of iteration → stop and re-plan.
+10. NOT DOING added: CI does not build `services/Dockerfile` (if we do nothing: a minor base-image bump could merge untested; NIS-28 builds the image; majors are ignored). Weekly CodeQL has no reader (if we do nothing: a new alert on main waits for the next PR's review; the PR scan is the gate). Contract `contents: read` deletion test dropped: the repo default is already read, so deleting it fails nothing (recorded, not proven).
+Size: still M (~+20 lines).
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
@@ -118,4 +131,20 @@ Counsel: yes (situational seat: Compliance and security, trigger "secrets/anythi
 2026-12-05 from NIS-1 round 4: tools/board/board-commit.sh inherits card-lock's shlock(1) dependency (macOS only). Board commits never run in CI, so CI needs neither; skip tools/board/test-board-commit.sh on Linux along with test-card-lock.sh.
 
 2026-12-05 from NIS-1 round 4 (inner finding 3, routed): board commits push straight to main (tools/board/board-commit.sh). The ruleset on main must leave that possible (e.g. a bypass for the repo owner or a path rule for backlog/** and docs/handoffs/**). Otherwise every board commit gets "[remote rejected]", which board-commit.sh treats as a rejection, retries three times and STOPS. The ruleset is a gated step (John's word).
+
+## Senior Counsel — plan (2026-12-05)
+**Seats:** Investigator; core four; Compliance and security (workflow permissions, secrets, public exposure); Operator (weekly CodeQL and Dependabot schedules, runner use). Reports at commit-to-be in docs/evidence/NIS-3/counsel/ on the PR. Worktree checked clean before and after (only the report files).
+**Facts:** secret scanning + push protection already ON (plan's ask was wrong). Testcontainers not used by any module yet (CI still provides Docker). Node 24 unsourced (README: 20.19+/22.12+). Six direct-to-main non-board commits already landed; every agent pushes as the one admin account. Python suites never run on Linux (`ps -o lstart=`; BSD `sed -i ''`).
+**Agreement:** proceed at M; workflow hygiene right (read-only default, SHA pins, no pull_request_target, no secrets); bypass option (a) over (b) board-commit-via-PR; with admin bypass the PR/check rules bind no agent, so docs and NIS-31 must not overclaim "main is protected"; Dependabot majors ignored until after the demo.
+**Splits:**
+- VALUE (John): bypass shape. (a) admin role on the merge gate (all seats, recommended now) vs (d) a deploy key used only by board-commit.sh as the sole bypass, so agents cannot push code to main (Architect: follow-up card; costs a gated key setup + ~5 lines in board-commit.sh).
+- VALUE (John): Dependabot security updates — Security: turn on; Risk: ceremony, don't ask. Recommendation: leave off until after the demo (ownerless PRs mid-sprint; alerts are already on).
+- No SAFETY SPLIT: the split ruleset makes force-push/deletion of main bind everyone, which strengthens class 1-adjacent history safety.
+**Slope:** flat; new files only, and the macOS runner DELETES the skip list.
+**Recommendation:** the plan revision (10 items) above. RE-FRAME (Architect, deploy-key bypass) offered to John as a card, not done here.
+**Dropped:** Docker image build in CI (NIS-28 owns the image); outside-collaborator CI approval (no outside collaborators; public fork PRs already need approval by default for first-timers); non_provider_patterns secret scanning (optional, offered in ruleset.md only); test-report artifacts (public download).
+**Mechanism:** none new; the Investigator caught the stale claim, as designed.
+changed: one ruleset → two; tools job Linux → macOS (skip list deleted); push paths-ignore; Node 22 from .nvmrc; Dependabot majors ignored; secret-scanning ask dropped.
+became: plan revision 2026-12-05 04:25.
+counsel paid: yes — the force-push hole under admin bypass and the board-commit CI storm would each have cost a review round or a broken main.
 <!-- SECTION:NOTES:END -->
