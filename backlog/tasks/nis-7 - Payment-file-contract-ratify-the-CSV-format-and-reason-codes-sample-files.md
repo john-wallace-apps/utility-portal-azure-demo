@@ -1,7 +1,7 @@
 ---
 id: NIS-7
 title: 'Payment file contract: ratify the CSV format and reason codes; sample files'
-status: In Progress
+status: Done
 assignee:
   - data
 created_date: '2026-12-05T05:34:49Z'
@@ -29,10 +29,10 @@ Ratify `docs/contracts/payment-file.md`. Write `local/sample-files/` with a gene
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 docs/contracts/payment-file.md marked RATIFIED
-- [ ] #2 Generator produces the three sample files deterministically
-- [ ] #3 The UI lane has restated the reason codes and texts on this card
-- [ ] #4 Counsel convened; synthesis and John's decision on the card
+- [x] #1 docs/contracts/payment-file.md marked RATIFIED
+- [x] #2 Generator produces the three sample files deterministically
+- [x] #3 The UI lane has restated the reason codes and texts on this card
+- [x] #4 Counsel convened; synthesis and John's decision on the card
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -284,4 +284,28 @@ counsel paid: yes. F1 would have produced a run record counting a payment twice 
 - F3 A merge commit's own content is invisible to `git log -p`: DROPPED. The squash puts it in the PR diff.
 - CodeQL: 0 open on refs/pull/12/merge (analysis on 25d4995, a child of 10cee08). CI green: portal, services, tools, analyze x2, CodeQL.
 - examined: reviewer.md, code-review.md, card-review.md, nis-implement §3; the card; the journal and KB resolution; payment-file.md 13, 49-50, 74; PaymentBatch.java 25-32; PaymentBatchService.java 62-79; the NIS-19, NIS-41 and NIS-16 card diffs. Commands: gh pr view/checks, the code-scanning and commits APIs, git diff/log/show --remerge-diff/merge-tree, mvn (73/0), the generator in a scratch clone, a secrets/email grep, /code-review high.
+
+## Closing note (2026-12-05, Data, nisource-interview-3a)
+Shipped in PR #12, squash-merged as 1ddd49f at reviewed head 10cee08.
+- What shipped:
+  - docs/contracts/payment-file.md RATIFIED: row number (line − 1); two-stage precedence (processor, then CIS); in-file dedupe against the first row sent; detail formats; lexical rules; amounts sent as two-place strings; paid_on from 1900 to today's New York business date; file_name as the base name; the re-drop rule by reference to database.md.
+  - local/sample-files/generate.mjs (deterministic) and three samples:
+    - PAY-20261204: the demo, matching the account-api examples, with row 117 paying Jordan's 128.47 (John: "1. yes");
+    - PAY-20261206: clean;
+    - PAY-20261207: bad header.
+  - services/db-schema-tests SampleFilesTest (10 tests): the samples against the seeded database and the API examples.
+  - Contracts README: Database and Payment file marked RATIFIED (NIS-6's promise kept). architecture.md: local/ lanes corrected.
+- Tests: 73 run, 0 failed. 8 guards proven by planting, each by its named assertion (docs/evidence/NIS-7/).
+- Checks: CI green at 10cee08; CodeQL 0 open.
+- Size: planned M -> actual 2011 code / 17 comment / 196 test. 1,920 of the "code" lines are the generated CSVs (card-size counts the unknown extension as code); the generator is about 91 lines of code, within M.
+- Review: 3 rounds by the typed reviewer.
+  - Round 1: 3 FIX NOW, all FIXED (two-place amounts, guard-proof script, conflict). Also FIXED: the architecture line and the test regex scope.
+  - Round 2: clean. The CIS whole-batch rules were routed to Services, now NIS-41 (CIS contract wording).
+  - Round 3: clean.
+- Follow-ons:
+  - NIS-19 (Payment Processor) is unblocked on this contract.
+  - NIS-13 (ops console) is unblocked on the texts.
+  - NIS-40 (DB tests: switch to ServiceDatabase) is ready now that NIS-16 has merged.
+  - Rehearsal reset: routed to Platform.
+  - reason_text column: on NIS-37 (DB: tighten checks to the API enums).
 <!-- SECTION:NOTES:END -->
