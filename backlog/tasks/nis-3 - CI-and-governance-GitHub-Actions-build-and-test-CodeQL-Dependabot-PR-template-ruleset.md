@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:47Z'
-updated_date: '2026-12-05 08:14'
+updated_date: '2026-12-05 08:18'
 labels:
   - sat
   - foundation
@@ -147,4 +147,11 @@ Size: still M (~+20 lines).
 changed: one ruleset → two; tools job Linux → macOS (skip list deleted); push paths-ignore; Node 22 from .nvmrc; Dependabot majors ignored; secret-scanning ask dropped.
 became: plan revision 2026-12-05 04:25.
 counsel paid: yes — the force-push hole under admin bypass and the board-commit CI storm would each have cost a review round or a broken main.
+
+2026-12-05 03:19 ET (nisource-interview-f4). Correction: the plan's "03:40 ET" and the revision's "04:25 ET" stamps were wrong. The clock read 03:10-03:16 then.
+- Built in wt/NIS-3. PR #3 is open at 8d3c7c4.
+- Throwaway probe PR #4 (draft, do not merge) is in wt/NIS-3-probe on branch NIS-3-probe-throwaway. Commit 1 drops security-events: write.
+- Reviewer round 1 is running on PR #3.
+- Next: watch CI and CodeQL on both PRs. Then probe commits 2 (planted SQL concat, fake code) and 3 (failing test).
+- Waiting on John only for the ruleset application, after merge.
 <!-- SECTION:NOTES:END -->
