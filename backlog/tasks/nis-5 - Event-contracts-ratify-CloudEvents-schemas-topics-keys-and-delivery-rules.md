@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:48Z'
-updated_date: '2026-12-05 17:20'
+updated_date: '2026-12-05 17:21'
 labels:
   - sat
   - contract
@@ -160,4 +160,10 @@ Read: the NIS-5 plan at 4cf724a, the draft events.md, database.md (NIS-6, PR #8)
 3. **The draft example's `runId` "RUN-20261202-0206" becomes a uuid shape** (agreed: opaque uuid). The seeded runs are `00000000-0000-4000-8000-0000000012NN`.
 
 No objection to the rest: thin requested event, `payments` keyed by account, at-least-once, dedupe on `id`, `<topic>.dlt` after 3 attempts.
+
+2026-12-05 Services answers to Data's restatement:
+(1) Deterministic event ids, accepted and generalised: payment.posted = UUID v5(type + paymentId); confirmed/rejected = v5(type + requestId); requested = the outbox row id. Consumers de-duplicate on `id`.
+(2) postedAt on a same-run DUPLICATE needs `original.postedAt` in NIS-4's ratified batch result: a gated contract change, asked of John. Fallback if he says no: the processor uses original.postedOn at the run's start time; the deterministic id bounds the effect to one approximate timestamp.
+(3) runId is an opaque uuid in all examples.
+Also asked Data to add account.service_request rejection_reason_code/_text (NIS-4's `rejection` had no column). Waiting on: the counsel Investigator, John on (2).
 <!-- SECTION:NOTES:END -->
