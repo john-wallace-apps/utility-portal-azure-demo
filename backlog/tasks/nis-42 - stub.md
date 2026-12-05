@@ -7,7 +7,7 @@ status: Later
 assignee:
   - platform
 created_date: '2026-12-05 20:09'
-updated_date: '2026-12-05 20:09'
+updated_date: '2026-12-05 20:18'
 labels:
   - sat
 dependencies:
@@ -27,3 +27,9 @@ Lane: Platform. Risk flag: flagged (tests of class 1 and 2 guards). Deferred fro
 - F7: the fixed project upd-nis21-test and port 17498 let two concurrent runs tear down each other's Keycloak. If we do nothing: spurious FAILs when two runs overlap, never a false pass.
 - F9: docs/knowledge-base.md (NIS-21 section) says the account REST API answers 204 to a refused account_id change. It answers 400 (204 only when the guard is removed). If we do nothing: a misleading line in the KB.
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 15:18 ET, from NIS-21 review round 2: (R2-F1) also send ${PORTAL_ORIGIN}/evil as redirect_uri and require 400; say 'host' not 'exact' in the guard-proof README row. If we do nothing: a widened path wildcard passes CI (PKCE still required). (R2-F2) fail the log check when KC_LOG lacks a Keycloak startup marker (positive control). If we do nothing: an empty log capture reads as clean. (pre-existing) tools/dev/mvn is21 has the same pipefail + grep -q race. If we do nothing: the JDK check can misread.
+<!-- SECTION:NOTES:END -->
