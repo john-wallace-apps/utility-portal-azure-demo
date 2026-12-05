@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:57Z'
-updated_date: '2026-12-05 18:45'
+updated_date: '2026-12-05 19:10'
 labels:
   - sat
 dependencies:
@@ -205,4 +205,14 @@ Add them to .env.example and, per lane, to tools/dev/lane-stack.sh. The client's
 changed: plan grows by the ten amendments above; band stays L.
 became: class-1 key and hash scrub, class-2 role and issuer asserts, class-4 email-login off, Me-complete ops user.
 counsel paid: yes. The KeyProvider leak, ops profile dead end and missing ops-admin assert would each have cost a review round or worse.
+
+2026-12-05 14:10 ET, Platform: build progress and one scope addition.
+- Scope addition (Services' ask, from NIS-16's fail-fast startup): docker-compose.yml's mock-cis gets CIS_DB_URL, CIS_DB_USER=cis_svc, CIS_DB_PASSWORD (:-local-only-cis-db), SEED (:-true) and depends_on postgres healthy. About 10 lines in a file this card already edits. If left for later, the main stack's mock-cis stops starting once NIS-16 merges.
+- Approach change: the realm is HAND-WRITTEN through a generator, not exported from a running Keycloak. No export ever exists, so no key or hash can reach the repo (counsel amendment 1 holds a fortiori). The static check still guards it.
+- Green so far: tools/dev/test-gateway.sh (30 checks) and tools/dev/test-realm.sh (static 3, live 46; about 4 min with Keycloak start). test-ports.sh passes.
+- Found while building:
+  - Keycloak marks its login cookies Secure; Python's cookie jar drops them over http, so the test keeps its own per-host jar.
+  - nginx quoted regexes eat a literal \\; the reject rule uses PCRE \x5c and \x3b.
+  - Keycloak's jboss-logging still logs LOGIN_ERROR events with eventsEnabled=false. They hold the clientId and the error; the typed username appears only when a login uses it, and email login is off.
+- Next: the CI stack job, architecture.md §5, guard proofs, the drive on the platform stack, the PR.
 <!-- SECTION:NOTES:END -->
