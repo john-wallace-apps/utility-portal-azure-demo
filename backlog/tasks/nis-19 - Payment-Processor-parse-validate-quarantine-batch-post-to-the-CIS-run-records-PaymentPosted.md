@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05T05:34:56Z'
-updated_date: '2026-12-05 20:27'
+updated_date: '2026-12-05 20:32'
 labels:
   - sat
 dependencies:
@@ -175,4 +175,70 @@ It runs as a job: given one file, it processes it, drains the outbox and exits. 
   - Tests: resume across midnight; resume after an ACCOUNT_NOT_FOUND row. Both guards proven by deletion.
 - File-name guard: the base name must be at most 255 printable characters (CIS whole-batch 422 otherwise). Otherwise refuse before creating a run: exit 1, logged by name length only.
 - Routed: contract wording to NIS-43 (gated); the amount_posted numeric(14,2) overflow to NIS-37 (gated database change; nil in the demo).
+
+## Senior Counsel — plan (2026-12-05)
+
+**Seats:** the Investigator, the core four, plus the Operator (a Container Apps job, exit codes, retries) and Compliance and security (client-credentials secret, payment data in logs and events). All typed agents. Worktree clean apart from the reports (docs/evidence/NIS-19/counsel/).
+
+**Facts (Investigator), with what changed:**
+- The secret key is PAYMENT_PROCESSOR_CLIENT_SECRET and the token setting is CIS_TOKEN_URI (fixed in amendment 1).
+- The Azure secret source is NIS-26's open choice; architecture §5 says managed identity.
+- The data profile has no Mock CIS or Keycloak: the live run uses `--profile all`.
+- There is no FINISHED status: "finished" means any status other than RUNNING, and a REJECTED re-drop is also a duplicate run.
+- The envelope requires `traceparent`, and data.fileName must match `^PAY-[0-9]{8}\.csv$`.
+- Compose creates no topics.
+- No card owns the Azure blob source or the archive step.
+- Advisory locks take bigint keys.
+
+**Agreement (most or all seats):**
+- The frame holds: the CIS ledger is the one holder of what posted; ids and envelope come from contracts-java; the file source is an interface; tokens come from ServiceTokens.
+- Write the run's counts only at finish, never per chunk (a resume's re-read would double them). Set started_at and received_at on insert.
+- File-name check = the schema's pattern, which replaces the 255-character rule. Refuse before the run row exists and before the name is logged.
+- A deterministic traceparent per event.
+- A duplicate run exits 0 with one clear log line naming the earlier run and its status.
+- No PAYMENT_FILE: migrate, drain the outbox, exit 0 (never hang as a job).
+- Blob source and archive go to NIS-20. Topics are not created from code.
+
+**Splits:**
+- VALUE, with a safety edge (John decides): what a 422 from the CIS does.
+  - User advocate, Pragmatist, Risk: quarantine the whole chunk as BAD_ROW with a null detail.
+  - Architect: exit 1, the run stays RUNNING, nothing quarantined. A 422 is a contract breach (stage 1 should have caught it). Quarantining up to 500 valid payments into a run that then FINISHES strands them: a finished file can never be re-dropped, so they never post.
+  - **Adopted: the Architect's way**, the same rule Risk gives for every other 4xx and for a malformed 200. Every row still ends with an outcome once the stage-1 bug is fixed and the file re-run.
+- Risk F1 (class 3): resume against a CHANGED file under the same name. A posted row can be left with no outcome, or counted with the wrong amount. **FIXED in this card**, not carded: run_id = UUID v5(file name + SHA-256 of the bytes). A RUNNING run with the same name but a different id is refused with exit 1 and nothing sent. No schema change.
+
+**Slope:** flat. The changes cut about 60 code lines (the 422 loop, the per-chunk counter, the lock) and add about 120 test lines (a realistic stub CIS, log capture). Still L.
+
+**Recommendation, adopted (amendment 2):**
+1. 422, any other 4xx (401/403), or a 200 that doesn't return exactly one result per paymentId sent (matched by id, never position): log the problem type and pointer only, exit 1, run stays RUNNING. 5xx and timeouts: 3 retries with backoff, then the same.
+2. run_id = v5(name + sha256). A RUNNING run with a mismatched id is refused (exit 1).
+3. Resume: "today" is started_at's New York date (amendment 1). Stage 1 re-runs deterministically over the whole file, so the in-file "first sent" set is the same on every pass. Rows already in quarantined_row for this run are final and never resent.
+4. Counts are written only at finish (UPDATE … WHERE status = 'RUNNING'), re-tallied over the whole pass. The advisory lock is DROPPED (Risk): two concurrent instances still post once, through the CIS key, ON CONFLICT and the guarded finish. Proven by a concurrency test.
+5. Exit codes: 0 = finished, a duplicate run, or no file; 1 = anything that leaves work undone (failure, changed file, undelivered events after the drain). One INFO summary line per run: run id, status, counts, events published and pending, exit code.
+6. The file source carries name, receivedAt and bytes. The local-path implementation is here; blob and archive go to NIS-20.
+7. Events: traceparent = trace-id from the run uuid, span-id from the event id (byte-identical on re-publish). One relayed record is validated against contracts/events schemas in a test. The relay is kept free of payment knowledge.
+8. Tests (Risk 3, Security 1):
+   - a stub CIS with a real ledger keyed by paymentId, a 5xx after a partial commit, a lost response (timeout after commit), and lowercase original.runId;
+   - AC #3 checked against the stub's ledger;
+   - a log-capture test across a run, a 401, retries exhausted and a 422: no secret, token or raw row in the logs.
+   Guards proven by deletion: the same-run DUPLICATE rule, the UUID compare, ON CONFLICT, the finish tally, the run-id file hash, the quarantined-final rule on resume, the header check and the log guard.
+9. Wording: CIS_TOKEN_URI throughout; "raw rows are never logged, at any level"; the Azure secret source and Event Hubs auth are NIS-26's.
+
+**Dropped:**
+- The per-row 422 recovery and its "Refused by billing" detail (every seat).
+- The advisory lock (Risk; no seat defended it).
+- Moving the reason texts into contracts-java (Architect, MINOR): needs Services' path. The local enum plus its contract test stays.
+- The `cis.internal` breadth (Security): ratified in NIS-4 and NIS-21; recorded only.
+
+**Routed:**
+- NIS-20: blob source and archive, for the job too.
+- NIS-25/NIS-34: who migrates and seeds payment_ops in Azure, and a direct 5432 connection.
+- NIS-26: Event Hubs auth (managed identity, or a Send-only key via a Key Vault reference) and the CIS token source.
+- Platform: compose topic creation (payments, 3 partitions).
+- Services: a shared outbox relay before NIS-14 and NIS-17 copy it; confirm ServiceTokens refreshes before expiry.
+
+**Mechanism:** none new. The Investigator's FINISHED and data-profile corrections are what it is for.
+
+changed: 422 handling (recover per row → fail the run); run id (random → name + content hash); counts (per chunk → at finish); lock (kept → dropped); exit codes (3 → 0 or 1); no-file mode (hang → drain and exit).
+became: a job whose every exit leaves either a finished run with one outcome per row, or a RUNNING run that a re-run of the SAME bytes finishes.
+counsel paid: yes. The changed-file resume (Risk F1) and the stranded-chunk branch (Architect) were both class-3 holes in the plan as written.
 <!-- SECTION:NOTES:END -->
