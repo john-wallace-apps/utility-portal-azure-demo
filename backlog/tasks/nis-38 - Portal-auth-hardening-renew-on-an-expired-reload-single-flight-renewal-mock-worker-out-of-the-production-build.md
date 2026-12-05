@@ -7,7 +7,7 @@ status: UI
 assignee:
   - ui
 created_date: '2026-12-05 17:39'
-updated_date: '2026-12-05 17:40'
+updated_date: '2026-12-05 17:44'
 labels:
   - sat
 dependencies:
@@ -33,3 +33,13 @@ Three deferred findings from NIS-8's review (round 1). Each is small, and none i
 - [ ] #2 Parallel 401s trigger one renew (test)
 - [ ] #3 vite build output has no mockServiceWorker.js; dev mocks still work
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+## Added from NIS-8 review round 2 (2026-12-05)
+- **R2-1:** no test covers the `read.user !== null ||` half of `useSession`'s user condition. Deleting it leaves all 87 tests green, but a signed-in user would flash the loading screen on every navigation. Add a test that the heading stays on screen across a client-side navigation (about 10 lines).
+- **Pre-existing:** after the access token expires, an earlier "signed in" reading still counts on the next page until the effect re-reads the user. The server still refuses the calls (401, then renew, then sign-in), so this is a flash of a page shell, not a bypass. Fold it into F3's renewal work.
+- **Nit:** wrap `routing/signInLanding.test.tsx` in `<StrictMode>`, as main.tsx is, so the callback's double effect is exercised.
+- **Nit:** make `safeReturnTo` map `/auth/callback` and `/sign-in` to `/`. Unreachable today (`from` is set only by guards on protected pages), but cheap.
+<!-- SECTION:NOTES:END -->
