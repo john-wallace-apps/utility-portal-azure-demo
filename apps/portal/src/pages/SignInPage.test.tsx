@@ -24,6 +24,6 @@ describe('the sign-in page', () => {
 
   it('a signed-in user goes straight home', () => {
     renderApp('/sign-in', ready(customer));
-    expect(screen.getByRole('heading', { name: 'Account overview' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: /^Good (morning|afternoon|evening), Jordan$/ })).toBeInTheDocument();
   });
 });

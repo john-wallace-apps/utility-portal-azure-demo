@@ -201,3 +201,19 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
   - nginx's quoted regex strings eat `\\`.
   - The account_id test, run with its guard removed, really changed jordan's account and tainted the
     next runs. It now restores the value.
+
+## 2026-12-05 15:10 (Sat) — NIS-9 (Overview and Billing screens), UI, nisource-interview-80
+
+- Took the UI lane from nisource-interview-92 (handoff HANDOFF-2026-12-05-ui-92.md).
+- Plan L (~420 lines), counselled (core four). The counsel's main catch: Billing's CURRENT BILL from
+  the newest statement would show $128.47 while Overview showed $0.00 after the live payment-file
+  drop. Billing now reads the summary, as NIS-4 recorded.
+- John: Eastern time for timestamps; the live sign-in check split (the Keycloak round trip here, the
+  landings to NIS-23 and NIS-13).
+- Built: `format/display.ts` (one home for money, days, times and labels; RequestType labels moved in
+  from the wizard), `account/queries.ts`, `pages/shared/panels.tsx` (QueryPanel writes the loading,
+  error and empty states once), the two pages.
+- Driven on MSW with NIS-21's real realm in a throwaway Keycloak: jordan and ops sign in and out,
+  0 portal sessions after each sign-out.
+- Found: the worktree's `.env` predated the merge and lacked three `VITE_*` keys.
+
