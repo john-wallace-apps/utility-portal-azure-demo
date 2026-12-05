@@ -1,0 +1,18 @@
+## round 1 F1: guard removed: eventsListeners [] -> ["jboss-logging"] (only change), run through test-realm.sh
+1
+all passed
+all passed
+FAIL Keycloak's log holds a sample email or name:
+
+## round 1 F2: guard removed: portal redirectUris ${PORTAL_ORIGIN}/auth/callback -> ${PORTAL_ORIGIN}* (only change)
+1
+all passed
+ok   a lookalike redirect URI is refused with 400 (status 400)
+all passed
+
+(F2 note: ${PORTAL_ORIGIN}* still refused http://localhost:5183.evil.test: Keycloak 26.8 does not extend the trailing wildcard into the host, so that edit was not a removal.)
+## round 1 F2: guard removed: portal redirectUris -> ["*"] (only change)
+1
+all passed
+FAIL a lookalike redirect URI is refused with 400 (status 200)
+FAILED: 1

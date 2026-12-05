@@ -41,11 +41,11 @@ profile()  { case "$1" in main|platform) echo all;; *) echo "$1";; esac; }
 has_containers() { [ "$1" != ui ]; }
 
 env_file() {  # <stack> → writes and prints the path of the stack's env file (ports win over .env)
-  local s="$1" f="$STATE_BASE/$1/stack.env" host gw
+  local s="$1" f="$STATE_BASE/$1/stack.env" host gw kc
   mkdir -p "$STATE_BASE/$s"
-  host=$(stack_host "$s"); gw=$(stack_env "$s" | sed -n 's/^GATEWAY_PORT=//p')
+  host=$(stack_host "$s"); gw=$(stack_env "$s" | sed -n 's/^GATEWAY_PORT=//p'); kc=$(stack_env "$s" | sed -n 's/^KEYCLOAK_PORT=//p')
   { stack_env "$s"; echo "COMPOSE_PROFILES=$(profile "$s")"; echo "COMPOSE_PROJECT_NAME=$(project "$s")"
-    echo "VITE_API_BASE_URL=http://$host:$gw"; } >"$f"
+    echo "VITE_API_BASE_URL=http://$host:$gw"; echo "VITE_OIDC_AUTHORITY=http://$host:$kc/realms/demo-utility"; } >"$f"
   echo "$f"
 }
 
@@ -53,7 +53,7 @@ compose() {  # <stack> <args...>
   local s="$1"; shift
   # Shell-exported values beat --env-file in compose, so drop every stack variable first (a sourced
   # `env <other stack>` would otherwise bind another block's ports).
-  local v; for v in $(stack_env "$s" | cut -d= -f1) COMPOSE_PROFILES COMPOSE_PROJECT_NAME VITE_API_BASE_URL; do unset "$v"; done
+  local v; for v in $(stack_env "$s" | cut -d= -f1) COMPOSE_PROFILES COMPOSE_PROJECT_NAME VITE_API_BASE_URL VITE_OIDC_AUTHORITY; do unset "$v"; done
   docker compose -p "$(project "$s")" -f "$ROOT/docker-compose.yml" \
     --env-file "$ROOT/.env" --env-file "$(env_file "$s")" "$@"
 }

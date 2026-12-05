@@ -1,0 +1,16 @@
+## guard: static scrub, a planted KeyProvider privateKey
+FAIL realm.components.org.keycloak.keys.KeyProvider[0].config.privateKey[0] holds a long base64-like run (key material?)
+FAIL realm.components.org.keycloak.keys.KeyProvider[0].config.privateKey is a literal, not a ${ENV} placeholder
+FAIL no KeyProvider component (Keycloak makes keys on import)
+FAIL every secret, password and credential value in the realm file is a ${ENV} placeholder
+FAILED: 4
+
+## guard: static scrub, a literal client secret
+FAIL realm.clients[1].secret is a literal, not a ${ENV} placeholder
+FAIL every secret, password and credential value in the realm file is a ${ENV} placeholder
+FAILED: 2
+
+## guard removed: eventsListeners [] (jboss-logging back on)
+PUT 204
+FAIL the log holds the typed email: thod="openid-connect", auth_type="code", redirect_uri="http://localhost:5183/auth/callback", code_id="YXk-vfq-N5J4tdWgg2c3316D", username="j.rivera@example.com"
+restore PUT 204

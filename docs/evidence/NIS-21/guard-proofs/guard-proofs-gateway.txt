@@ -1,0 +1,18 @@
+## guard removed: raw-URI reject rule (if $bad_uri return 400)
+FAIL: /api/ops/..;/..;/internal/payments:batch is refused: reached an upstream: '200 mock-cis /api/ops/..;/..;/internal/payments:batch'
+FAIL: /api/ops/%5c..%5cinternal/x is refused: reached an upstream: '200 mock-cis /api/ops/%5c..%5cinternal/x'
+FAIL: /api/account;jsessionid=x is refused: reached an upstream: '200 account-service /api/account;jsessionid=x'
+FAIL: /api/x\internal (a raw backslash, no dots) is refused: reached an upstream: '200 account-service /api/x\internal'
+test-gateway: FAILED
+
+## guard removed: upstream CORS headers hidden (proxy_hide_header)
+FAIL: ACAO count wrong: HTTP/1.1 200 OK
+FAIL: origin http://evil.test got ACAO
+FAIL: origin http://localhost:5183.evil.test got ACAO
+FAIL: origin http://localhost:5184 got ACAO
+FAIL: origin null got ACAO
+test-gateway: FAILED
+
+## guard removed: explicit /internal/ 404 block
+test-gateway: all passed
+

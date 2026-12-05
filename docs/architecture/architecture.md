@@ -118,6 +118,25 @@ Every endpoint and credential comes from configuration, so the same images run i
 
   Locally each is a Keycloak client with its secret from `.env` (never the realm export); in Azure a
   managed identity with an Entra app-role assignment.
+- **The local realm** (NIS-21; `local/keycloak/demo-utility-realm.json`, imported on every fresh
+  start; the one home of these names). Realm `demo-utility`; issuer
+  `http://<STACK_HOST>:<KEYCLOAK_PORT>/realms/demo-utility` (what the browser sees; containers fetch
+  keys from `http://keycloak:8080/...`). All four roles are realm roles (`realm_access.roles`).
+
+  | Client id | Kind | Audience it adds | Role its service account holds | Secret (`.env`) |
+  |---|---|---|---|---|
+  | `portal` | public, auth code + PKCE S256 only | `account-api` | (users: `customer` or `ops-admin`) | none |
+  | `account-service` | confidential, client credentials only | `cis-internal` | `cis.internal` | `ACCOUNT_SERVICE_CLIENT_SECRET` |
+  | `notification-worker` | confidential, client credentials only | `cis-internal` | `cis.internal` | `NOTIFICATION_WORKER_CLIENT_SECRET` |
+  | `payment-processor` | confidential, client credentials only | `cis-internal` | `cis.internal` | `PAYMENT_PROCESSOR_CLIENT_SECRET` |
+  | `mock-cis` | confidential, client credentials only | `account-internal` | `account.internal` | `MOCK_CIS_CLIENT_SECRET` |
+
+  Users (password `DEMO_USER_PASSWORD`): `jordan` (Jordan Rivera, `customer`, `account_id`
+  0000-1234-56) and `ops` (Avery Patel, `ops-admin`, no account). `account_id` is admin-only in the
+  user profile. The portal client's redirect URI, post-logout URI and web origin, and the gateway's
+  CORS origin, are the stack's own `PORTAL_ORIGIN` (`http://<STACK_HOST>:<PORTAL_PORT>`). Login by
+  email, registration, password reset and Keycloak's event log listener are off (no typed email in
+  a log).
 - **No secrets in the repo.** Locally `.env` (gitignored, with `.env.example`); in Azure Key Vault and
   managed identities. Secret scanning with push protection is on.
 - **No customer data in logs:** log ids, never names, addresses or emails.

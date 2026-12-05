@@ -42,6 +42,31 @@ during implementation; group by topic.
 - Homebrew's `temurin@21` cask needs sudo (a pkg installer), so an agent cannot install it; John runs
   it. Until then `docker run eclipse-temurin:21-jdk ./mvnw verify` proves the build.
 
+## Local gateway and Keycloak (NIS-21)
+
+- **Keycloak realm import resolves `${ENV}` placeholders** (26.8: client secrets, user passwords,
+  redirect URIs). So a realm file can hold no secret. Never commit an *export*: it carries the realm's
+  private signing key (KeyProvider components) and password hashes as bare base64, which push
+  protection does not catch. Hand-write the realm; Keycloak makes fresh keys on import.
+- **Keycloak marks its login cookies `Secure`** even over http. Browsers send them to `localhost` (a
+  secure context). Python's `http.cookiejar` drops them, so a scripted login needs its own jar. Start
+  the login at the issuer's host (KC_HOSTNAME), not 127.0.0.1: cookies are per host.
+- **`loginWithEmailAllowed: false` does not stop someone typing an email into the username box.**
+  Keycloak's `jboss-logging` listener logs failed logins with the typed username, even with
+  `eventsEnabled: false`. Set `eventsListeners: []` to keep sample emails out of the log.
+- **The user profile decides who edits an attribute.** `account_id` with `edit: [admin]` makes the
+  account REST API silently ignore a user's change (204, value unchanged). A protocol mapper still
+  puts it in the token even when the user cannot view it.
+- **nginx regex in a quoted `map` string**: a literal `\\` does not survive the config parser. Use
+  PCRE hex (`\x5c` backslash, `\x3b` semicolon). With `proxy_pass http://$var:8080` (no URI part)
+  the upstream gets the raw request URI, so check `$request_uri` itself for `..`, `%2e`, `%2f`, `;`
+  (Tomcat resolves `/api/ops/..;/..;/internal/x` to `/internal/x`).
+- **nginx image templates**: `/etc/nginx/templates/*.template` is rendered to `conf.d/` by envsubst at
+  start, replacing only variables set in the container's env. Mount templates, not `conf.d`, which
+  must stay writable.
+- **A guard-deletion test that mutates state** (here: a user's attribute) must restore it, or one
+  failed run taints every later one.
+
 ## Process
 
 - John: messages follow `.claude/rules/messages-to-john.md`; card ids always with a parenthetical

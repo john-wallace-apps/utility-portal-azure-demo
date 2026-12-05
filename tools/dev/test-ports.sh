@@ -15,6 +15,9 @@ done <<<"$want"
 VITE=$(grep '^VITE_API_BASE_URL=' "$ROOT/.env.example" | cut -d= -f2)
 GW=$(echo "$want" | sed -n 's/^GATEWAY_PORT=//p')
 [ "$VITE" = "http://localhost:$GW" ] || bad "VITE_API_BASE_URL ($VITE) is not the main gateway :$GW"
+AUTH=$(grep '^VITE_OIDC_AUTHORITY=' "$ROOT/.env.example" | cut -d= -f2)
+KC=$(echo "$want" | sed -n 's/^KEYCLOAK_PORT=//p')
+[ "$AUTH" = "http://localhost:$KC/realms/demo-utility" ] || bad "VITE_OIDC_AUTHORITY ($AUTH) is not the main Keycloak :$KC realm"
 
 TAKEN=" 3000 3100 4000 5000 5173 5174 5175 5433 7000 9501 9502 9503 9504 9505 9510 9511 9512 9513 9515 "
 all=""
