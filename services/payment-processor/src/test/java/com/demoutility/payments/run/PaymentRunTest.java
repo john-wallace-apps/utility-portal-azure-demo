@@ -181,16 +181,22 @@ class PaymentRunTest {
         assertThat(h.count("SELECT count(*) FROM payment_run")).isZero();
     }
 
-    /** Amendment 1: "today" is the run's start; a resume after midnight decides stage 1 the same way. */
+    /**
+     * Amendment 1: "today" is the run's start. A crash right after the run row was created (before any
+     * outcome was written) resumes the next day and still judges paid_on against the start date.
+     */
     @Test
     void aResumeAfterMidnightKeepsTheRunsBusinessDate() throws Exception {
         String text = PaymentFileParser.HEADER + "\n"
                 + "BANK-20261205-000001,0000-5004-04,10.00,2026-12-05,ACH\n"   // future on Dec 4: BAD_DATE
                 + "BANK-20261205-000002,0000-5005-05,20.00,2026-12-04,ACH\n";
-        h.cis.refuseWith = 401; // the first pass ends before anything posts
-        h.service(3).process(Harness.file("PAY-20261205.csv", text));
+        var file = Harness.file("PAY-20261205.csv", text);
+        h.jdbc.update("""
+                INSERT INTO payment_run (run_id, file_name, received_at, started_at, status)
+                VALUES (?, 'PAY-20261205.csv', now(), ?, 'RUNNING')""",
+                RunIds.of(file.name(), file.bytes()), java.sql.Timestamp.from(Harness.DEC_4_NOON_NY));
         h.clock = Clock.fixed(Instant.parse("2026-12-05T17:00:00Z"), ZoneOffset.UTC); // the next day
-        RunResult r = h.service(3).process(Harness.file("PAY-20261205.csv", text));
+        RunResult r = h.service(3).process(file);
         assertThat(r.posted()).isOne();
         assertThat(r.quarantined()).isOne();
         assertThat(h.cis.ledger).doesNotContainKey("BANK-20261205-000001");
