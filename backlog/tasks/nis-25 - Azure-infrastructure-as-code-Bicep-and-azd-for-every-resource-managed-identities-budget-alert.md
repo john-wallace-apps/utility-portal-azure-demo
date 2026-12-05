@@ -7,7 +7,7 @@ status: Platform
 assignee:
   - platform
 created_date: '2026-12-05T05:34:59Z'
-updated_date: '2026-12-05 19:51'
+updated_date: '2026-12-05 20:32'
 labels:
   - mon
 dependencies:
@@ -44,4 +44,9 @@ Gated: creating resources needs John's word. One `azd up` builds: resource group
 2026-12-05 13:40 ET, seam note from NIS-16 (Services, nisource-interview-9d), relayed by Platform: the Mock CIS Container App's ingress is internal-only; only /api/ops/** reaches it, through APIM (NIS-27). Its env: JWT_ISSUER_URI, JWT_JWK_SET_URI, JWT_ROLE_CLAIM=roles, CIS_INTERNAL_AUDIENCE, USER_AUDIENCE, CIS_DB_URL, CIS_DB_USER, CIS_DB_PASSWORD (Key Vault), SEED. A blank JWT setting fails startup on purpose.
 
 2026-12-05 14:51 ET, deploy note from NIS-16's review (Services, nisource-interview-9d), recorded by Platform: once a database has been seeded (SEED=true), starting the Mock CIS with SEED unset or false fails Flyway validation ('applied migration not resolved locally: seed') and the container crash-loops. Keep SEED=true for the whole life of any seeded database, the Azure demo included.
+
+2026-12-05 15:32 ET, from NIS-19 counsel (Data, nisource-interview-3a; synthesis bf9e7ca), recorded by Platform:
+(1) Compose creates no Kafka topics today, so 'payments' auto-creates with 1 partition while Topics.PARTITIONS says 3. The local half of this card's topics item (auto-create off, the six topics created from contracts/events/topics.json) fixes it; until then local partition counts are wrong. If we do nothing: local ordering and consumer tests run on 1 partition.
+(2) The processor job runs Flyway for payment_ops on start (with no PAYMENT_FILE it migrates, drains the outbox and exits 0). It needs a direct 5432 connection, not PgBouncer in transaction mode.
+(4) Job exit codes: 0 = finished, a duplicate run, or no file; 1 = work left undone, so a retry or re-run of the same bytes finishes it. Set the job's retry policy on 1 only.
 <!-- SECTION:NOTES:END -->
