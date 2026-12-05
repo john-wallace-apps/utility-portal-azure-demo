@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05T05:34:50Z'
-updated_date: '2026-12-05 20:19'
+updated_date: '2026-12-05 20:21'
 labels:
   - sat
 dependencies:
@@ -134,4 +134,9 @@ Time correction: the plan headed 2026-12-05 15:32 was written at about 15:13 (`d
 changed: Billing's source (option 2 → the summary), DETAILS rows, zero and credit copy, openRequestCount, the label home, evidence rules.
 became: still L, ~450 code lines.
 counsel paid: yes. It caught a contradiction between the two screens on the demo's last beat.
+
+2026-12-05 15:21 John, on the counsel's two VALUE splits:
+- "1. fixed Eastern time": timestamps show in America/New_York. This deliberately changes NIS-4's "browser's time zone" convention; display.ts and the knowledge base say so.
+- "2. yes": NIS-9 keeps only the Keycloak sign-in and sign-out round trip with jordan and ops, done if NIS-21 (PR #14) merges before review ends (otherwise it is asked again at the end). Jordan landing on Overview moves to NIS-23; ops landing on its console moves to NIS-13. Both need NIS-14 to serve /me. Notes written on NIS-23 and NIS-13.
+Next: build on MSW.
 <!-- SECTION:NOTES:END -->
