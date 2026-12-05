@@ -84,3 +84,16 @@ discoveries. Summary level. Newest at the bottom.
   on /auth/callback before the token exchange finished. Reproduced only with a realistic delay in the fake exchange. Fixed by
   making "signed out" hold only for the path it was read on. Renewal was proven live: with a 120 s token, a new token was issued
   before expiry and the page stayed put.
+
+## 2026-12-05 (NIS-5, Services)
+
+- 12:15 NIS-5 (Event contracts) taken as a follow-on to NIS-4, on John's word. John agreed the requested
+  event carries no address or phone (claim check, ADR-008). Data restated payment.posted (deterministic
+  ids: accepted and generalised). Counsel (Investigator plus six seats): key every topic by account id
+  (ordering per account was false), six topics in topics.json, an allowlist privacy guard, EventIds and
+  the account guard in contracts-java, lookup failure semantics, the lookup's identity given owners on
+  NIS-14/17/18/21/25/26/27. John: canned rejection text, band ~1,200, no NIS-4 change for postedAt.
+- Built: 5 schemas, 21 fixtures, topics.json, contracts-java (35 tests), account-internal.openapi.yaml,
+  ADR-008. Seven guards proven by deletion.
+- Found: networknt json-schema-validator maps `$id` URIs to the classpath with `mapPrefix`, so schemas
+  can `$ref` each other by relative `$id` without network access.

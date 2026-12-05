@@ -1,0 +1,22 @@
+{
+  "specversion": "1.0",
+  "id": "582cd185-ae08-5df5-af39-33c7e75d819d",
+  "source": "/payment-processor",
+  "type": "com.demoutility.payment.posted.v1",
+  "subject": "BANK-20261202-000117",
+  "time": "2026-12-02T07:06:41Z",
+  "datacontenttype": "application/json",
+  "traceparent": "00-7f3a9c210b6e4d2a9c5b1e8f3a7d6c40-b7ad6b7169203331-01",
+  "accountid": "0000-12-56",
+  "data": {
+    "paymentId": "BANK-20261202-000117",
+    "accountId": "0000-1234-56",
+    "amount": "96.20",
+    "currency": "USD",
+    "paidOn": "2026-12-01",
+    "method": "BANK_BILL_PAY",
+    "fileName": "PAY-20261202.csv",
+    "runId": "00000000-0000-4000-8000-000000001202",
+    "postedAt": "2026-12-02T07:06:41Z"
+  }
+}

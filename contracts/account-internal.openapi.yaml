@@ -1,0 +1,73 @@
+openapi: 3.0.3
+info:
+  title: Demo Utility Co. Account Service internal API
+  version: 1.0.0
+  license:
+    name: Demo only, not for production use
+    url: https://demoutility.example/license
+  description: |
+    Service-to-service endpoint of the Account Service. RATIFIED by NIS-5; a change is its own card.
+    NEVER imported into the gateway or APIM, and never read by the portal generator. Reached over
+    Container Apps internal ingress (locally the compose network); the base URL comes from env
+    (`ACCOUNT_SERVICE_INTERNAL_URL`).
+
+    Why it exists (ADR-008, claim check): `service-request.requested.v1` carries no address, phone or
+    note (never-exempt class 4). The Mock CIS, its only caller, fetches the details here when it
+    consumes the event, checks that the returned `accountId` equals the event's, and stores them in
+    its work item.
+
+    Caller identity (class 2), one home: architecture.md §5 "Internal audiences".
+    - Only a client-credentials token with audience `account-internal` and role `account.internal`
+      (held by the Mock CIS client alone) is accepted.
+    - A customer, `ops-admin` or `cis.internal` token gets 403. An unknown request id gets 404.
+    - The caller never logs the response (it holds customer addresses and a phone number).
+servers:
+  - url: /internal
+security:
+  - clientCredentials: [account.internal]
+
+paths:
+  /service-requests/{requestId}:
+    get:
+      operationId: getServiceRequestDetails
+      x-required-role: account.internal
+      summary: The submitted details of one request (Mock CIS only)
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: The request's account and its submitted details, stop address resolved.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [requestId, accountId, details]
+                properties:
+                  requestId: { type: string }
+                  accountId: { $ref: './account-api.openapi.yaml#/components/schemas/AccountId' }
+                  details: { $ref: './account-api.openapi.yaml#/components/schemas/ServiceRequestDetails' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+components:
+  securitySchemes:
+    clientCredentials:
+      type: oauth2
+      description: |
+        Client-credentials token: the `mock-cis` Keycloak client locally, the Mock CIS managed identity
+        in Azure. Audience `account-internal`, role `account.internal`. The token URL comes from config.
+      flows:
+        clientCredentials:
+          tokenUrl: https://idp.example/token
+          scopes:
+            account.internal: Read a service request's details (Mock CIS only).
+  responses:
+    Problem:
+      description: RFC 9457 problem details.
+      content:
+        application/problem+json:
+          schema: { $ref: './account-api.openapi.yaml#/components/schemas/Problem' }

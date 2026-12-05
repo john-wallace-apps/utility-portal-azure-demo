@@ -6,7 +6,7 @@ lane restates it on that card before either side builds (`docs/process/lanes.md`
 | Contract | Draft | Machine-readable (once ratified) | Holder | Restates |
 |---|---|---|---|---|
 | HTTP APIs (RATIFIED, NIS-4) | [account-api.md](account-api.md) | `contracts/account-api.openapi.yaml`, `contracts/cis-internal.openapi.yaml` | Services | UI |
-| Events | [events.md](events.md) | `contracts/events/*.schema.json` | Services | Data, Notification Worker owner |
+| Events (RATIFIED, NIS-5) | [events.md](events.md) | `contracts/events/*.schema.json`, `topics.json`, `services/contracts-java`; lookup: `contracts/account-internal.openapi.yaml` | Services | Data, Notification Worker owner |
 | Database | [database.md](database.md) | Flyway migrations per service | Data | Services |
 | Payment file | [payment-file.md](payment-file.md) | `local/sample-files/` + parser tests | Data | UI (ops screen texts) |
 

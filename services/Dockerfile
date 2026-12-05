@@ -5,6 +5,7 @@ ARG MODULE
 WORKDIR /src
 COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./
+COPY contracts-java/pom.xml contracts-java/
 COPY account-service/pom.xml account-service/
 COPY mock-cis/pom.xml mock-cis/
 COPY notification-worker/pom.xml notification-worker/

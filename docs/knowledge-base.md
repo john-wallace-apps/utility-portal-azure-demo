@@ -99,3 +99,13 @@ during implementation; group by topic.
   the parent's.
 - A test only catches this if the fake `completeSignIn` takes time (a 30 ms delay). With an instant fake,
   the race never happens.
+- JSON Schema 2020-12 in Java (NIS-5): networknt json-schema-validator 1.5.x. Give each schema an
+  `$id` under one prefix (`https://demoutility.example/events/`) and map it with
+  `schemaMappers(m -> m.mapPrefix(prefix, "classpath:contracts/events/"))`; relative `$ref`s then
+  resolve offline. Turn on `formatAssertionsEnabled` for `date`/`date-time`. A sibling
+  `additionalProperties: false` ignores properties declared inside `allOf`/`if-then`, so keep every
+  property in the object's own `properties`.
+- Files outside the Docker build context (repo-root `contracts/`) can be Maven TEST resources: a
+  missing `testResource` directory is skipped, so the image build (`-DskipTests package`) still works.
+- Deterministic event ids: UUID v5 (SHA-1 of namespace bytes + name). Java has no built-in v5; Python's
+  `uuid.uuid5` gives the same value, a cheap second implementation to pin fixtures with.
