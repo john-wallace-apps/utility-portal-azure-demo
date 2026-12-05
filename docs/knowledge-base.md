@@ -145,3 +145,13 @@ during implementation; group by topic.
 - **The generated `respondWith`** serves a fixed example and records nothing. To count calls or read
   a header (Idempotency-Key), add your own `http.post(`${API_BASE}/...`)` handler in the test.
 - **MUI 9** has no `fontWeight` prop on `Typography`; use `sx={{ fontWeight: 500 }}`.
+## Services: JWT guards and their proofs (NIS-16)
+
+- **A deletion proof can pass with the guard deleted.** Each guard's test must use a token that passes EVERY other guard: aud `account-api` + role `cis.internal` proves the /internal audience check; aud `cis-internal` with no role proves the role check. A user token fails both, so it proves neither.
+- **A blanket `denyAll` makes a per-path audience check unprovable.** Give the path its real rule, and test a valid token on a path with no endpoint: it gets 404 when it passes security, 403 when refused.
+- **Test the production decoder.** `test-support`'s `TestIdp` serves a JWKS over the JDK HttpServer. Point `JWT_JWK_SET_URI` at it, so a lost issuer or audience validator fails a test.
+- **Keycloak client-credentials tokens carry `aud: [<mapped audience>, "account"]`** and the realm's default roles. The audience rule is "contains", never "equals".
+- **Jackson's `HttpMessageNotReadableException` messages quote the input.** Never build a problem `detail` or a log line from them. `ProblemAdvice` maps the JSON path to a pointer and logs only the cause's class.
+- **Postgres checks the primary key before a foreign key on INSERT**, so a duplicate id with a missing parent raises 23505 on the key (tested in mock-cis).
+- **After a constraint violation inside a transaction, Postgres refuses further statements.** The batch's rows are single autocommitted INSERTs, so the follow-up read of the original is a fresh statement.
+- **Running a service on the host:** use JDK 21 (`/usr/libexec/java_home -v 21`); the default `java` may be older. Host startup against a lane stack's Postgres measured 208 s (Flyway 55 s) on 2026-12-05.
