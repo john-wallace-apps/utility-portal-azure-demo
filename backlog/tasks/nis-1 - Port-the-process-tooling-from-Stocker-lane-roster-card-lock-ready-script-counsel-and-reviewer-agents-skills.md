@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:46Z'
-updated_date: '2026-12-05 06:19'
+updated_date: '2026-12-05 06:27'
 labels:
   - sat
   - foundation
@@ -108,4 +108,18 @@ Plan v1, 2026-12-05 (Platform). Reviewed by John instead of the counsel (this ca
 Reviewer: a general-purpose agent. After merge: refresh the shared root and tell the NIS-2 session to re-read .claude/CLAUDE.md and the skills.
 
 2026-12-05 01:25 Platform: built in ../wt/NIS-1, PR #1 open at 904e86e. Suites green (lanes 75, ready 6, card-lock PASS incl. two-worktree case, card-size 20). Guards proven by deletion (card-lock --git-dir; ready's Done check). Driven: Platform claimed in ~/.claude-data/utility-portal-azure-demo; compact-reorient printed lane, In Progress and queue top, exit 0. Size L: 747 code / 172 comment / 1,113 test / 698 prose. Next: review round 1 (general-purpose standing in for reviewer.md), then merge, root refresh, tell the NIS-2 session.
+
+## Review dispositions — round 1 (1cdc2b8..904e86e)
+Reviewer: general-purpose standing in for .claude/agents/reviewer.md (John's instruction; the type is not loaded in this session). Tests re-run by the reviewer: lanes 75 OK, ready 6 OK, card-lock PASS (17 checks).
+- F1 board commits in the shared root take another lane's staged file, and pull --rebase refuses on another lane's uncommitted edit (CONFIRMED, FIX NOW): FIXED in 6f87d9b — nis-implement step 1, nis-wrapup step 3 and .claude/CLAUDE.md now commit by path (`commit -- <file>`), rebase with `--autostash`, and confirm HEAD = origin/main (PUSHED / NOT PUSHED). Proven in scratch clones: other lane's staged c2 and dirty c3 left out of the commit; rejected push rebased and pushed. That run also showed autostash conflicting when origin changed the same file another lane has uncommitted: added a stop rule (never resolve another lane's file; tell John and the lane).
+- F2 `gh pr merge --delete-branch` may exit non-zero because the branch is checked out in the worktree (PLAUSIBLE, DEFER): GAP — watched at this PR's merge; if gh errors, the step changes in the next card touching the skill.
+- F3 ready.sh ignores Done cards moved to backlog/completed or archive (PLAUSIBLE, DEFER): GAP — if we do nothing: running `backlog cleanup` before the demo would hold cards back (stderr names the id). Don't run cleanup.
+- F4 card-lock stale-reclaim race with three waiters and a dead holder (PLAUSIBLE, DEFER): GAP — Stocker's code verbatim; if we do nothing: a very rare lost card note. Upstream to Stocker / dev-practices.
+- F5 nis-pickup drift check uses ready.sh, so parked cards are not read (DEFER): GAP — if we do nothing: a successor may miss a parked card's promise; the handoff doc and compact-reorient (which lists the whole lane) back it up.
+- F6 card-lock needs BSD shlock(1), absent on Linux CI (DEFER): ROUTED Platform — NIS-3 (note added there: skip test-card-lock.sh on Linux).
+- F7 zsh `$sha:t…` modifier in nis-counsel's `git show` example (DEFER): GAP — agents paste a literal sha; if we do nothing: a wrong path once, noticed at once.
+- F8 lane-name typo creates a phantom lane: DROPPED — ported behaviour, visible in the roster.
+- F9 RULE_FILES comment overstates CLAUDE.md's use: DROPPED — misleads no one.
+- CodeQL: not configured (404 no analysis found); no checks before NIS-3.
+- examined: the card; code-review.md, card-review.md; card-lock, test-card-lock.sh, ready.sh, frontmatter.py, test_ready.py, claude-lane, resume-lane, compact-reorient, lanes.py head + diff vs Stocker 244d8f2ba, settings.json, nis-implement, nis-counsel, counsel-security; parts of nis-pickup/nis-wrapup; doc diffs; suites; personal-path/secret grep; path-existence check; hand-driven claude-lane and compact-reorient on a scratch data dir; ready.sh on all four lanes; CodeQL API; gh pr checks; scratch-clone repro; /code-review high. Range origin/main...904e86e, 34 files, +3,224/−20.
 <!-- SECTION:NOTES:END -->
