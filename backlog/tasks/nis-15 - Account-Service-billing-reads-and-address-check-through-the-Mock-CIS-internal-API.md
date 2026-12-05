@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:53Z'
-updated_date: '2026-12-05 21:23'
+updated_date: '2026-12-05 21:27'
 labels:
   - sat
 dependencies:
@@ -256,4 +256,14 @@ Reviewer: the reviewer agent type, loaded; tools Read, Bash, Skill, SendMessage.
 - PR body wording (db-schema-tests 39 → 73; 39 is contracts): FIXED in the PR body.
 - CodeQL: no analysis yet on refs/pull/16/merge (the conflict blocked it). To be read after the rebase, before merge.
 - examined: range origin/main...035a45d, 34 files, +1,827/−9. Read in full: every account-service main and test source, ServiceTokens, the TestIdp addition, both pom diffs, the compose diff, application.yml, README and KB additions. Partly read: drive.md (grepped for secrets and customer data), the V1 status check, the AccountSummary contract, the realm user profile. Not read in full: counsel evidence. Commands: gh pr view/checks, gh run list, the gh api code-scanning alerts and analyses, git merge-tree in a scratch clone, full mvn verify (207 tests), javap on oauth2-client 6.5.11, a JDK 21 HttpURLConnection check, /code-review high.
+
+## Review dispositions — round 2 (035a45d..05e971b; rebase plus a one-line journal fix)
+Reviewer: the reviewer agent type, loaded; tools Read, Bash, Skill, SendMessage.
+- F1 CodeQL alert #8 (java/spring-disabled-csrf-protection, high, SecurityConfig.java:56), new because CodeQL first ran after the rebase: FIXED by dismissal, no code change. Dismissed on GitHub as a false positive with the reason used for alert #7 (mock-cis): "Stateless bearer-token API (SessionCreationPolicy.STATELESS, oauth2ResourceServer JWT only): no cookie or session authentication, so a cross-site request carries no credential and CSRF does not apply. Same as alert #7 (mock-cis). NIS-15 review round 2 F1." Open alerts on refs/pull/16/merge: 0. The CodeQL check went from fail to pass.
+- Inner review 1-4 (journal end time, no review line, a double blank line, "Shipped" before merge): DROPPED (the reviewer's reason: wording in a summary-level journal; the times and review record are on the card).
+- Round 1 re-checked by the reviewer: F1 FIXED (MERGEABLE, CI ran); F2 and F3 CARDED NIS-47; PR body counts FIXED.
+- No round 3: round 2's only fix changed nothing in the tree (the PR head is 05e971b, the sha round 2 reviewed), so there is no delta to review.
+- CodeQL: #8 dismissed as above; javascript-typescript 0 results.
+- examined: the range-diff 3f7eed1..035a45d vs 34e8bb1..05e971b (commits 1-2 identical, 3 differs only in where the journal conflict landed, 4 is one new journal line); the branch's change before and after the rebase (differs only in journal/KB hunks and the end time); SecurityConfig.java 40-75; the journal NIS-15 entry and neighbours; portal queries.ts (NIS-9 calls summary, statements and payments, all mapped); the PR body; gh pr checks, gh api code-scanning, gh run view (CI services: account-service 38, mock-cis 40, db-schema-tests 73, contracts 39); local mvn verify -pl account-service -am (BUILD SUCCESS); /code-review high.
+Checks at 05e971b: CI (tools, portal, services, stack) pass, analyze java-kotlin and javascript-typescript pass, CodeQL pass.
 <!-- SECTION:NOTES:END -->
