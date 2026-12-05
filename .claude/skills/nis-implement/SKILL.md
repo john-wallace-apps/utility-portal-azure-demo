@@ -48,8 +48,12 @@ each command (`git -C <wt> …`, `(cd <wt> && …)`).
   (`git merge-base --is-ancestor HEAD origin/main`) and origin's copy of the file equals the
   checkout's (`git diff --quiet origin/main -- <file>`). It refuses a missing path, a file with no
   change (unless an unpushed commit already touches it: the re-run after a failed push), a checkout
-  that is not on main or is mid-rebase; a rebase that stops is aborted. **No `PUSHED` line: the
-  board change is not on origin. Read its `STOPPED:` reason, say so, and do not go on** as if it were.
+  that is not on main, is mid-rebase, or has any file with unresolved conflicts (a commit could push
+  the markers); a rebase that stops is aborted, and the message names the conflicted files and every
+  commit still local. **No `PUSHED` line: the change is not PROVEN on origin. Read its `STOPPED:`
+  reason, say so, and do not go on** as if it were. One refusal says origin already has the same
+  copy: then either the edit never ran or an earlier push carried it; check the card on origin
+  (`git show origin/main:<file>`) before going on.
   On "other lanes' edits with conflicts": never resolve, restore or drop another lane's file; tell
   John and that lane.
 - `tools/lanes/claude-lane <Lane>` if this session does not already hold the lane (`tools/lanes/claude-lane` alone prints the roster).

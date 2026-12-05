@@ -64,7 +64,7 @@ run "NIS-1: board – x" "backlog/tasks/nis-01 - a.md"
 # 5. Nothing to commit (the edit never ran): stops, never PUSHED.
 setup
 run "NIS-1: board – In Progress" "$A"
-[ $rc -eq 1 ] && ! echo "$out" | grep -q PUSHED && echo "$out" | grep -q 'did the edit run' \
+[ $rc -eq 1 ] && ! echo "$out" | grep -q PUSHED && echo "$out" | grep -q 'the edit did not run' \
   && ok "no change and no unpushed commit stops (1), never PUSHED" || fail "nothing: rc=$rc $out"
 
 # 6. card-lock busy: a live holder past the wait; exit 75, nothing run, never PUSHED.
@@ -101,6 +101,36 @@ run "NIS-1: board – In Progress" "$A"
 setup; git -C "$tmp/root" checkout -q -b other; sed -i '' 's/Platform/In Progress/' "$A"
 run "NIS-1: board – In Progress" "$A"
 [ $rc -eq 1 ] && echo "$out" | grep -q "not main" && ok "a checkout not on main stops (1)" || fail "branch: rc=$rc $out"
+
+# 12. F1 (round 4): an autostash conflict leaves another lane's card unmerged (UU, with markers). Every
+#     later board-commit refuses, so the markers are never pushed, whichever card it names.
+setup; echo 'drag in progress' >> "$B"                                     # another lane's uncommitted edit
+(cd "$tmp/peer" && sed -i '' 's/UI/Later/' "$B" && G commit -qam peer && git push -q origin main)
+sed -i '' 's/Platform/In Progress/' "$A"
+run "NIS-1: board – In Progress" "$A"
+first="$out"
+[ -n "$(git -C "$tmp/root" diff --name-only --diff-filter=U)" ] && grep -q '^<<<<<<<' "$tmp/root/$B"; setup_ok=$?
+run "NIS-2: board – x" "$B"
+b_out="$out"; b_rc=$rc
+sed -i '' 's/In Progress/Done/' "$C"; run "NIS-3: board – x" "$C"; c_rc=$rc
+if git -C "$tmp/root" fetch -q origin main && git -C "$tmp/root" show "origin/main:$B" | grep -q '^<<<<<<<'; then markers=yes; else markers=no; fi
+[ $setup_ok -eq 0 ] && echo "$first" | grep -q 'conflicts in' && [ $b_rc -eq 1 ] && echo "$b_out" | grep -q 'unresolved conflicts' \
+  && ! echo "$b_out" | grep -q PUSHED && [ $c_rc -eq 1 ] && [ "$markers" = no ] \
+  && ok "an unmerged card in the root refuses every board-commit (1); conflict markers never reach origin" \
+  || fail "unmerged: setup=$setup_ok b_rc=$b_rc c_rc=$c_rc markers=$markers first=$first b=$b_out"
+
+# 13. F2: a stopped rebase names the conflicted file and the commits still local.
+setup; (cd "$tmp/peer" && sed -i '' 's/Platform/Later/' "$A" && G commit -qam peer && git push -q origin main)
+sed -i '' 's/Platform/In Progress/' "$A"
+run "NIS-1: board – In Progress" "$A"
+[ $rc -eq 1 ] && echo "$out" | grep -q "conflicted: $A" && echo "$out" | grep -q 'NIS-1: board – In Progress' \
+  && ok "a stopped rebase names the conflicted file and the local commits" || fail "F2 message: rc=$rc $out"
+
+# 14. F3: the commit already went out with another push; the re-run says so but still refuses.
+setup; sed -i '' 's/Platform/In Progress/' "$A"; G commit -qm "local" -- "$A"; git -C "$tmp/root" push -q origin HEAD:main
+run "NIS-1: board – In Progress" "$A"
+[ $rc -eq 1 ] && ! echo "$out" | grep -q PUSHED && echo "$out" | grep -q 'an earlier push already carried it' \
+  && ok "already on origin: says so, still refuses (never PUSHED: indistinguishable from an edit that never ran)" || fail "F3: rc=$rc $out"
 
 # 11. Usage.
 cd "$tmp"; "$here/board-commit.sh" only-one >/dev/null 2>&1; rc=$?
