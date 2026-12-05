@@ -7,11 +7,11 @@ status: Platform
 assignee:
   - platform
 created_date: '2026-12-05 17:05'
-updated_date: '2026-12-05 17:05'
+updated_date: '2026-12-05 17:20'
 labels: []
 dependencies: []
 priority: medium
-ordinal: 17000
+ordinal: 3300
 ---
 
 ## Description
@@ -46,3 +46,9 @@ Lane: Platform. Risk flag: flagged (the board lock; a lost card edit). Counsel: 
 - [ ] #2 Case 10 passes 50 consecutive local runs and in CI
 - [ ] #3 John's word recorded before card-lock changes (NIS-1 mechanism)
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 John: "2. yes": NIS-36 goes ahead of NIS-33 in the Platform queue (ordinal 3300, top). Next holder: start here.
+<!-- SECTION:NOTES:END -->
