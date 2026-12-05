@@ -1,0 +1,23 @@
+{
+  "UserConfig": {
+    "Namespaces": [
+      {
+        "Name": "sbemulatorns",
+        "Queues": [
+          {
+            "Name": "email-outbound",
+            "Properties": {
+              "DeadLetteringOnMessageExpiration": true,
+              "MaxDeliveryCount": 5,
+              "LockDuration": "PT1M",
+              "DefaultMessageTimeToLive": "PT1H",
+              "RequiresSession": false
+            }
+          }
+        ],
+        "Topics": []
+      }
+    ],
+    "Logging": { "Type": "File" }
+  }
+}

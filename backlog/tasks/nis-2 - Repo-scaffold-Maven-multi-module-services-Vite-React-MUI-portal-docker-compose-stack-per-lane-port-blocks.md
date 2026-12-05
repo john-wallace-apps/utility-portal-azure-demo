@@ -3,11 +3,11 @@ id: NIS-2
 title: >-
   Repo scaffold: Maven multi-module services, Vite + React + MUI portal,
   docker-compose stack, per-lane port blocks
-status: In Progress
+status: Done
 assignee:
   - platform
 created_date: '2026-12-05T05:34:46Z'
-updated_date: '2026-12-05 06:00'
+updated_date: '2026-12-05 06:56'
 labels:
   - sat
   - foundation
@@ -34,12 +34,13 @@ The empty but running skeleton every lane builds into.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 mvn -f services/pom.xml verify passes with one trivial test per module
-- [ ] #2 npm test and npm run build pass in apps/portal
-- [ ] #3 docker compose up brings up every container healthy; each service answers /actuator/health through the gateway
-- [ ] #4 tools/dev/lane-stack.sh up <lane> runs a second stack on its own port block alongside the first
-- [ ] #5 README explains setup, the profiles and the memory the Service Bus emulator needs
-- [ ] #6 The main stack's portal answers on :5183 and each lane's block avoids the ports listed above; README covers tools/dev/chrome-debug.command and the chrome-devtools MCP setup
+- [x] #1 mvn -f services/pom.xml verify passes with one trivial test per module
+- [x] #2 npm test and npm run build pass in apps/portal
+- [x] #3 docker compose up brings up every container healthy; each service answers /actuator/health through the gateway
+- [x] #4 tools/dev/lane-stack.sh up <lane> runs a second stack on its own port block alongside the first
+- [x] #5 README explains setup, the profiles and the memory the Service Bus emulator needs
+- [x] #6 The main stack's portal answers on :5183 and each lane's block avoids the ports listed above; README covers tools/dev/chrome-debug.command and the chrome-devtools MCP setup
+- [x] #7 No fixed container_name; each lane stack runs under its own compose project name
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -100,4 +101,36 @@ Plan v1, 2026-12-05 (Platform, second session for the foundation).
 **Re-plan trigger.** Over about 1,300 code lines, or review round 3.
 
 **Counsel.** The card says yes. The counsel agents and skill are NIS-1's and not landed; question 1.
+
+**Plan v2 additions (John, 2026-12-05; approved, inside the band).** Counsel: John reviewed the plan with Claude as second reader; no counsel for this card.
+- **8 GB Docker, capped.** Services: `-Xmx192m -XX:+UseSerialGC`; Kafka heap 512m; Keycloak `-Xmx384m`; a `mem_limit` on every container. Measured `docker stats` of the capped main stack go in `docs/knowledge-base.md`. The limit is raised only on evidence (an OOM kill or swapping).
+- **Per-lane compose profiles**: each container lists the profiles that need it, plus `all`. `ui`: none (it uses MSW; `lane-stack.sh up ui` runs only Vite). `data`: postgres, kafka, azurite. `services`: postgres, kafka, keycloak. `platform` and `all`: everything. `.env.example` sets `COMPOSE_PROFILES=all`, so a plain `docker compose up` is the full main stack (AC #3); `lane-stack.sh` sets `COMPOSE_PROFILES=<lane>`.
+- **Service Bus**: locally a real Basic namespace (NIS-33 (dev Service Bus namespace) creates it). This card only passes `SERVICEBUS_SEND_CONNECTION` / `SERVICEBUS_LISTEN_CONNECTION` from `.env` to the Notification Worker and leaves them as empty placeholders in `.env.example`. The emulator moves to an optional `servicebus-emulator` profile, off by default.
+- **No fixed `container_name:`** anywhere; names come only from each stack's compose project name. New AC #7.
+- **JDK 21 pinned for this repo only**: `tools/dev/mvn` sets `JAVA_HOME=$(/usr/libexec/java_home -v 21)` and runs `services/mvnw`; the parent pom's enforcer requires Java 21, so a wrong JDK fails with a clear message. The global default is untouched. README documents it.
+- **README "Running alongside live trading"**: John trades live from this machine on weekdays in market hours, and Stocker must not be starved. During market hours: at most one full stack, prefer Testcontainers tests, stop extra lane stacks.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+**Review round 1** (independent reviewer, PR #2 at 0cbadbf; full report in the session): 5 FIX NOW, 4 DEFER, 3 DROP. Never-exempt: nothing. CodeQL: not configured (NIS-3). Inner /code-review high: 10 findings, all mapped below.
+- F1 FIX NOW, `down` from another checkout left the lane's Vite running: fixed (down also stops a Vite on the stack's portal port, never a non-Vite). Verified: Vite from a scratch copy on :5185, `down services` from the worktree, port free.
+- F2 FIX NOW, root `.env`'s `VITE_API_BASE_URL` never reached Vite: fixed (`envDir: '../..'`). Verified: loadEnv gives http://localhost:17000.
+- F3 FIX NOW, Kafka wrote to /tmp/kafka-logs, not the volume: fixed (`KAFKA_LOG_DIRS`). Verified: a topic survives `--force-recreate`.
+- F4 FIX NOW, SFTP inbox owned by root: fixed (`local/sftp/chown-inbox.sh` in /etc/sftp.d). Verified: inbox `demo:users`, write as demo succeeds.
+- F5 FIX NOW, architecture.md local Queue row still said emulator: no change needed, NIS-33's board commit already updated it on main; branch rebased.
+- F6 DEFER→fixed (cheap): worktree `.env` names upd-main; comment in `.env.example` and README line: bare `docker compose` only in the root checkout.
+- F7 DEFER→fixed: lane-stack unsets the stack's variables before compose.
+- F8 DEFER→fixed: `down` includes the `servicebus-emulator` profile.
+- F9 DEFER→fixed: emulator 1g, its SQL 2g mem_limit.
+- F10 DROP→fixed with F1 (`pwd -P`). F11, F12 DROP: agreed (macOS only; CI sets JAVA_HOME; the no-network guarantee holds).
+Fix commit e267549. Also verified: `tools/dev/mvn verify` on the host's new JDK 21, 8 tests pass; JDK 11 is refused with the enforcer message.
+
+**Review round 2** (PR #2 at e267549, range e267549^..e267549): converges; all round-1 FIX NOW verified fixed by the reviewer (F1 re-run on :5187 incl. a non-Vite control, F2 resolveConfig, F3 log dir in the volume, F4 inbox owner). 0 FIX NOW, 1 DEFER, 1 DROP. CodeQL: not configured.
+- R2-F1 DEFER (GAP): the cross-checkout `down` kills the process group of the Vite on the portal port; a hand-run Vite sharing a group with a task runner or shell would take that group with it. If we do nothing: rarely, `down` also kills the shell or task runner that started a hand-run Vite.
+- R2-F2 DROP: round-1 lines "DEFER→fixed" should read FIXED (code-review.md §4: a DEFER is never fixed in the same change). Read F6-F9 above as FIXED; they were reviewed in round 2.
+Size: planned L (~650) -> actual 1,082 code (about 250 of it the generated `services/mvnw`; hand-written about 830) / 168 comment / 137 test. Under the 1,300 re-plan trigger.
+
+Merged: PR #2, squash commit 41fbd9b (John, 2026-12-05: no CI yet; local suites plus review is the rule until NIS-3). The R2-F1 gap (down kills the Vite's process group) is a note on NIS-21.
+<!-- SECTION:NOTES:END -->

@@ -72,7 +72,7 @@ until the successor claims it, and put every open promise on a card.
 - Never `git add -A` or a directory; stage explicit paths.
 - Each lane runs its own copy of the stack on its own port block (NIS-2 defines the blocks) so lanes
   do not share a database or cookies.
-- **One debug Chrome serves every lane**: `tools/dev/chrome-debug.command` (port 9513, its own
-  profile). Attach with the `chrome-devtools` MCP at `http://127.0.0.1:9513` and open your pages
+- **One debug Chrome serves every lane**: `tools/dev/chrome-debug.command` (port 9515, its own
+  profile). Attach with the `chrome-devtools` MCP at `http://127.0.0.1:9515` and open your pages
   with `new_page(url, isolatedContext: "<lane>")` so each lane keeps its own cookies. Never close
   another lane's window.

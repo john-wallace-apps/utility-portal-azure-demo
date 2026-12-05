@@ -6,7 +6,7 @@ date_format: yyyy-mm-dd
 max_column_width: 20
 default_editor: "vi"
 auto_open_browser: false
-default_port: 9503
+default_port: 9505
 remote_operations: true
 auto_commit: false
 filesystem_only: false

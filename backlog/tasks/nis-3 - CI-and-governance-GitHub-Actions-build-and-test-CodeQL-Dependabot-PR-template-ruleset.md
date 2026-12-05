@@ -7,6 +7,7 @@ status: Platform
 assignee:
   - platform
 created_date: '2026-12-05T05:34:47Z'
+updated_date: '2026-12-05 06:50'
 labels:
   - sat
   - foundation
@@ -40,3 +41,11 @@ Every PR is built, tested and scanned, and main is protected.
 - [ ] #4 docs/process/ruleset.md and its JSON exist; John has applied the ruleset (his word on the card)
 - [ ] #5 A planted vulnerable line (e.g. SQL built by string concatenation) raises a CodeQL alert on a throwaway PR, then the PR is closed
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 from NIS-1 review F6 (routed): tools/board/card-lock needs BSD shlock(1), which ships with macOS but not ubuntu-latest. A CI job that runs tools/board/test-*.sh must skip test-card-lock.sh on Linux (or install shlock); the Python suites (tools/lanes/test_*.py, tools/board/test_ready.py) run anywhere.
+
+2026-12-05 from NIS-1 round 4: tools/board/board-commit.sh inherits card-lock's shlock(1) dependency (macOS only). Board commits never run in CI, so CI needs neither; skip tools/board/test-board-commit.sh on Linux along with test-card-lock.sh.
+<!-- SECTION:NOTES:END -->

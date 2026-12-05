@@ -5,6 +5,7 @@ status: Platform
 assignee:
   - platform
 created_date: '2026-12-05T05:34:57Z'
+updated_date: '2026-12-05 06:56'
 labels:
   - sat
 dependencies:
@@ -29,3 +30,9 @@ nginx routes `/api/**` per the ratified contract (customer paths to the Account 
 - [ ] #2 Tokens for jordan carry account_id and role customer; ops carries ops-admin
 - [ ] #3 Realm imports automatically on docker compose up
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+From NIS-2 (John, 2026-12-05): `tools/dev/lane-stack.sh down` stops the process group of the listener on the stack's portal port. Before killing that group, check that the listener's command line contains `vite`, and refuse otherwise (name the holder). NIS-2 review round 2, R2-F1: a hand-run Vite sharing a group with a task runner or shell would take that group with it.
+<!-- SECTION:NOTES:END -->

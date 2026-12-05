@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:46Z'
-updated_date: '2026-12-05 06:08'
+updated_date: '2026-12-05 07:50'
 labels:
   - sat
   - foundation
@@ -106,4 +106,63 @@ Plan v1, 2026-12-05 (Platform). Reviewed by John instead of the counsel (this ca
 (b) confirm card-lock's lock file lives where every worktree sees it (git common dir or ~/.claude-data), and add a test that takes the lock from two worktrees.
 (c) nis-implement's merge step handles "no checks configured" (CI arrives with NIS-3) as local tests plus review, without hanging on gh pr checks --watch.
 Reviewer: a general-purpose agent. After merge: refresh the shared root and tell the NIS-2 session to re-read .claude/CLAUDE.md and the skills.
+
+2026-12-05 01:25 Platform: built in ../wt/NIS-1, PR #1 open at 904e86e. Suites green (lanes 75, ready 6, card-lock PASS incl. two-worktree case, card-size 20). Guards proven by deletion (card-lock --git-dir; ready's Done check). Driven: Platform claimed in ~/.claude-data/utility-portal-azure-demo; compact-reorient printed lane, In Progress and queue top, exit 0. Size L: 747 code / 172 comment / 1,113 test / 698 prose. Next: review round 1 (general-purpose standing in for reviewer.md), then merge, root refresh, tell the NIS-2 session.
+
+## Review dispositions — round 1 (1cdc2b8..904e86e)
+Reviewer: general-purpose standing in for .claude/agents/reviewer.md (John's instruction; the type is not loaded in this session). Tests re-run by the reviewer: lanes 75 OK, ready 6 OK, card-lock PASS (17 checks).
+- F1 board commits in the shared root take another lane's staged file, and pull --rebase refuses on another lane's uncommitted edit (CONFIRMED, FIX NOW): FIXED in 6f87d9b — nis-implement step 1, nis-wrapup step 3 and .claude/CLAUDE.md now commit by path (`commit -- <file>`), rebase with `--autostash`, and confirm HEAD = origin/main (PUSHED / NOT PUSHED). Proven in scratch clones: other lane's staged c2 and dirty c3 left out of the commit; rejected push rebased and pushed. That run also showed autostash conflicting when origin changed the same file another lane has uncommitted: added a stop rule (never resolve another lane's file; tell John and the lane).
+- F2 `gh pr merge --delete-branch` may exit non-zero because the branch is checked out in the worktree (PLAUSIBLE, DEFER): GAP — watched at this PR's merge; if gh errors, the step changes in the next card touching the skill.
+- F3 ready.sh ignores Done cards moved to backlog/completed or archive (PLAUSIBLE, DEFER): GAP — if we do nothing: running `backlog cleanup` before the demo would hold cards back (stderr names the id). Don't run cleanup.
+- F4 card-lock stale-reclaim race with three waiters and a dead holder (PLAUSIBLE, DEFER): GAP — Stocker's code verbatim; if we do nothing: a very rare lost card note. Upstream to Stocker / dev-practices.
+- F5 nis-pickup drift check uses ready.sh, so parked cards are not read (DEFER): GAP — if we do nothing: a successor may miss a parked card's promise; the handoff doc and compact-reorient (which lists the whole lane) back it up.
+- F6 card-lock needs BSD shlock(1), absent on Linux CI (DEFER): ROUTED Platform — NIS-3 (note added there: skip test-card-lock.sh on Linux).
+- F7 zsh `$sha:t…` modifier in nis-counsel's `git show` example (DEFER): GAP — agents paste a literal sha; if we do nothing: a wrong path once, noticed at once.
+- F8 lane-name typo creates a phantom lane: DROPPED — ported behaviour, visible in the roster.
+- F9 RULE_FILES comment overstates CLAUDE.md's use: DROPPED — misleads no one.
+- CodeQL: not configured (404 no analysis found); no checks before NIS-3.
+- examined: the card; code-review.md, card-review.md; card-lock, test-card-lock.sh, ready.sh, frontmatter.py, test_ready.py, claude-lane, resume-lane, compact-reorient, lanes.py head + diff vs Stocker 244d8f2ba, settings.json, nis-implement, nis-counsel, counsel-security; parts of nis-pickup/nis-wrapup; doc diffs; suites; personal-path/secret grep; path-existence check; hand-driven claude-lane and compact-reorient on a scratch data dir; ready.sh on all four lanes; CodeQL API; gh pr checks; scratch-clone repro; /code-review high. Range origin/main...904e86e, 34 files, +3,224/−20.
+
+## Review dispositions — round 2 (904e86e..6f87d9b)
+- F1 the new PUSHED check compares HEAD with origin/main, so a failed commit (held index.lock, card-lock 75, stopped rebase) still prints PUSHED (CONFIRMED, FIX NOW): FIXED in f5b6b17 — nis-implement step 1, nis-wrapup step 3 and CLAUDE.md now check the FILE: `git diff --quiet origin/main -- <file>` and empty `git status --porcelain -- <file>`. Proven in a scratch clone: held index.lock → NOT PUSHED; normal → PUSHED.
+- F2 CLAUDE.md's commit-by-path had no `git add`, so a new card stub fails (CONFIRMED, DEFER): FIXED alongside F1 — the same CLAUDE.md sentence was being rewritten; it now reads `git add <file> && git commit -m "…" -- <file>`.
+- F3 --autostash runs outside card-lock; a card write in the milliseconds between snapshot and reset could be lost (PLAUSIBLE, DEFER): GAP — if we do nothing: a very rare lost card note. Cheap later fix: run the pull under card-lock.
+- F4 autostash conflict freezes all lanes' board commits: DROPPED — refuted by the reviewer's run (the next lane's commit by path succeeded).
+- Inner nits (CLAUDE.md loop without tee; third rejection ends without a final push): DROPPED — pre-existing; the new check now ends loudly in NOT PUSHED.
+- CodeQL: not configured. Convergence: yes (reviewer).
+- examined: card, code-review.md, reviewer.md, full diff (3 files, +15/−6), nis-implement 30-55/140-160/205-225, nis-wrapup 50-75, lanes.md, card-lock header; greps of every commit/push/rebase site; four suites green; scratch-clone runs; CodeQL API; gh pr checks; /code-review high.
+
+## Review dispositions — round 3 (6f87d9b..f5b6b17)
+- F1 the file-equals-origin check still prints PUSHED when card-lock timed out (nothing edited, nothing to commit) or a rebase stopped before replaying the card commit; the skill text claims both are caught (CONFIRMED, FIX NOW): ESCALATED — round 4 would fix it. Proposed smaller design: one check for every site, "my commit's subject is on origin/main and the file is clean" (`git log -30 --format=%s origin/main | grep -qxF "<subject>"` plus empty `git status --porcelain -- <file>`), applied also to step 9 Done and the dispositions commit (covers F3).
+- F2 a mistyped or placeholder path prints PUSHED (CONFIRMED, DEFER): ESCALATED with F1 — the subject check removes it at no extra cost.
+- F3 step 9's Done commit, the dispositions commit and lanes.md:25 never run the check (CONFIRMED by grep, DEFER): ESCALATED with F1 (one phrase each).
+- Inner 5 (push from a half-rebased HEAD): DROPPED — pre-existing; the subject check surfaces it. Inner 6: round 2 F3 GAP, not re-raised. Inner 7 (false NOT PUSHED after John moves a card): DROPPED — fails safe.
+- CodeQL: not configured. Suites at f5b6b17: lanes 75 OK, ready 6 OK, card-lock PASS, card-size 20 pass.
+- Convergence: no, on this one mechanism (each fix to the PUSHED check opened the next hole); reviewer: a content-on-origin check removes F1, F2 and inner 7.
+- examined: reviewer.md, code-review.md, the card, full diff (3 files, +9/−6), nis-implement 30-56/145-230, nis-wrapup 55-70; greps of push/commit/PUSHED sites; four suites; scratch-clone repros (held lock, normal, stub add, path typo, local-only commit, placeholder, nothing to commit, stopped rebase, content check); CodeQL API; gh pr checks; /code-review high.
+Asked of John: round 4 to fix F1 (with F2, F3 folded in), or drop the check and record a GAP? Deferred: round 2 F3 (autostash outside card-lock, GAP).
+
+John's word on round 3 (2026-12-05): "Round 4 approved, with a design change (John, 2026-12-05). The confirmation keeps failing because the flow continues after a step fails; and a commit-message match can false-positive because board messages repeat. Instead: One script, tools/board/board-commit.sh <message> <card-file>, set -euo pipefail, run entirely under card-lock (this also closes the autostash gap you deferred): commit only that path, push with retry (rebase on reject), then fetch and verify git merge-base --is-ancestor HEAD origin/main AND git diff --quiet origin/main -- <card-file>. Stop with a clear message on any failure. Use it at every site that commits a board card (claim, plan, notes, dispositions, Done) instead of per-site lines; correct the skill text to say exactly what is verified. Prove it in a throwaway clone before the round: card-lock timeout, rebase stop, mistyped path, and a rejected-then-retried push. Each must stop or retry correctly, never report PUSHED wrongly. If round 4 still finds a problem in this mechanism, stop and tell me rather than starting round 5."
+Resulting dispositions: r3 F1 FIXED in 69a873f (board-commit.sh replaces every per-site line; skill text says exactly what is verified); r3 F2 FIXED (a missing path stops before committing); r3 F3 FIXED (Done, dispositions, notes, plan, counsel, handoff all use the script); r2 F3 (autostash outside the lock) FIXED (the script runs under card-lock).
+Proof: tools/board/test-board-commit.sh, 11 cases in throwaway clones, PASS: happy; only the named file committed (others' staged/dirty survive); rejected-then-retried push with a dirty file; mistyped path stops; nothing to commit stops; card-lock busy 75; rebase stop aborted (root not mid-rebase, on main); re-run pushes an unpushed commit; non-rejection push error stops; not on main stops; usage. Guards proven by deletion: no-change refusal (case 5 fails), rebase abort (case 7 fails). Size now L: 797 code / 204 comment / 1,208 test. This note itself was committed with board-commit.sh.
+
+## Review dispositions — round 4 (f5b6b17..6e51f62)
+Reviewer: John's four cases (card-lock timeout, rebase stop, mistyped path, rejected-then-retried push) never report PUSHED wrongly; every board-commit site uses the script; the autostash gap is closed. Suites: board-commit 11 ok, card-lock PASS, lanes 75 OK, ready 6 OK. The lanes.md cleanup line (6e51f62) is accurate and closes r1 F3.
+- F1 after an autostash conflict leaves a card UU with markers in root, a later board-commit of THAT card adds and pushes the markers and prints PUSHED (CONFIRMED, rare): ESCALATED to John per his round-4 word (problem in the mechanism → stop, no round 5). Proposed fix: refuse in step 1 when `git diff --name-only --diff-filter=U` is non-empty (~2 lines + 1 test).
+- F2 one stopped rebase leaves a local commit that blocks every lane's later board commits, and the STOPPED message names the wrong card (CONFIRMED, fails safe, DEFER): ESCALATED with F1 (~3 lines: list unpushed commits and conflicted files in the message).
+- F3 false STOPPED ("did the edit run?") when another lane's push already carried this card's commit (CONFIRMED, fails safe, DEFER): ESCALATED with F1 (1 line: say "already on origin" when the file equals origin/main).
+- Inner 3 `*rejected*` matches a ruleset's `[remote rejected]` (PLAUSIBLE, DEFER): ROUTED to NIS-3's ruleset design. Inner 4 (any pull failure reported as conflict), 7 (exit codes), 9 (card-lock header comment; lock held across network push): DEFER, GAP — all fail safe. Inner 1, 5, 8, 10: DROPPED (refuted / already routed / internal flag).
+- CodeQL: not configured. Convergence: mostly; F1-F3 share one rare trigger (origin changes a card uncommitted in root).
+- examined: reviewer.md, card, diff f5b6b17..6e51f62 (9 files, +239/−29), card-lock, NIS-3 notes, site greps, four suites, CodeQL API, gh pr checks, scratch-clone repros (autostash conflict → markers pushed; stuck rebase freezing a second lane; false STOPPED; backlog rename on title edit), /code-review high (10 findings).
+Asked of John: fold the F1 fix (with F2, F3) in without a review round, run a round 5, or record a gap and merge?
+
+John's word on round 4 (2026-12-05): "(a), with one change: fold in F1 (refuse when git diff --name-only --diff-filter=U is non-empty, plus a test that reproduces the autostash-conflict case and proves the refusal by deletion), F2 and F3 as proposed, then have the reviewer check only that diff and the new tests, not a full round 5. If it's clean, merge PR #1, refresh the shared root, and continue with the post-merge steps."
+Resulting dispositions (e84f71f): r4 F1 FIXED (refuses on unresolved conflicts; test 12 reproduces the autostash conflict; proven by deletion: markers pushed without the guard). r4 F2 FIXED (stopped rebase names conflicted files and every local commit; test 13). r4 F3 FIXED with one change from the proposal, told to John: still a refusal, not "already on origin", because it is indistinguishable from an edit that never ran (his card-lock-timeout case); the message says both possibilities and to check origin (test 14). Skill text: "not PROVEN on origin".
+## Narrow check (6e51f62..e84f71f), per John's word, not a round 5
+- Diff does what r4 F1-F3 asked; skill text exactly true of the script; earlier cases intact (14 ok). Each guard proven by deletion by the checker.
+- Test 12's card-C leg: sed pattern does not match (status Data), so that leg proves nothing (CONFIRMED, DEFER): GAP — one word (`s/Data/Done/`) on the next touch of test-board-commit.sh; if we do nothing: a future change narrowing the guard to the named file would pass silently. The B leg (the real F1 case) is proven.
+- Second F3 branch ("differs from origin") has no test of its own (DEFER): GAP — fails safe.
+- No FIX NOW. Clean.
+Checks: none configured (before NIS-3; origin/main has 0 workflow files); local at e84f71f: lanes 75 OK, ready 6 OK, card-lock PASS, board-commit 14 PASS, card-size 20 pass (Python 3.14.6, node v26.5.1). CodeQL: not configured.
+Size: planned L -> actual 804 code / 208 comment / 1,235 test / 719 prose.
 <!-- SECTION:NOTES:END -->

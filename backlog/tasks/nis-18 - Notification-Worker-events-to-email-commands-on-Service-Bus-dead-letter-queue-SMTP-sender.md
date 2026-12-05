@@ -12,6 +12,7 @@ labels:
 dependencies:
   - NIS-2
   - NIS-5
+  - NIS-33
 priority: medium
 ordinal: 7000
 ---
@@ -22,7 +23,7 @@ ordinal: 7000
 Blocks: NIS-30.
 Lane: Services. Risk flag: flagged. Counsel: no (S card or no trigger). Plan on this card before code.
 
-Consume confirmed, rejected and posted events; look up the contact email from the CIS internal API; enqueue an email command on Service Bus queue `email-outbound`; a receiver sends via SMTP (Mailpit locally, log-only in Azure). Max 5 deliveries then dead-letter.
+Consume confirmed, rejected and posted events; look up the contact email from the CIS internal API; enqueue an email command on Service Bus queue `email-outbound` (locally the real dev namespace from NIS-33, Basic tier; the emulator is only an optional profile); a receiver sends via SMTP (Mailpit locally, log-only in Azure). Max 5 deliveries then dead-letter.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
@@ -30,5 +31,5 @@ Consume confirmed, rejected and posted events; look up the contact email from th
 - [ ] #1 A duplicate event sends one email (test)
 - [ ] #2 SMTP down queues messages and they send when it returns; after 5 failures they dead-letter
 - [ ] #3 No email address or name appears in logs (test on log output)
-- [ ] #4 Works against the Service Bus emulator locally
+- [ ] #4 Works against the dev Service Bus namespace (connection from .env); unit tests mock the Service Bus client and one integration test runs against the namespace, skipped when no connection string is set
 <!-- AC:END -->

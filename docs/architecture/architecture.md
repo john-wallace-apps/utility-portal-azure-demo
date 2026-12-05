@@ -90,7 +90,7 @@ Every endpoint and credential comes from configuration, so the same images run i
 | Services | containers | Container Apps (consumption); the processor as a Container Apps **job** |
 | Identity | Keycloak with a seeded realm | Microsoft Entra ID free tenant, app roles |
 | Event stream | Apache Kafka (KRaft) | Event Hubs Standard, Kafka endpoint (same Spring Kafka code) |
-| Queue | Service Bus emulator | Service Bus Standard |
+| Queue | a real Azure Service Bus **Basic** namespace (dev), connection from `.env`; the emulator only as an optional profile (it needs 8 GB+) | Service Bus Standard |
 | Database | Postgres 16 | Azure Database for PostgreSQL Flexible Server, Burstable (stopped when idle) |
 | Files | SFTP container + Azurite blob | Blob Storage; SFTP enabled only while demoing (billed hourly) |
 | File trigger | watcher in the processor | Event Grid → Logic App (Consumption) → start job |
