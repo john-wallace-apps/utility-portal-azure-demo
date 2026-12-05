@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# card-lock: run ONE card-editing command under the board's lock (Stocker TASK-889; ported by NIS-1).
+# card-lock: run ONE card-editing command under the board's lock (Stocker TASK-889; ported by NIS-1;
+# NIS-36 replaced its pid-file lock with a kernel flock).
 #
 #   tools/board/card-lock backlog task edit NIS-12 --plain --append-notes "$(cat <<'EOF'
 #   ...
@@ -11,13 +12,18 @@
 # on 2026-10-10).
 # Only `cat >>` is a true append. So every card edit takes this lock: one at a time, board-wide.
 #
-# The lock is a FILE holding the holder's pid, in the git COMMON dir, so main's checkout and every
-# worktree share it (tested: test-card-lock.sh case 13). Stocker's review fixed these races: shlock(1) writes the pid atomically (never an empty lock); a stale lock (its pid gone, or
-# alive but not card-lock: a reused pid) is RENAMED aside and dropped only if it still names that
-# stale holder, otherwise it was a fresh lock and is put back; the holder removes the lock on exit
-# only if it still holds ITS pid. A waiter waits CARD_LOCK_WAIT seconds (default 30) for a live
-# holder, then REFUSES (exit 75) without running the command: run it again. Exit: the command's own
-# status; 75 busy; 2 usage or no lock directory. The commit that follows an edit is outside the lock.
+# The lock is a kernel flock(2) on a file in the git COMMON dir (nis-card.flock), so main's checkout
+# and every worktree share it (test-card-lock.sh case 13). It is taken with lockf(1) on an open file
+# descriptor: the kernel frees it when the holder exits or dies, so there is no stale lock, no pid
+# file and no reclaim (NIS-36: the old pid-file reclaim let two holders in). The command runs WITHOUT
+# the descriptor (9>&-), so a background child (a detached `git gc --auto`) never keeps the board
+# lock. A waiter waits CARD_LOCK_WAIT seconds (default 30), then REFUSES (exit 75) without running
+# the command: run it again. Exit: the command's own status; 75 busy; 2 usage, no lock directory, a
+# lock path that cannot be opened, or any other lockf failure (fail closed: nothing is run).
+# NEVER DELETE nis-card.flock: a flock belongs to the file, so a deleted lock file lets the next
+# editor take a second, separate lock while the first still holds. A crashed holder frees it by
+# itself. For the same reason never run `lockf <the lock> <cmd>` without -k: lockf's file form
+# deletes the file afterwards.
 # Not covered: an edit that skips card-lock (a bare `backlog task edit`, a `cat >>` onto a card file,
 # John's drag on the web board). The rule in .claude/CLAUDE.md is what makes agents use it.
 set -u
@@ -29,39 +35,17 @@ else
   root="$(cd "$(dirname "$0")/../.." && pwd)"
   common="$(git -C "$root" rev-parse --git-common-dir 2>/dev/null)" || { echo "card-lock: not in a git checkout ($root)" >&2; exit 2; }
   case "$common" in /*) ;; *) common="$root/$common" ;; esac
-  lock="$common/nis-card.lock"                            # one file for main and every worktree
+  lock="$common/nis-card.flock"                           # one file for main and every worktree
 fi
 wait_s="${CARD_LOCK_WAIT:-30}"
 [ -d "$(dirname "$lock")" ] || { echo "card-lock: lock directory $(dirname "$lock") does not exist" >&2; exit 2; }
-command -v shlock >/dev/null 2>&1 || { echo "card-lock: shlock(1) not found; cannot take the board lock" >&2; exit 2; }
+command -v lockf >/dev/null 2>&1 || { echo "card-lock: lockf(1) not found; cannot take the board lock" >&2; exit 2; }
 
-holder_alive() {   # $1 = pid: alive AND still a card-lock process (not a reused pid)
-  [ -n "$1" ] && kill -0 "$1" 2>/dev/null && ps -p "$1" -o command= 2>/dev/null | grep -q 'card-lock'
-}
-
-deadline=$(( $(date +%s) + wait_s ))
-until shlock -f "$lock" -p $$ 2>/dev/null; do
-  holder="$(cat "$lock" 2>/dev/null || true)"
-  if [ -n "$holder" ] && ! holder_alive "$holder"; then
-    aside="$lock.stale.$$"
-    # CARD_LOCK_TEST_RACE (tests only): run exactly here, to hand the lock to a new holder between the
-    # read above and the rename below
-    [ -n "${CARD_LOCK_TEST_RACE:-}" ] && sh -c "$CARD_LOCK_TEST_RACE"
-    if mv "$lock" "$aside" 2>/dev/null; then
-      if [ "$(cat "$aside" 2>/dev/null)" = "$holder" ]; then
-        rm -f "$aside"
-        echo "card-lock: reclaimed a stale lock (pid $holder is not running card-lock)" >&2
-        continue
-      fi
-      ln "$aside" "$lock" 2>/dev/null; rm -f "$aside"      # it was a fresh lock: put it back
-    fi
-  fi
-  if [ "$(date +%s)" -ge "$deadline" ]; then
-    echo "card-lock: BUSY: waited ${wait_s}s for the board lock ($lock, holder pid ${holder:-?}); nothing was run. Run it again." >&2
-    exit 75
-  fi
-  sleep 0.1
-done
-trap '[ "$(cat "$lock" 2>/dev/null)" = "$$" ] && rm -f "$lock"' EXIT
-trap 'exit 130' INT TERM
-"$@"
+{ exec 9>>"$lock"; } 2>/dev/null || { echo "card-lock: cannot open the board lock $lock; nothing was run" >&2; exit 2; }
+lockf -s -t "$wait_s" 9; rc=$?
+case $rc in
+  0) ;;
+  75) echo "card-lock: BUSY: waited ${wait_s}s for the board lock ($lock); nothing was run. Run it again." >&2; exit 75 ;;
+  *) echo "card-lock: lockf failed (exit $rc) on $lock; nothing was run" >&2; exit 2 ;;
+esac
+"$@" 9>&-
