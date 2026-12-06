@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-06 02:33'
-updated_date: '2026-12-06 15:18'
+updated_date: '2026-12-06 15:24'
 labels:
   - sun
 dependencies:
@@ -117,4 +117,17 @@ Added from NIS-13 (ops payment file runs) review round 1, all GAPs:
 2026-12-06 10:15 ET (UI / nisource-interview-59): Built every item on the plan, 67 code lines (S, so no counsel). PR #35 at 6b09034. 261/261 Vitest, tsc clean. Guards proven by deletion: A1-A4, P1, P2, O1 (the Escape/backdrop guard needed focus inside the dialog before its proof was real; Cancel disabled), O2, O3 (settle emptied fails 2 control tests). Reviewer round 1 running. AC #3: bringing up the main stack from the NIS-49 worktree (no Coordinator is live; Docker at about 1.1 of 6 GB, no NiSource stack up). It comes down after the screenshots.
 
 2026-12-06 10:18 ET (UI / nisource-interview-59): AC #3 blocked: `lane-stack.sh up main` failed. account-service is unhealthy: "FATAL: password authentication failed for user account_svc". The upd-main volumes date from 2026-12-05 01:29 ET, before the account_svc login; initdb's 01-roles.sh runs only on an empty volume, and its header says to remove that volume once. Stopped the containers I started (`down main`) and kept the volumes. Waiting on John: may I run `lane-stack.sh down main --wipe` (deletes the main stack's local postgres, kafka, azurite and sftp volumes) and bring it up again for AC #3?
+
+## Review dispositions — round 1 (f9f3973..6b09034)
+Reviewer: the `reviewer` agent type. Verdict: 3 FIX NOW, none never-exempt.
+- F1 (A1 not met: the 10 s timeout covered only the token POST; the discovery fetch before it, the first renewal after a reload, was unbounded, so sign-out could still hang): FIXED. `requestTimeoutInSeconds: RENEW_TIMEOUT_S` added to the UserManager settings, with a test asserting it. The test failed first; deleting the line fails it again. The reviewer's real-library probe: unbounded at head, 47/47 with the setting.
+- F2 (AC #3 not done at this head): OPEN. Blocked on the main stack's stale volume (see the note above); waiting on John. No code, so no review round needed for it.
+- F3 (no test that the ops queue's polling stops; reverting the wiring left 261/261 green): FIXED. WorkQueuePage tests watch 3.5 s after a first failure: a 403 gives 0 more GETs, and a 503 (the control) gives at least 1. Reverting the wiring to `refetchInterval: POLL_MS` fails the 403 test.
+- F4 (`signingOut` never resets, so after a failed signoutRedirect, Sign in is a silent no-op until reload): GAP. If we do nothing: rarely, after a failed sign-out (IdP down), Sign in does nothing until a reload; no security impact.
+- F5 (P2 counts dataUpdateCount, which survives a revisit within gcTime and counts focus refetches; the wiring is untested): GAP. If we do nothing: a long demo's status page may poll every 30 s, so a confirmation shows up to 30 s late; a refresh fixes it.
+- F6 (pressing Enter in Delay disables the focused field, so focus drops to the body): GAP. If we do nothing: a keyboard user on the ops screen loses their tab position after saving.
+- F7 (the done step's future tense): DROPPED. The reviewer's reason: the card proposed the wording, and it misleads no one.
+- F8 (a rejected tile shows no time): DROPPED. The reviewer's reason: the plan asked for dashes, and the time is in the table below.
+- CodeQL: [] open on refs/pull/35/merge. analyze (javascript-typescript) passed; java-kotlin pending when read.
+- examined: the full diff (19 files); oidcClient.ts, useSession.ts, SignInPage.tsx, api/client.ts callers, PaymentRunsPage.tsx, RequestStatusPage.test.tsx, the generated schema.ts (FinalBill), the oidc-client-ts 3.5.0 dist (signinSilent, exchangeRefreshToken, getMetadata, fetchWithTimeout); reviewer.md, code-review.md, card-review.md, nis-implement §3, the card. Commands: gh pr view, gh pr checks, the CodeQL API, git diff, vitest 261/261, tsc, guard deletions and probes in the scratch clone nis49, /code-review high.
 <!-- SECTION:NOTES:END -->
