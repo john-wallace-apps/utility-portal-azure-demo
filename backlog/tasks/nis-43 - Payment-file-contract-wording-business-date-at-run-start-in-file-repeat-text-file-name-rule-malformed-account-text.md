@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05 20:26'
-updated_date: '2026-12-06 16:43'
+updated_date: '2026-12-06 16:44'
 labels:
   - later-ok
 dependencies: []
@@ -28,6 +28,56 @@ From NIS-21's review round 3 /code-review over main (relayed by Platform, nisour
 
 If we do nothing: the contract's wording lags NIS-19's (safe) behaviour, and ops reads "already posted" on a row that never posted.
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+## Plan v1 (2026-12-06 11:58 ET, Data: nisource-interview-01)
+
+Still wanted? Yes. If we do nothing, ops reads "already posted" on a row that never posted, and the contract does not describe NIS-19's (safe) behaviour: the business date and the file-name refusal. The cost is small, and John approved the gated change ("3. yes", quoted below).
+
+Scope: wording only, in the RATIFIED docs/contracts/payment-file.md. No behaviour changes: the processor already does items 1 and 3 (checked against PaymentRunService:42-80 and PaymentFileParser:40,61-63). Done = the contract states all four items, the portal's text map matches the new table (quarantineReasons.test.ts parses the doc and fails otherwise), and UI has restated the texts on this card (the ratification rule: "a change here is its own card, with the same restatement").
+
+Approach (payment-file.md):
+1. Business date. Replace "today's business date in America/New_York at processing" with "the run's business date". Define it once: the run's started_at in America/New_York, the same on every pass, so a resume after midnight decides stage 1 as the first pass did. Rows already quarantined in the run are final and are never resent. Used in the paid_on column and stage-1 rule 3.
+2. Duplicate text. DUPLICATE_PAYMENT_ID becomes "Duplicate payment ID". `detail` already says which case it is ("Repeats row N" or "Already posted …"). Add one line: an in-file repeat is quarantined as a duplicate whatever the CIS answered for the first copy, so the text never claims a posting.
+3. File-name rule, in "File name and re-drops": the base name must match `^PAY-[0-9]{8}\.csv$` (the payment.posted.v1 schema's fileName; it caps the length at 16, so no separate 255 rule is needed). Any other name is refused before a run row exists. Nothing is read, posted or quarantined, and the name is not logged (only its length). The processor exits 1, and the local watcher never picks such a file. The fix is to rename the file and drop it again. Its digits are not checked as a date.
+4. ACCOUNT_NOT_FOUND text becomes "Account ID is malformed or not in billing system". It covers both of the code's causes: stage-1 rule 5 (bad pattern) and the CIS's answer.
+5. Status line: "Amended by NIS-43 (2026-12-06): business date, file-name rule, two texts; UI restated on NIS-43."
+
+Outside Data's paths (needs UI's AGREEMENT on this card before merge, per the outgoing holder and lanes.md):
+- apps/portal/src/format/display.ts: 2 strings.
+- apps/portal/src/pages/ops/PaymentRunsPage.test.tsx:52-53: the same 2 strings in expected cells.
+Or UI makes the edit on this branch. UI to choose.
+
+Also: docs/journal.md's NIS-37 header "01:47" -> "10:06" (owed, noted below). The journal entry for this card.
+
+What already knows this:
+- The reason texts: payment-file.md table (the source); display.ts QUARANTINE_REASON_TEXT (a copy, held equal by quarantineReasons.test.ts); PaymentRunsPage.test.tsx (expected cells). The processor and the database hold codes only (PaymentReason, NIS-37). No other holder: git grep of both strings over contracts/, services/, apps/, local/.
+- The business date: PaymentFileParser.businessDate(started_at) decides it; services/payment-processor/README.md:32 states it; database.md uses the same zone for postedOn. The contract becomes the one statement of the rule. The README is a description, not a decider.
+- The file-name rule: PaymentRunService.FILE_NAME decides it, and PaymentWatcher and InboxRun reuse it. tools/dev/drop-file.sh checks it first, and the payment.posted.v1 schema pins it. README.md:124 and the processor README describe it. The contract is currently the only place that does NOT say it; this card closes that.
+- Inherited rule: one malformed fileName is a 422 for a whole CIS batch (mock-cis PaymentBatch 1-255 printable). The pattern is stricter, so it satisfies that rule.
+Forest: not adopted (dev-practices.json). Grade by inspection: MINOR (the texts have one source and one copy, held by a test). No new holder is added.
+
+Debt: none added. The contract stops lagging the code.
+
+Reversibility: a contract wording change. Text in the portal only; no stored data holds the texts (reason_text was dropped by NIS-37). Easy to revert.
+
+NOT DOING:
+- Moving a bad-named file aside (NIS-20 counsel). If we do nothing: in Azure, a wrong name exits 1 on every trigger until someone renames it. That is NIS-53's (watcher: stop retrying files that can never finish) / NIS-29's concern.
+- Correcting services/payment-processor/README.md:26 (Services'), which tells ops to "re-run with the same bytes" for every exit 1, including a bad name. If we do nothing: a bad name re-run is refused again, harmlessly. I'll mention it to Services as a note, not a card.
+- Changing the design mock's text (docs/design). If we do nothing: the mock still says "(already posted Dec 3)"; it is a picture, not a holder.
+
+The way out: a refused file name: rename it to PAY-YYYYMMDD.csv and drop it again (stated in the contract).
+
+For the implementer: class 3 is untouched (no posting or outcome code changes); the contract must not promise anything the code does not do. Re-read each sentence against the line it describes. Ids, never names, in `detail` (unchanged).
+
+Risk flag: the card says flagged (payment contract). Tests: the existing contract-parsing tests (quarantineReasons.test.ts, PaymentReasonContractTest) are the guards. Prove by deletion: change the doc only and watch quarantineReasons.test.ts fail; change display.ts only and watch it fail.
+
+Counsel: yes (contract card). Investigator plus the core four. No situational seat: no Azure resource, schedule, auth or customer data is touched.
+
+Size band: S (about 4 code lines, in the portal; the rest is prose). Re-plan trigger: any behaviour change in Java, or more than 20 code lines.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
