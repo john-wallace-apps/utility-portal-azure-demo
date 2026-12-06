@@ -3,11 +3,11 @@ id: NIS-14
 title: >-
   Account Service: service requests API, outbox relay, results consumer,
   activity feed
-status: In Progress
+status: Done
 assignee:
   - services
 created_date: '2026-12-05T05:34:53Z'
-updated_date: '2026-12-06 04:15'
+updated_date: '2026-12-06 04:16'
 labels:
   - sat
 dependencies:
@@ -34,14 +34,14 @@ The heart of the customer flow (architecture §3.1).
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A customer can only read and create requests for the account in their token (test, guard proven by deletion)
-- [ ] #2 Same Idempotency-Key and body returns the original request; different body returns 409
-- [ ] #3 Killing the app between commit and publish still publishes once (outbox test)
-- [ ] #4 A results event delivered twice changes status once (test)
-- [ ] #5 Testcontainers tests with Postgres and Kafka
-- [ ] #6 Serves GET /internal/service-requests/{requestId} per contracts/account-internal.openapi.yaml: only audience account-internal + role account.internal; a customer, ops-admin or cis.internal token is 403 and an unknown id 404 (four tests, each guard proven by deletion); the response is never logged (NIS-5)
-- [ ] #7 Publishes service-request.requested.v1 thin (no address, phone or notes) through the outbox, keyed by account id, using contracts-java records and topics.json (NIS-5)
-- [ ] #8 Consumers read events with FAIL_ON_UNKNOWN_PROPERTIES off (tolerant reader; NIS-5 review)
+- [x] #1 A customer can only read and create requests for the account in their token (test, guard proven by deletion)
+- [x] #2 Same Idempotency-Key and body returns the original request; different body returns 409
+- [x] #3 Killing the app between commit and publish still publishes once (outbox test)
+- [x] #4 A results event delivered twice changes status once (test)
+- [x] #5 Testcontainers tests with Postgres and Kafka
+- [x] #6 Serves GET /internal/service-requests/{requestId} per contracts/account-internal.openapi.yaml: only audience account-internal + role account.internal; a customer, ops-admin or cis.internal token is 403 and an unknown id 404 (four tests, each guard proven by deletion); the response is never logged (NIS-5)
+- [x] #7 Publishes service-request.requested.v1 thin (no address, phone or notes) through the outbox, keyed by account id, using contracts-java records and topics.json (NIS-5)
+- [x] #8 Consumers read events with FAIL_ON_UNKNOWN_PROPERTIES off (tolerant reader; NIS-5 review)
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -313,3 +313,19 @@ counsel paid: one class-2 gap and one status-flip gap found before code.
 - examined: the range origin/main...549c0f5, 55 files, +3,218/−27. Main code read in full: ServiceRequests, ServiceRequestStore, NewRequestValidator, Trace, EventConsumers, MessagingConfig, OutboxDrain, the three web controllers, Activity, ActivityController, FlywaySeedConfig, the SecurityConfig and application.yml diffs, the messaging module, the AudienceAndRole diff, the payment-processor switch, compose, the Dockerfile. Tests: the method lists of every new class; ConsumersTest's setup, duplicate, processed_event, feed and limit tests; OutboxTest's crash test; InternalAndMeTest's internal tests; RequestLogSafetyTest in full. Docs: guard-proofs.md, drive.md's topics section, V1, the account-api yaml (POST, Me, parameters), account-internal, account-api.md on idempotency, events.md and topics.json on dead letters. Commands: gh pr view (before and after), git diff, the Maven suite, the code-scanning API, gh pr checks, /code-review high, git status and rev-parse (before and after).
 - Converged: no FIXED item, so no further round.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Shipped in PR #26 (squash 8e25de2), 2026-12-05.
+- POST /api/service-requests (per-account idempotency on canonical bodies; fixed-copy 422s; one identical 422 for unknown or foreign service addresses; CIS serviceability) and GET /api/service-requests/{id} (four-step timeline, stop address resolved).
+- GET /internal/service-requests/{id} (account-internal + account.internal only). GET /api/me (roles from the one configured claim path: the class-2 fix John chose to do here). GET /api/account/activity.
+- services/messaging, the new shared module: NIS-19's OutboxRelay lifted with a publish hook, QuietProducerListener, DeadLetters, TolerantReader. payment-processor switched to it.
+- Consumers in group account-service for service-request-results and payments: once-only via processed_event, decided stays decided, mismatches dead-lettered.
+- contracts-java RequestStatus and BusinessZone; the SEED switch; compose Kafka and SEED env.
+Size: planned L (John approved 1,000-1,300) -> actual 1,212 code / 194 comment / 925 test / 28 prose.
+Checks: CI green (CodeQL, services, portal, stack, tools); CodeQL 0 alerts. Local at the merged head: 39/3/4/99/62, 0 failures.
+Review: round 1, 0 FIX NOW. Deferred to NIS-54 (outbox per-row commit and lock order) and NIS-55 (Flyway seed switch); routed to NIS-41 and NIS-37; two GAPs recorded. NIS-56 carded from counsel.
+Guards: 11 proven by deletion, plus the consumer-group test. Drive: docs/evidence/NIS-14/drive.md.
+Not built: GET /service-requests (no list endpoint in the ratified contract). The SR-10311 seed row is NIS-37's.
+<!-- SECTION:FINAL_SUMMARY:END -->
