@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05 17:39'
-updated_date: '2026-12-06 05:17'
+updated_date: '2026-12-06 05:25'
 labels:
   - sat
 dependencies:
@@ -87,4 +87,16 @@ Three deferred findings from NIS-8's review (round 1). Each is small, and none i
 - **gen-api.mjs:64:** `collectOperations` keys 2xx examples by name alone, so two 2xx statuses or media types sharing an example name (say `default`) would overwrite each other silently in `examples[op]`. Today's spec has no such clash, and a spec change is a gated card of its own. Fix: make the generator throw on a duplicate name within an operation (about 3 lines, plus a test). If we do nothing: a future spec edit could make a mock silently serve the wrong example.
 
 2026-12-06 00:17 ET (UI / nisource-interview-59): Built and pushed. PR #27 at 62bfc90. 240/240 Vitest, tsc clean. Guards proven by deletion: the F3 branch, F4 single-flight (`??=` → `=`), the return-path map, the gen-api throw, and R2-1's `read.user !== null ||`. Each fails its own test (log: PR body). Dist has no mockServiceWorker.js. Dev mocks are driven on :5184: the worker is registered and MSW enabled. Entra refresh-token question left on NIS-26. Next: reviewer round 1 (running) and CI.
+
+## Review dispositions — round 1 (0efd103..62bfc90)
+Reviewer: the `reviewer` agent type. Verdict: no FIX NOW, F1 ESCALATED (never-exempt, PLAUSIBLE).
+- F1 (class 4): a sign-out during an in-flight refresh-token renewal lets the library store the renewed user after `removeUser()`, so a live token survives the sign-out in sessionStorage. FIXED in a245cc8. Reproduced first: a new oidcClient test (the library's storeUser modelled on the signinSilent mock) failed with the stored user landing after removal. `signOut()` now `await inFlight` first (`inFlight` never rejects: it catches to null). Proven by deletion: removing that line fails the test. 241/241 Vitest, tsc clean. The library's own auto-renew timer racing a sign-out is unchanged (NOT DOING), as the reviewer noted.
+- F2: a dead refresh token makes each expired read send a failing token request until the user is redirected. GAP. If we do nothing: one or two extra failed IdP calls and a short delay before the sign-in page. Calling removeUser on failure would sign out on a transient network error, a worse trade for the demo.
+- F3: `!renewed.expired` is untested, and `renew()` reports success for an already-expired renewed user. GAP. If we do nothing: a renewal that comes back expired (clock skew) costs one wasted retry before sign-in; the server refuses throughout.
+- F4: `publicDir: false` on build means a future file dropped into `public/` never ships. ROUTED Deploy: a note on NIS-28 (the deploy pipeline, which plans staticwebapp.config.json). The knowledge base states the rule.
+- F5 (returnTo case and trailing slash): DROPPED. The reviewer's reason: unreachable, since `from` is set only by guards on protected routes.
+- F6 (plan said a client.test parallel case; AC #2's test is in oidcClient.test): DROPPED. Nothing lost.
+- CodeQL: no open alerts on refs/pull/27/merge. #5 (js/missing-origin-check, public/mockServiceWorker.js) is still open on main and should close on merge.
+- CI at 62bfc90: services, portal, tools, stack, both analyze jobs and CodeQL all SUCCESS.
+- examined: the full diff; apps/portal/src/auth/{oidcClient,returnTo,useSession}.ts, api/client.ts, pages/AuthCallbackPage.tsx, main.tsx, vite.config.ts, package.json; the oidc-client-ts dist (signinSilent, _useRefreshToken, _signoutStart); the card, the PR body, NIS-25/26/28. Commands: gh pr view, git diff, npm test, tsc -b, vite build plus a positive control, 10 guard deletions in a scratch clone, CodeQL GETs, /code-review high. Not run: a live dev-server check (permission denied); F1 end to end against a real IdP.
 <!-- SECTION:NOTES:END -->
