@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:54Z'
-updated_date: '2026-12-06 05:44'
+updated_date: '2026-12-06 06:08'
 labels:
   - sun
 dependencies:
@@ -229,4 +229,10 @@ Next: build plan v2 in spine order (consumer, lookup, decide, publisher; then se
   (3) The lookup stub is WireMock, as in account-service's tests, not a JDK HttpServer.
   (4) NOT DOING: the traceparent RESPONSE header the contract asks of every response. No service sets it yet; NIS-22 (OTel agent) owns it. If we do nothing: ops responses lack the header until NIS-22.
   (5) Out-of-range limit is clamped to 1-50 (the ops reads have no 400 in the contract); an unknown status is 400 (bad-request problem).
+
+2026-12-06 01:08 ET (Services, nisource-interview-60): PR #32 open at a6803d4, review round 1 running (reviewer agent type).
+- Tests: contracts-java 40, account-service 99, mock-cis 76, payment-processor 62, all green. 11 guard proofs (docs/evidence/NIS-17/guard-proofs.md).
+- Driven on the Services lane stack (docs/evidence/NIS-17/drive.md): clerk confirm, clerk reject, auto-confirm and 409 all moved the customer's timeline; the customer gets 403 on ops.
+- Found: GET /api/ops/payment-runs is 500 where payment_ops was never migrated (the processor is a job). Data routed a migrate-at-deploy step to NIS-34 (Deploy). The Mock CIS keeps the 500 rather than an empty list that would also hide a missing grant.
+- Size 840 code, under the 850 cut line.
 <!-- SECTION:NOTES:END -->
