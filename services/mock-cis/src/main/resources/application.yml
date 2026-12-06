@@ -37,6 +37,9 @@ spring:
     listener:
       # Compose creates the topics (kafka-init, NIS-62); a broker without them must still not stop startup.
       missing-topics-fatal: false
+      # NIS-60: in Azure a listener can start before its Event Hubs role assignment has applied. Retry the
+      # authentication or authorization failure every 30 s instead of stopping the container for good.
+      auth-exception-retry-interval: 30s
   flyway:
     # Flyway runs as the owning login; db/seed is added only when SEED=true (FlywaySeedConfig).
     schemas: cis

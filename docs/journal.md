@@ -388,6 +388,13 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
 - Re-plan mid-build: the Kafka image's JRE cannot run a .java source file (no jdk.compiler), so local/kafka/Dockerfile compiles it in a temurin JDK stage.
 - Driven on the platform lane stack: fresh wipe + lane-stack up exit 0 (13 containers, kafka-init Exited 0); second up a no-op; a hand-made 1-partition payments raised to 3; a 4-partition topic fails with the wipe line; a producer to an unknown topic times out and nothing is created.
 
+## 2026-12-06 12:21 ET · NIS-60 (Kafka to Event Hubs with managed identity, OAUTHBEARER, once in services/messaging) · Services, nisource-interview-bb
+- Picked up Services from nisource-interview-60's handoff; plan, counsel (all six seats), build, drive.
+- One callback class (`EntraOAuthBearerLoginCallbackHandler`) plus azure-identity, switched on by four `SPRING_KAFKA_PROPERTIES_*` env names; Spring passes them to producer, consumer, admin and so the DLT template. Local stack unchanged.
+- Counsel caught, before code: mock-cis has no `KAFKA_BOOTSTRAP_SERVERS` in apps.bicep (Deploy fixes in NIS-30); a record token class would print the bearer token in `toString()`; a listener that starts before its role applies stops for good unless `auth-exception-retry-interval` is set.
+- Kafka resolves bootstrap DNS before it signs in, so the drive mapped a fake namespace to 127.0.0.1 with `-Djdk.net.hosts.file`.
+- Microsoft documents Event Hubs as supporting the Kafka idempotent producer, so `enable.idempotence: true` stays.
+
 ## 2026-12-06 11:34 ET · NIS-58 (Postgres driver detail off in account-service and payment-processor, plus NIS-17's review follow-ups) · Services, nisource-interview-60
 - Taken as a follow-on to NIS-17. `logServerErrorDetail: false` is now set in all three services that have a datasource. Each is proven through the app's own datasource: a test-only CHECK plus a marker; the message names the constraint, never the row. Data agreed to the payment-processor lines.
 - NIS-17's review gaps are closed here:
