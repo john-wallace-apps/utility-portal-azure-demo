@@ -7,11 +7,11 @@ status: Data
 assignee:
   - data
 created_date: '2026-12-05T05:35:01Z'
+updated_date: '2026-12-06 03:43'
 labels:
   - mon
 dependencies:
-  - NIS-25
-  - NIS-19
+  - NIS-52
 priority: medium
 ordinal: 5000
 ---
