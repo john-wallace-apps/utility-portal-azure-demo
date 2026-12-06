@@ -7,7 +7,7 @@ status: Done
 assignee:
   - data
 created_date: '2026-12-05T05:34:56Z'
-updated_date: '2026-12-06 01:45'
+updated_date: '2026-12-06 02:22'
 labels:
   - sat
 dependencies:
@@ -320,4 +320,7 @@ Shipped in PR #17, squash-merged as f2572bc at reviewed head 4597721.
   - NIS-43: contract wording (gated).
   - NIS-37: amount_posted width (gated).
   - Platform: topic init, root README and port, Azure auth notes.
+
+2026-12-05 (John, verbatim, to "Should a 422 from the billing system fail the run and leave it RUNNING, rather than quarantine the whole chunk?"): "agreed"
+- The counsel's VALUE split is closed: a 4xx fails the run and leaves it RUNNING (as merged).
 <!-- SECTION:NOTES:END -->
