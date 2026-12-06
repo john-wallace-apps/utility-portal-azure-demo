@@ -1,11 +1,11 @@
 ---
 id: NIS-49
 title: Portal polling and ops-console follow-ups from NIS-11 and NIS-12 review
-status: UI
+status: In Progress
 assignee:
   - ui
 created_date: '2026-12-06 02:33'
-updated_date: '2026-12-06 06:32'
+updated_date: '2026-12-06 15:06'
 labels:
   - sun
 dependencies:
