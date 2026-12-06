@@ -78,7 +78,7 @@ Reviewer: `reviewer` agent type. Verdict: no FIX NOW. Merge of main clean (remer
 - CodeQL: 0 open alerts on refs/pull/22/merge. CI green at 2e0c6b5 (services, portal, tools, stack, analyze x2, CodeQL).
 - examined: reviewer.md, code-review.md, card-review.md §1-5, the card (branch and origin copies), 8000f2d and 28820dc in full, architecture.md §8, journal NIS-45 entry, services/pom.xml modules, git ls-tree origin/main services/; git diff --stat, git log, git show --remerge-diff 2e0c6b5, grep for other lane-ownership holders (none), gh pr view/checks 22, CodeQL GETs, /code-review high. Not run: test suites (none apply).
 
-## Closing note (2026-12-05 21:41 ET, 7a)
+## Closing note (2026-12-05 21:39 ET, 7a)
 Shipped (PR #22, squash d48f94f): lanes.md Services row gains services/service-security/, services/test-support/, services/messaging/ (NIS-14, ahead of it landing); Services shared clause gains services/mvnw, services/.mvn/, services/.dockerignore; Data row gains services/db-schema-tests/. architecture.md §8 points at lanes.md as the one home of path ownership. Every entry under services/ is now owned.
 Size: planned S -> actual 0 code / 0 comment / 0 test (prose: lanes.md 2 rows, architecture.md 2 lines, journal 3 lines; evidence: 5 counsel reports).
 Review: 2 rounds, no FIX NOW; round 1 F1 fixed (architecture §8), F2/F4 gaps, F3 dropped; round 2 journal gap. CI and CodeQL green.
