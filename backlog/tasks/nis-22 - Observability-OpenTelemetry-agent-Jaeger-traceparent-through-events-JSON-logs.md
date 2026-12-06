@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:57Z'
-updated_date: '2026-12-06 17:19'
+updated_date: '2026-12-06 17:27'
 labels:
   - sun
 dependencies:
@@ -108,4 +108,7 @@ Re-frame pending John's word (counsel changed the plan). Building the relay part
 Guards proven by deletion: G1 catch rethrows -> 2 failures (aBadTraceparent..., neverLogsThePayload); G2 Scope never closed -> 3 failures. Restored -> 3/3 green. Commit 9 on branch NIS-22-observability.
 
 2026-12-06 12:19 ET, JOHN: "yes" to "Go ahead with the re-plan (trace ids from the agent, the three settings, the span check, ADR-010)?". The plan is the counsel synthesis's recommendation 1-5; the nginx rule is dropped.
+
+2026-12-06 12:27 ET, RE-PLAN (the trigger "parentless JDBC roots remain"). Measured on the platform stack with OTEL_INSTRUMENTATION_SPRING_SCHEDULING_ENABLED=false, Jaeger v3 API over ~3 min: account-service 709 root "SELECT utility.outbox" + 264 root "utility" spans (about 5 roots/s); mock-cis 673 "SELECT utility.outbox" + 168 "SELECT utility.ops_setting" (AutoConfirm) + 132 "utility"; payment-watcher 977 root "UPDATE utility.outbox" in 0.3 min (one per posted row). The relays' own JDBC work, outside any span, becomes a trace each.
+Options: (a) OTEL_INSTRUMENTATION_JDBC_ENABLED=false: the move trace loses its DB spans; the Operator advised against. (b) a ratio sampler: also drops real requests' root traces. (c) an agent extension with a custom sampler: a jar to build and ship. (d) CHOSEN: OutboxRelay.drain runs under a valid but UNSAMPLED parent context (TraceFlags default); the agent's default parent-based sampler then drops every JDBC span of the poll, while each row's send still runs under its event's sampled traceparent, as before. One place covers all three relays; same behaviour in Azure (same default sampler); no-op without the agent. Tested (JDBC work outside a send sees an unsampled parent; the send sees the event's), and the guard proven by deletion. Remaining after (d): mock-cis AutoConfirm (about 1 root/s with 1-2 spans), Services' code: routed to them (the same pattern fits). Services asked to agree the extension of the relay change.
 <!-- SECTION:NOTES:END -->
