@@ -1,11 +1,11 @@
 ---
 id: NIS-13
 title: 'Ops console: payment file runs, quarantined rows, dead-letter tiles'
-status: UI
+status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05T05:34:52Z'
-updated_date: '2026-12-06 02:11'
+updated_date: '2026-12-06 02:34'
 labels:
   - sun
 dependencies:
