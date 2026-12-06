@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T06:20:06Z'
-updated_date: '2026-12-06 01:54'
+updated_date: '2026-12-06 01:58'
 labels:
   - sat
 dependencies: []
@@ -135,4 +135,13 @@ WAITING ON JOHN: (1) brew install azure-cli + az login + AZURE_SUBSCRIPTION_ID i
 - F8 export-prefixed .env lines; compiled JSON as a third copy: DROPPED — the reviewer's reasons: no such lines exist; a dated snapshot, not a source.
 - CodeQL: no analysis existed (the merge ref was never built); to be read on 312ef7d.
 - examined: infra/modules/servicebus.bicep, infra/dev-servicebus.bicep, tools/dev/servicebus-dev.sh, tools/dev/test-servicebus.sh, .github/workflows/ci.yml, .env.example, .gitignore, README.md, docs/journal.md, docs/knowledge-base.md, docs/evidence/NIS-33/{drive.md, sb_check.py, guard-proofs.md, bicep-build.md}, docker-compose.yml Service Bus env lines, the card, reviewer.md, code-review.md, card-review.md, nis-implement §3; counsel reports and compiled JSON grepped for secrets only. Commands: gh pr view, git diff --stat/--numstat, git log -p key-shape grep, git check-ignore -v, git merge-tree, git ls-remote, gh pr checks, gh run list, code-scanning and secret-scanning APIs, both test scripts, a no-.env probe in a scratch copy. .env never read; worktree unchanged.
+
+## Review dispositions — round 2 (7b34138..312ef7d)
+- Delta: the merge of main only; non-journal patch identical to round 1; journal a pure addition. Converged; no FIX NOW.
+- R2-F1 servicebus-dev.sh:50: a failed chmod (exempt from set -e in &&) skips mv but still prints "wrote": GAP — if we do nothing: a near-impossible chmod failure on a fresh mktemp file prints a false "wrote" and the worker fails loudly on empty strings.
+- R2-F2 test-servicebus.sh:59: ls | grep -q under pipefail could SIGPIPE-pass the leftover-temp check: GAP — if we do nothing: a theoretical silent pass on a gitignored temp file.
+- Inner /code-review nits 1-3, 5-7: same as round-1 F2, F4, F5, F6 (already dispositioned); not re-raised.
+- CodeQL: java-kotlin 0, javascript-typescript 0 on merge ref; 0 open alerts. Secret scanning: 0 open.
+- Checks: CI green on 312ef7d (tools incl. test-servicebus.sh on macos-26-arm64, portal, services, stack, CodeQL).
+- examined: reviewer.md, code-review.md, card-review.md, the card (and main's copy at 590e52e), the merge's journal diff, main's docker-compose.yml/.env.example/ci.yml changes, servicebus-dev.sh 1-8 and 40-56, README env lines; git log --graph, diff --stat both ranges, merge-base, patch-identity compare, merge-tree vs 590e52e, ls-remote, key-shape grep, both tests under both bash versions, gh pr view/checks, gh run view, tools job log, code-scanning and secret-scanning APIs, /code-review high. .env never read; worktree unchanged.
 <!-- SECTION:NOTES:END -->
