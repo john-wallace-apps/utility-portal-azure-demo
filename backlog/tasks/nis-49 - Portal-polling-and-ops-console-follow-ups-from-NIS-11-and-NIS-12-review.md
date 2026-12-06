@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-06 02:33'
-updated_date: '2026-12-06 15:55'
+updated_date: '2026-12-06 15:59'
 labels:
   - sun
 dependencies:
@@ -143,4 +143,6 @@ Verdict: no new FIX NOW, none never-exempt. Round 1 F1 and F3 confirmed fixed, e
 2026-12-06 10:29 ET (UI / nisource-interview-59): still waiting on John for the main-stack wipe (AC #3); nothing else open.
 
 2026-12-06 10:55 ET (UI / nisource-interview-59): John, verbatim: "yes" to wiping the main stack volumes (lane-stack.sh down main --wipe) and bringing it up for AC #3.
+
+2026-12-06 10:59 ET (UI / nisource-interview-59): AC #3 DONE (round 1 F2 closed). Wiped the main stack (John "yes") and brought it up from the worktree at 2844aa8; all containers healthy. Avery (`ops`) signed in through Keycloak and landed on /ops/payment-files. The gateway log shows GET /api/me 200, routed to account-service by nginx. The payment runs panel shows 404 from mock-cis: its ops read APIs are NIS-17, In Progress. Evidence: docs/evidence/NIS-49/ac3-ops-landing.md plus a viewport screenshot (f521585). Stack down again, browser page closed. Round 3 review of the evidence-only delta is running; then merge.
 <!-- SECTION:NOTES:END -->
