@@ -24,10 +24,13 @@ export function StatusChip({ label, tone, size = 13 }: { label: string; tone: Ch
   );
 }
 
-export function StatCard({ label, children }: { label: string; children: ReactNode }) {
+/** `warn` paints the design's amber card (the ops QUARANTINED tile, NIS-13). */
+export function StatCard({ label, warn = false, children }: { label: string; warn?: boolean; children: ReactNode }) {
+  const amber = CHIP_COLOURS.pending;
   return (
-    <Card component="section" aria-label={label} sx={{ p: 3, display: 'flex', flexDirection: 'column', gap: 1.25, alignItems: 'flex-start' }}>
-      <Typography component="h2" sx={{ fontSize: 13, fontWeight: 500, letterSpacing: '0.6px', color: 'text.secondary', textTransform: 'uppercase' }}>
+    <Card component="section" aria-label={label}
+      sx={{ p: 3, display: 'flex', flexDirection: 'column', gap: 1.25, alignItems: 'flex-start', ...(warn && { bgcolor: amber.bg, color: amber.fg }) }}>
+      <Typography component="h2" sx={{ fontSize: 13, fontWeight: 500, letterSpacing: '0.6px', color: warn ? amber.fg : 'text.secondary', textTransform: 'uppercase' }}>
         {label}
       </Typography>
       {children}
@@ -39,8 +42,8 @@ export function StatValue({ children }: { children: ReactNode }) {
   return <Typography sx={{ fontSize: 36, fontWeight: 500, lineHeight: 1.2 }}>{children}</Typography>;
 }
 
-export function StatNote({ children }: { children: ReactNode }) {
-  return <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>{children}</Typography>;
+export function StatNote({ children, warn = false }: { children: ReactNode; warn?: boolean }) {
+  return <Typography sx={{ fontSize: 14, color: warn ? CHIP_COLOURS.pending.fg : 'text.secondary' }}>{children}</Typography>;
 }
 
 /** The row of three stat cards. */

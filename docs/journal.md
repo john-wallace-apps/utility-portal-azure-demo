@@ -292,3 +292,14 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
 
 ## 2026-12-05 21:29 ET · NIS-45 (lanes.md: Services row gets service-security and test-support)
 - Platform (nisource-interview-7a, picked up from 6a). Added services/service-security/ and services/test-support/ to the Services row; also services/db-schema-tests/ (NIS-6, Data) to the Data row, found unowned while planning; and the Maven wrapper and .dockerignore to the Services shared clause (counsel: Architect).
+
+## 2026-12-05 21:48 ET · NIS-13 (ops console: payment file runs, quarantined rows, dead-letter tiles) · UI, nisource-interview-e2
+- Follow-on to NIS-12. Planned M, so counsel was convened. Seats read the design from a scratch copy, because the Investigator had no artifact tool.
+- Counsel's corrections:
+  - the contract examples give 2:06 AM, not the design's 2:07;
+  - the portal map is the third copy of the six quarantine texts (PaymentReason.java is the second);
+  - RUNNING, REJECTED, null and empty states are now named and tested;
+  - file fields render as plain text.
+- AC #2 test parses payment-file.md with the Java test's row pattern and ties the doc, the API enum and the map together. Swapping in the design's "Amount isn't a number" fails it.
+- Driven: an ops sign-in through a throwaway Keycloak, with /me patched, landed on /ops/payment-files (HomeRedirect). The tiles, table and quarantine rows matched the design except for the deviations listed in the PR.
+- Slip: an unquoted heredoc ran a backticked word in a card note; fixed, and memory updated.

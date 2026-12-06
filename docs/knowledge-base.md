@@ -274,6 +274,20 @@ during implementation; group by topic.
 - **MUI 9:** `TextField` takes `slotProps={{ htmlInput: … }}`, not `inputProps`; `Stack` takes
   `justifyContent` only through `sx`.
 
+## Portal: ops payment file runs (NIS-13)
+
+- **Quarantine reason texts have three holders:** payment-file.md, `PaymentReason.java`, and
+  `QUARANTINE_REASON_TEXT` in display.ts. Both copies are tested against the doc's table with the same row
+  pattern (`^\| QUARANTINED \| `CODE` \| text \|$`). A wording change edits all three, or a test fails.
+- **Intl truncates seconds:** 07:06:43Z formats as "2:06 AM" Eastern. The design's 2:07 rounded.
+- **Bank-file fields are attacker-controlled** (account id, raw amount, file name): render them as React
+  text only, and show `amountRaw` raw in mono, so "12O.50" is visibly wrong.
+- **The pinned guard tests are now `OPS_SCREENS`** in guard.test.tsx: one literal entry per ops screen
+  (path, heading, first request, a value from its example). A new ops route must be added there, or the
+  table-driven heading test fails with "add <path> to OPS_SCREENS".
+- **The design artifact is unreadable to subagents:** copy an artboard to the scratchpad with
+  `read_file paths` and give them the path.
+
 ## Services: JWT guards and their proofs (NIS-16)
 
 - **A deletion proof can pass with the guard deleted.** Each guard's test must use a token that passes EVERY other guard: aud `account-api` + role `cis.internal` proves the /internal audience check; aud `cis-internal` with no role proves the role check. A user token fails both, so it proves neither.
