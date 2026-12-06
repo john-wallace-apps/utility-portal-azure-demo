@@ -27,7 +27,7 @@ If we do nothing: two shared modules have no listed owner; another lane could ed
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-Plan (S, rules change), 2026-12-05 21:40 ET, nisource-interview-7a (Platform).
+Plan (S, rules change), 2026-12-05 21:29 ET, nisource-interview-7a (Platform).
 Still wanted? Yes: if we do nothing, two shared Services modules have no listed owner and another lane could edit them without Services' agreement.
 Scope: in docs/process/lanes.md, add `services/service-security/` and `services/test-support/` to the Services row's owned paths. Also add `services/db-schema-tests/` (found while planning: built by Data in NIS-6 PR #8, schema tests, also listed in no row) to the Data row, beside "Flyway migrations under every service". Done: the paths are in the rows; the PR is merged; the root checkout is refreshed; live lane holders are told.
 Approach: a one-line edit to each of two table rows in lanes.md. No other file holds lane path ownership (grep of docs/process and .claude for these module names: none).
