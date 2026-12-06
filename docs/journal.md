@@ -322,6 +322,18 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
 - Found: the worktrees share ~/.m2, so another branch's `install` replaced this branch's contracts-java and test-support snapshots mid-session. Always test with `-am`.
 - The card's "GET list" is not in the ratified contract, so it was not built. The seed row fixes are NIS-37's (Data); this card adds only the SEED switch.
 
+## 2026-12-06 00:09 ET · NIS-17 (Mock CIS: work-queue consumer, confirm and reject, auto-confirm, results publisher, ops read APIs) · Services, nisource-interview-60
+- Picked up Services from nisource-interview-4c; it was live, and every claim in its doc checked out. Counsel (core four plus Operator and Security) found five problems before code.
+  - Two class-4 leaks: the Postgres driver quotes the failing row; the lookup's exceptions quote its body.
+  - A retry classifier that would never match: Spring hands the error handler ListenerExecutionFailedException, so the transient type must be found down the cause chain.
+  - A guard proof that proved nothing: deleting the /api matcher falls through to denyAll, still 403.
+  - A V2 migration that would collide with NIS-37's.
+  John: "1. yes" (the dead-letter summary split into NIS-57), "2. yes" (fix the leaks here; NIS-58 for the other services).
+- The order number is derived from the request id (CIS-8 + digits), so there is no migration. A 404 is poison only when it is account-service's own not-found problem type; any other 404, 401, 403, 5xx, timeout or token failure retries forever (1/10/60 s) and never dead-letters.
+- DeadLetters now drops the exception message, cause and stack-trace headers from every DLT record, for every consumer.
+- Found: ServiceTokens caches the token, so a test of "the token endpoint is down" must first get a 401 from the lookup to evict it.
+- Platform agreed the compose lines. Deploy has the Azure env names and minReplicas: 1 for NIS-25.
+
 ## 2026-12-06 00:11 ET · NIS-52 (payment-processor: Azure SDK off mixed Netty; blob error codes in logs) · Data, nisource-interview-ad
 - A follow-on from NIS-20's review F1 (John: "1. yes"). Excluded azure-core-http-netty from azure-storage-blob and azure-identity, and added azure-core-http-jdk-httpclient 1.3.0. The dependency tree now has no io.netty at all.
 - Blob failures log status and error code (BlobInbox.describe), never the message (a URL that can hold a SAS). The new test was proven by planting class-name-only logging.
@@ -335,6 +347,63 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
 ## 2026-12-06 00:50 ET · NIS-61 (payment-processor: identity and transport failures in a blob fetch) · Data, nisource-interview-ad
 - A follow-on from NIS-52's review (John: "1 yes"). fetch now catches every RuntimeException, so transport and identity failures become an IOException and the pass still drains and logs its summary. describe walks the cause chain and gives the status of any HttpResponseException.
 - Found with no-network fakes (a failing HttpClient or TokenCredential): the SDK wraps both in a plain RuntimeException, and its own logger prints a credential failure's message. Plant 2 confirmed the exception message is the service's `RequestId` error body, not a URL.
+
+## 2026-12-06 00:06 ET · NIS-38 (portal auth hardening: renew on an expired reload, single-flight renewal, mock worker out of the production build) · UI, nisource-interview-59
+- Picked up UI from nisource-interview-e2 (live handoff). Banded S, so no counsel.
+- Single-flight renewal sits in the oidc adapter, not the API client: the 401 path and the expired-reload read both go through `renewUser()`, so one refresh-token request serves both.
+- `currentUser()` renews an expired user that holds a refresh token instead of reporting signed out.
+- The MSW worker moved to `public-dev/`. `vite build` copies no public dir (`publicDir: false`), so dist has no worker (CodeQL #5).
+- The notes' items: an R2-1 navigation test (proven by deleting `read.user !== null ||`), StrictMode on signInLanding (code redeemed once), `safeReturnTo` sends `/auth/callback` and `/sign-in` home, gen-api throws on a duplicate example name.
+- Found: an unused `mockResolvedValueOnce` leaks into the next test after `vi.clearAllMocks()`, so one deleted guard failed four tests. `mockReset()` in beforeEach keeps each failure on its own guard.
+- Found: the chrome-devtools MCP saves screenshots only under the root checkout; move the file into the worktree.
+- Review: three rounds, then a fourth on John's word. Each round narrowed one class-4 question (a live token surviving sign-out): a renewal in flight (sign-out awaits it), then the library's timer (now off), then a renewal asked for in the same task (a synchronous latch). Turning the timer off cost the idle tab its 2 h SSO idle limit, so the tab now renews on the library's expiring event, through the shared path.
+
+## 2026-12-06 01:25 ET · NIS-40 (db-schema-tests moves onto test-support's ServiceDatabase; SchemaDatabase deleted) · Data, nisource-interview-10
+- Picked up Data from nisource-interview-ad (live handoff). The test-database bootstrap now has one holder. db-schema-tests keeps only its own extras in SchemaFixture: the intruder login, a second bootstrap run, and Flyway as each login. Same 73 tests as main.
+- ServiceDatabase (Services agreed on the card): it rethrows the first failure; it has a public runBootstrap(); a later call naming an uncreated extra login throws. A broken bootstrap.sql now reports the psql error in every class, not "role azure_admin already exists".
+- Gotcha: `-pl db-schema-tests` without `-am` compiles against the stale test-support jar in ~/.m2 ("cannot find symbol runBootstrap"). Build with `-am`.
+
+## 2026-12-06 01:31 ET · NIS-59 (compose: the data stack posts a payment file; payment-watcher healthcheck) · Platform, nisource-interview-03
+- John: "1. yes", with the --wait fix found in NIS-48 folded in. payment-watcher now has a "running" healthcheck (kill -0 1: PID 1 is java), so Compose v5's up --wait accepts it; lane-stack up platform exits 0 again.
+- The data profile gains keycloak, mock-cis and payment-watcher: up --wait exit 0, and drop-file.sh posted PAY-20261204.csv (posted=1842 quarantined=3, ARCHIVED). 7 containers, about 1.26 GiB (1287 MiB) measured.
+- Drove the data profile under the upd-platform project (my own volumes), not upd-data: the data stack's database is Data's.
+
+## 2026-12-06 01:40 ET · NIS-49 (portal polling and ops-console follow-ups, plus four auth gaps from NIS-38) · UI, nisource-interview-59
+- A follow-on from NIS-38 (John: "yes"). The four auth items made the card flagged. At 67 code lines it banded S, so no counsel.
+- Auth: renewals time out (10 s), renew() is refresh-token only (no iframe fallback), the pre-expiry renewal is tried once per access token (getUser() re-arms the library's event every second), and sign-in does nothing while signing out.
+- Polling: one `isPermanent` (401/403/404) stops both the status page and the ops queue. An open request slows to 30 s after 100 polls.
+- Ops: the reject dialog stays open while in flight; the auto-confirm inputs are disabled while saving. guard.test's 50 ms settle became act() plus "no query fetching", with a control that fails if settle does not wait.
+- Found: a disabled button drops focus to the body, so Escape never reaches an MUI Dialog in a test. The first deletion proof passed vacuously until the test focused inside the dialog.
+
+## 2026-12-06 01:47 ET · NIS-37 (DB: V2 checks to the API enums; SR-10311 seed conforms; quarantined_row.reason_text dropped) · Data, nisource-interview-10
+- One V2 per schema. payment_run: started_at NOT NULL; status_reason exactly when REJECTED and in [BAD_HEADER]; amount_posted numeric(18,2) (a class-3 overflow). account: correlation_id 32 hex; reject code in the enum; a PAYMENT feed row needs file_name. work_item: reason code in the enum; rejection exactly when REJECTED; order number exactly when CONFIRMED.
+- Counsel (five seats) added the CIS seed copy of SR-10311, an enum drift test against the openapi, and fixes for the broken and masked tests. It swapped the automated upgrade test for a recorded run. John said yes to dropping reason_text (a value split).
+- Found: every refusal test asserted only SQLSTATE, so a new CHECK could mask an old one. assertRefused now names the guard; 15 of 15 deletion plants fail exactly their own test.
+- Drove V2 on upd-data after putting main's account-service on it first: V2 applied in all 3 schemas, SR-10311 served with a 32-hex correlationId and meterAccess to a real token, and a quarantining file reached NEEDS_REVIEW.
+- A note to every lane at merge: rebuild your stack, and never run a pre-NIS-37 payment-watcher on a volume that has run V2.
+
+## 2026-12-06 11:00 ET · NIS-62 (compose creates the Kafka topics and .dlt topics from topics.json) · Platform, nisource-interview-4b
+- Picked up Platform from nisource-interview-03 (live handoff); took NIS-62 first on John's "yes".
+- kafka-init: a one-shot on the Kafka image that reads topics.json with Jackson and the AdminClient; creates the six (3 partitions, .dlt retention 7 days), raises a narrower stale topic, fails on a wider one. Broker auto-create off (events.md: nothing is auto-created). account-service, payment-watcher and the payment-processor job wait for it.
+- Re-plan mid-build: the Kafka image's JRE cannot run a .java source file (no jdk.compiler), so local/kafka/Dockerfile compiles it in a temurin JDK stage.
+- Driven on the platform lane stack: fresh wipe + lane-stack up exit 0 (13 containers, kafka-init Exited 0); second up a no-op; a hand-made 1-partition payments raised to 3; a 4-partition topic fails with the wipe line; a producer to an unknown topic times out and nothing is created.
+
+## 2026-12-06 11:34 ET · NIS-58 (Postgres driver detail off in account-service and payment-processor, plus NIS-17's review follow-ups) · Services, nisource-interview-60
+- Taken as a follow-on to NIS-17. `logServerErrorDetail: false` is now set in all three services that have a datasource. Each is proven through the app's own datasource: a test-only CHECK plus a marker; the message names the constraint, never the row. Data agreed to the payment-processor lines.
+- NIS-17's review gaps are closed here:
+  - the KB now says EX_CAUSE is KEPT. This reverses counsel Risk F1's "exclude EX_CAUSE": the cause class is the only "why" and holds no data;
+  - resetStateOnExceptionChange is spring-kafka's default, pinned;
+  - the "refused" log line reads per attempt;
+  - a requestId outside `^SR-[0-9]{5,}$` is refused before the lookup;
+  - the compose comment says the data profile has no lookup target;
+  - PaymentRunsTest applies every payment-processor migration (NIS-37's V2 dropped reason_text).
+
+## 2026-12-06 11:44 ET · NIS-43 (payment-file contract wording: the run's business date, the file-name rule, two ops texts) · Data, nisource-interview-01
+- Picked up Data from nisource-interview-10 (live handoff); took NIS-43 on John's "yes" to "Wrap up now? The fresh agent takes NIS-43".
+- No behaviour change: the processor already pinned the date to started_at and refused bad names before a run. The contract now says so, as outcomes only (exit codes and logs stay in the processor README, which now says a bad name is fixed by renaming, not re-running).
+- Texts: "Duplicate payment ID" (an in-file repeat never posted, so "already posted" was false) and "Account ID is malformed or not in billing system". UI agreed and restated on the card; Data edited display.ts and the ops page test.
+- Counsel (five seats): the Investigator caught "nothing is read" (both job paths read the bytes first). The Architect added PaymentRunServiceFileNameTest, which ties the processor's FILE_NAME and the event schema to the contract, the rule's home. 7 of 7 deletion plants fail.
+- Correction to the NIS-37 entry above: its header says 01:47 ET; that work started at 10:06 ET (board commit d8ae31f). Appended here rather than rewritten (lanes.md: the journal is appended to, never rewritten).
 
 ## 2026-12-06 00:08 ET · NIS-25 (Azure infrastructure as code: Bicep and azd, managed identities, budgets) · Deploy, nisource-interview-a4
 - First Deploy holder: a new lane, split off Platform by NIS-51. Counsel (all seven seats) caught four problems before any code:

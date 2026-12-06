@@ -121,7 +121,8 @@ function Details({ sr }: { sr: ServiceRequest }) {
   if (d.type === 'START' || d.type === 'MOVE') lines.push(['Start service', placeLine(d.start.address, d.start.date)]);
   if (d.type === 'STOP') {
     const bill = d.finalBill;
-    lines.push(['Final bill', bill.delivery === 'MAIL' && bill.address ? `By mail to ${bill.address.line1}, ${bill.address.city}` : 'By email']);
+    // MAIL with no address cannot happen (the contract 422s it), but if it did, say "By mail", never "By email" (NIS-49 W2).
+    lines.push(['Final bill', bill.delivery === 'EMAIL' ? 'By email' : bill.address ? `By mail to ${bill.address.line1}, ${bill.address.city}` : 'By mail']);
   }
   if (d.notifyEmail !== false && email) lines.push(['Updates to', email]);
   return (

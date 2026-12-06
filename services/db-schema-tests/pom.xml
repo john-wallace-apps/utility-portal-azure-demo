@@ -17,6 +17,13 @@
 
   <dependencies>
     <dependency>
+      <!-- The one test-database bootstrap (NIS-40), shared with the services' tests. -->
+      <groupId>com.demoutility</groupId>
+      <artifactId>test-support</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
       <groupId>org.flywaydb</groupId>
       <artifactId>flyway-database-postgresql</artifactId>
       <scope>test</scope>

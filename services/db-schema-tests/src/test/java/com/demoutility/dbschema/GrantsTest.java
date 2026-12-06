@@ -1,11 +1,11 @@
 package com.demoutility.dbschema;
 
-import static com.demoutility.dbschema.SchemaDatabase.ADMIN;
-import static com.demoutility.dbschema.SchemaDatabase.SCHEMA_OF;
-import static com.demoutility.dbschema.SchemaDatabase.assertRefused;
-import static com.demoutility.dbschema.SchemaDatabase.connect;
-import static com.demoutility.dbschema.SchemaDatabase.inRolledBackTx;
-import static com.demoutility.dbschema.SchemaDatabase.queryOne;
+import static com.demoutility.dbschema.SchemaFixture.ADMIN;
+import static com.demoutility.dbschema.SchemaFixture.SCHEMA_OF;
+import static com.demoutility.dbschema.SchemaFixture.assertRefused;
+import static com.demoutility.dbschema.SchemaFixture.connect;
+import static com.demoutility.dbschema.SchemaFixture.inRolledBackTx;
+import static com.demoutility.dbschema.SchemaFixture.queryOne;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -31,7 +31,7 @@ class GrantsTest {
 
     @BeforeAll
     static void prepare() throws Exception {
-        SchemaDatabase.ensurePrepared();
+        SchemaFixture.ensurePrepared();
     }
 
     static Stream<Arguments> loginBySchema() {
@@ -69,7 +69,7 @@ class GrantsTest {
                                                     ('payment_svc', 'payment_ops')),
                      rel AS (SELECT n.nspname, c.relname, c.oid, c.relkind FROM pg_class c
                              JOIN pg_namespace n ON n.oid = c.relnamespace
-                             WHERE n.nspname IN ('account', 'cis', 'payment_ops') AND c.relkind IN ('r', 'p', 'v', 'S')),
+                             WHERE n.nspname IN ('account', 'cis', 'payment_ops') AND c.relkind IN ('r', 'p', 'v', 'm', 'f', 'S')),
                      table_priv(p) AS (VALUES ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE'),
                                               ('REFERENCES'), ('TRIGGER')),
                      schema_priv(p) AS (VALUES ('USAGE'), ('CREATE'))
@@ -77,6 +77,12 @@ class GrantsTest {
                   SELECT l.rolname || ' ' || tp.p || ' ' || rel.nspname || '.' || rel.relname AS r
                   FROM login l CROSS JOIN rel CROSS JOIN table_priv tp
                   WHERE rel.nspname <> l.own AND rel.relkind <> 'S' AND has_table_privilege(l.rolname, rel.oid, tp.p)
+                  UNION ALL
+                  -- A grant on some columns only (NIS-6 F3), which has_table_privilege does not see.
+                  SELECT l.rolname || ' ' || cp.p || ' (columns) ' || rel.nspname || '.' || rel.relname
+                  FROM login l CROSS JOIN rel CROSS JOIN (VALUES ('SELECT'), ('INSERT'), ('UPDATE'), ('REFERENCES')) cp(p)
+                  WHERE rel.nspname <> l.own AND rel.relkind <> 'S' AND has_any_column_privilege(l.rolname, rel.oid, cp.p)
+                    AND NOT has_table_privilege(l.rolname, rel.oid, cp.p)
                   UNION ALL
                   SELECT l.rolname || ' ' || sp.p || ' ' || rel.nspname || '.' || rel.relname
                   FROM login l CROSS JOIN rel CROSS JOIN (VALUES ('USAGE'), ('SELECT'), ('UPDATE')) sp(p)

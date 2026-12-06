@@ -60,7 +60,7 @@ The cards and their dependencies are on the board; `backlog board` or http://loc
 
 ## 5. Implementation notes and gotchas
 
-- **Memory:** Docker Desktop is set to 8 GB, and John trades live from this Mac on weekdays. Cap every
+- **Memory:** Docker Desktop is set to 6 GB and 4 CPUs (2026-12-06), and John trades live from this Mac on weekdays. Cap every
   container (JVM heap, Kafka heap, `mem_limit`), start only what a lane needs (compose profiles), and
   raise the limit only on evidence (an out-of-memory kill or swapping).
 - **Service Bus locally is a real Basic namespace** (NIS-33), not the emulator, which needs 8 GB or

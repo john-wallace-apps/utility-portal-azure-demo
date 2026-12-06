@@ -66,6 +66,15 @@ describe('gen-api', () => {
     expect(renderSchemas(spec)).not.toContain('/internal');
   });
 
+  it('throws when two examples of one operation would share a name (NIS-38)', () => {
+    const ex = (v) => ({ examples: { default: { value: v } } });
+    const clash = { paths: { '/x': { get: { operationId: 'getX', responses: {
+      200: { content: { 'application/json': ex(1) } },
+      201: { content: { 'application/json': ex(2) } },
+    } } } } };
+    expect(() => collectOperations(clash)).toThrow(/getX.*default/);
+  });
+
   it('refuses external and unresolved $refs', () => {
     expect(() => deref(spec, { $ref: './cis-internal.openapi.yaml#/x' })).toThrow(/only local/);
     expect(() => deref(spec, { $ref: '#/components/schemas/Nope' })).toThrow(/unresolved/);

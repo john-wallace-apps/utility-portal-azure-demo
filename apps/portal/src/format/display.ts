@@ -142,8 +142,9 @@ export const REQUEST_STATUS_TEXT: Record<RequestStatus, string> = {
 
 /**
  * The status page's timeline steps (NIS-11): the status text, with the two the design words
- * differently on a timeline. "Checked" alone says less than what was checked, and "· email sent" is
- * added by the timeline only when the customer asked for email.
+ * differently on a timeline. "Checked" alone says less than what was checked, and "· we'll email you" is
+ * added by the timeline only when the customer asked for email: it reflects notifyEmail, not a sent
+ * email (NIS-49 W1).
  */
 export const TIMELINE_STEP_TEXT: Record<RequestStatus, string> = {
   ...REQUEST_STATUS_TEXT,
@@ -198,11 +199,11 @@ export function detailLines(d: ServiceRequestDetails): string[] {
 }
 
 /** The ops text for each quarantine reason, VERBATIM from docs/contracts/payment-file.md "Row outcomes
- * and reason codes" (the contract: "the portal maps them to its texts"). display.test.ts parses that
- * table and fails if this map, the doc or the API's enum disagree (NIS-13). */
+ * and reason codes" (the contract: "the portal maps them to its texts"). the test parses that
+ * table and fails if this map, the doc or the API's enum disagree: quarantineReasons.test.ts (NIS-13). */
 export const QUARANTINE_REASON_TEXT: Record<QuarantineReasonCode, string> = {
-  DUPLICATE_PAYMENT_ID: 'Duplicate payment ID (already posted)',
-  ACCOUNT_NOT_FOUND: 'Account not found in billing system',
+  DUPLICATE_PAYMENT_ID: 'Duplicate payment ID',
+  ACCOUNT_NOT_FOUND: 'Account ID is malformed or not in billing system',
   BAD_AMOUNT: "Amount is missing or isn't a valid positive amount",
   BAD_DATE: 'Payment date is missing, malformed or in the future',
   BAD_METHOD: 'Unknown payment method',

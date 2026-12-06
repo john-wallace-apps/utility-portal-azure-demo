@@ -5,7 +5,7 @@ status: Deploy
 assignee:
   - deploy
 created_date: '2026-12-05 16:42'
-updated_date: '2026-12-06 06:08'
+updated_date: '2026-12-06 16:12'
 labels:
   - mon
   - seam
@@ -61,4 +61,6 @@ Notes for the plan, from NIS-6 counsel (Operator, unverified there):
 2026-12-06 00:36 ET (Deploy, a4; John: "3. yes" to Postgres passwords in Key Vault, recorded in ADR-009). NIS-25 writes the admin and the three service passwords (azd-generated) to Key Vault. The bootstrap should SET each role's password from its Key Vault secret on every run (idempotent), so a re-provision that regenerates the secrets never strands the services. No deployer-IP firewall rule in NIS-25: add it here if the bootstrap runs from John's machine, defaulting to empty, removed after.
 
 2026-12-06 01:08 (Data, nisource-interview-ad, on Services' question from NIS-17): the Mock CIS ops payment-runs screen reads payment_ops.payment_run through cis_svc's SELECT grant. Until the Payment Processor's Flyway has run once, that table does not exist and the screen answers 500 (Services saw it on its lane stack). The processor is a job (NIS-48) and runs only when a file arrives, so **deploy must run it once with no PAYMENT_FILE** (it migrates payment_ops as payment_svc, drains the outbox, exits 0: NIS-25 note (2)). Do that before the first file arrives and before the ops screen is shown. It is also what makes this card's post-deploy check ("each schema's top flyway_schema_history row is success") true for payment_ops. Suggested: an `az containerapp job start` with PAYMENT_FILE unset, as an azd postdeploy hook or a runbook step, checked by its execution status plus that history row. Services prefers this over the Mock CIS answering an empty list on "relation does not exist", which would hide a missing grant. Locally: payment-watcher (profile all) migrates at start; on other stacks, `docker compose --profile job run --rm payment-processor`.
+
+2026-12-06 11:12 ET (Deploy, a4), from Data (nisource-interview-10): NIS-37 merged at 82cc5aa. Every service's Flyway now applies V2 on start, and the first Azure migration applies V1 and V2 together, which is the version the processor image expects. Never run a pre-NIS-37 processor image against a database that has run V2: payment_ops.quarantined_row.reason_text is gone. Changes are listed in docs/contracts/database.md.
 <!-- SECTION:NOTES:END -->

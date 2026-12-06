@@ -6,8 +6,9 @@
 # its own database and topics), its own port block (tools/dev/ports.sh) and its own hostname,
 # http://<lane>.localhost:<port>. Cookies are scoped by HOST, not port (RFC 6265), so a hostname per
 # lane is what stops two lanes signing each other out; Chrome resolves *.localhost to loopback.
-# Each lane starts only what its profile needs: ui nothing (MSW) · data postgres, kafka, azurite ·
-# services postgres, kafka, keycloak · platform and main everything.
+# Each lane starts only what its profile needs: ui nothing (MSW) · data postgres, kafka, azurite,
+# sftp, keycloak, mock-cis, payment-watcher (posts a dropped payment file; NIS-59) · services
+# postgres, kafka, keycloak · platform and main everything.
 #
 # Run it from the lane's OWN bootstrapped worktree (tools/dev/bootstrap-worktree.sh): it builds and
 # serves the code of the checkout it lives in.
@@ -78,7 +79,7 @@ ours() {
 docker_memory_note() {
   local mem
   mem=$(docker info --format '{{.MemTotal}}' 2>/dev/null) || die "Docker is not running"
-  [ "$mem" -ge 7500000000 ] || echo "lane-stack: note: Docker has $((mem / 1048576)) MB; the stack is capped for 8 GB (README)" >&2
+  [ "$mem" -ge 5500000000 ] || echo "lane-stack: note: Docker has $((mem / 1048576)) MB; the stack is capped for 6 GB (README)" >&2
 }
 
 cmd_up() {
@@ -114,7 +115,7 @@ urls() {
   echo "  portal    http://$h:$PORTAL_PORT/"
   if has_containers "$s"; then
     [ "$(profile "$s")" = all ] && echo "  gateway   http://$h:$GATEWAY_PORT/  (health: /account-service/actuator/health)"
-    [ "$s" != data ] && echo "  keycloak  http://$h:$KEYCLOAK_PORT/"
+    echo "  keycloak  http://$h:$KEYCLOAK_PORT/"
     [ "$(profile "$s")" = all ] && echo "  mailpit   http://$h:$MAILPIT_UI_PORT/   jaeger http://$h:$JAEGER_UI_PORT/"
     echo "  postgres  127.0.0.1:$POSTGRES_PORT   kafka 127.0.0.1:$KAFKA_PORT"
   fi

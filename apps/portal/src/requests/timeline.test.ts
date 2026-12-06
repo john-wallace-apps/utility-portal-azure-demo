@@ -21,7 +21,7 @@ describe('timelineRows', () => {
       'done: Address and dates checked | Dec 4, 9:14 AM',
       'done: Sent to billing system | Dec 4, 9:15 AM',
       'current: Waiting for confirmation | Usually within a few minutes',
-      'pending: Confirmed · email sent | Not yet',
+      'pending: Confirmed · we\'ll email you | Not yet',
     ]);
   });
 
@@ -30,7 +30,7 @@ describe('timelineRows', () => {
       'done: Submitted | Dec 4, 9:14 AM · from the customer portal',
       'done: Address and dates checked | Dec 4, 9:14 AM',
       'done: Sent to billing system | Dec 4, 9:15 AM',
-      'done: Confirmed · email sent | Dec 4, 9:16 AM',
+      'done: Confirmed · we\'ll email you | Dec 4, 9:16 AM',
     ]);
   });
 
@@ -43,12 +43,12 @@ describe('timelineRows', () => {
     expect(summary(at(sentToBilling, 'SUBMITTED', 1)).slice(1)).toEqual([
       'current: Address and dates checked | In progress',
       'pending: Sent to billing system | Not yet',
-      'pending: Confirmed · email sent | Not yet',
+      'pending: Confirmed · we\'ll email you | Not yet',
     ]);
     expect(summary(at(sentToBilling, 'CHECKED', 2))[2]).toBe('current: Sent to billing system | In progress');
   });
 
-  it('drops "· email sent" when the customer asked for no email', () => {
+  it('drops "· we\'ll email you" when the customer asked for no email', () => {
     const quiet = { ...confirmed, details: { ...confirmed.details, notifyEmail: false } } as ServiceRequest;
     expect(timelineRows(quiet).at(-1)?.label).toBe('Confirmed');
   });

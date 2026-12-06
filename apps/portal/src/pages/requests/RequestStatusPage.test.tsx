@@ -36,7 +36,7 @@ describe('RequestStatusPage', () => {
       'Address and dates checkedDec 4, 9:14 AM',
       'Sent to billing systemDec 4, 9:15 AM',
       'Waiting for confirmationUsually within a few minutes',
-      'Confirmed · email sentNot yet',
+      'Confirmed · we\'ll email youNot yet',
     ]);
     expect(steps[3]).toHaveAttribute('aria-current', 'step');
 

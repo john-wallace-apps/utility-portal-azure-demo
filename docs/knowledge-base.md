@@ -22,7 +22,14 @@ during implementation; group by topic.
   notification-worker 66, payment-processor 60, account-service 59 (each of 320), azurite 35,
   jaeger 21, postgres 15, sftp 10, mailpit 8, gateway 4. Total about 1.06 GB; no OOM kills, no
   restarts. Cold build and start (images pulled, Maven cache cold): about 3.5 minutes. The `data`
-  lane stack (postgres, kafka, azurite) starts beside it in about 25 seconds.
+  lane stack (then postgres, kafka, azurite) started beside it in about 25 seconds.
+- NIS-59, measured 2026-12-06 (Docker 6 GB, 4 CPUs), the `data` profile after posting
+  PAY-20261204.csv: keycloak 462 MiB, kafka 356, payment-watcher 168, mock-cis 151, azurite 82,
+  postgres 42, sftp 26. Total about 1.26 GiB (1287 MiB) for the 7 containers that post a dropped file.
+- **Compose v5 `up --wait` fails on a container with no healthcheck** ("has no healthcheck
+  configured"), including `healthcheck: { disable: true }`. A worker with no web server needs a
+  check of its own: payment-watcher uses `kill -0 1` (PID 1 is java), which proves RUNNING, not
+  posting; a broken config still shows up at `drop-file.sh` (NO OUTCOME), not at `up`.
 - Compose interpolates `${VAR:?}` across the whole file, inactive profiles included, so `.env` must
   carry every required variable (the emulator's SQL password too).
 - MSW 3 renamed `onUnhandledRequest` to `onUnhandledFrame` (`server.listen({ onUnhandledFrame: 'error' })`).
@@ -31,6 +38,14 @@ during implementation; group by topic.
   has `/mailpit readyz`.
 - apache/kafka writes to `/tmp/kafka-logs` unless `KAFKA_LOG_DIRS` is set: a volume on
   `/var/lib/kafka/data` alone stays empty and topics vanish on recreate (NIS-2 review).
+- Topics (NIS-62): the one-shot `kafka-init` creates the six from `contracts/events/topics.json` and
+  broker auto-create is OFF, so a producer to an unlisted topic times out ("not present in metadata")
+  instead of making a 1-partition topic. A stale volume's narrower topic is raised to 3; a wider one
+  fails kafka-init with a `down --wipe` line. Compose v5's `up --wait` accepts a one-shot that exits 0
+  (`Exited`, exit 0 overall), and a second `up` re-runs it as a no-op.
+- apache/kafka's JRE is jlinked without `jdk.compiler`: `java Foo.java` fails ("Module jdk.compiler not
+  in boot Layer"). `--list-modules | grep compiler` matches `java.compiler`, which is not it. Compile in a
+  JDK stage against `/opt/kafka/libs` (local/kafka/Dockerfile).
 - atmoz/sftp: a named volume on the user's upload dir arrives owned by root; a script in
   `/etc/sftp.d/` runs at start and can `chown` it.
   *Superseded by rclone (NIS-20): the local SFTP server is now `rclone serve sftp` onto Azurite, with no
@@ -195,6 +210,17 @@ during implementation; group by topic.
   counting them.
 - zsh does not word-split a command held in a variable (`$DC up` is "command not found", exit 127).
   Use bash -c, or an array.
+- **A refusal test must name the guard it expects (NIS-37).** SQLSTATE 23514 is every CHECK, so once a
+  table has several checks, a row built to break one can be refused by another and the test still
+  passes; deleting its own guard then proves nothing. `SchemaFixture.assertRefused(login, sql, state,
+  guard)` compares the constraint (or, for NOT NULL, the column) from PSQLException's
+  ServerErrorMessage. Inline V1 checks are auto-named `<table>_<column>_check`; UNIQUE is `_key`, FK `_fkey`.
+- **Flyway runs every versioned migration before any repeatable one.** A `V2__` that adds a CHECK an
+  old seed value breaks must repair that row itself (NIS-37: `md5(correlation_id)`); the changed
+  `R__seed.sql` re-runs only afterwards. Seed rows the fix corrects use `ON CONFLICT (<key>) DO UPDATE`
+  of just those columns, or a database seeded earlier keeps the old values.
+- To drive an upgrade, put the OLD images on the lane volume first (from the root checkout at main,
+  `--env-file <worktree>/.env`: the root has no .env), then `up --build` the branch.
 
 ## Portal: tests and driving (NIS-10)
 
@@ -284,7 +310,7 @@ during implementation; group by topic.
 
 - **Quarantine reason texts have three holders:** payment-file.md, `PaymentReason.java`, and
   `QUARANTINE_REASON_TEXT` in display.ts. Both copies are tested against the doc's table with the same row
-  pattern (`^\| QUARANTINED \| `CODE` \| text \|$`). A wording change edits all three, or a test fails.
+  pattern (`` ^\| QUARANTINED \| `CODE` \| text \|$ ``). A wording change edits all three, or a test fails.
 - **Intl truncates seconds:** 07:06:43Z formats as "2:06 AM" Eastern. The design's 2:07 rounded.
 - **Bank-file fields are attacker-controlled** (account id, raw amount, file name): render them as React
   text only, and show `amountRaw` raw in mono, so "12O.50" is visibly wrong.
@@ -331,6 +357,12 @@ during implementation; group by topic.
   `serve sftp` (measured: a killed client left 32 KB of 116 KB), and an upload closed early is all
   committed. Guard: upload as `.NAME.part`, rename when complete, and have the processor take only
   `PAY-YYYYMMDD.csv` names. NIS-29's Event Grid filter needs the same name rule.
+- **The file-name rule's home is payment-file.md "The name rule" (NIS-43).** Its copies (the processor's
+  `FILE_NAME`, the payment.posted.v1 schema) are held to it by `PaymentRunServiceFileNameTest`;
+  `drop-file.sh` and NIS-29's Event Grid filter are not tested against it, so change them by hand with it.
+- **A contract states outcomes, not mechanisms.** Exit codes and logging live in the component's README;
+  the contract says what ops and the ledger see. NIS-43's counsel caught "nothing is read" for a bad
+  name: both job paths read the bytes before the name check. Promise only what the code does.
 - **expect: a one-line `expect { pat {} timeout {exit 1} }` is ONE literal pattern.** A single braced
   argument is read as a pattern list only if it spans lines. Each step then silently waits out its
   timeout, and the failure branches never run. Write multi-line blocks.
@@ -357,6 +389,15 @@ during implementation; group by topic.
   message itself; that is outside our code.*
 
 
+## Services: the Mock CIS work queue (NIS-17)
+
+- **Retry-forever vs dead-letter in Spring Kafka.** `DefaultErrorHandler.setBackOffFunction((record, e) -> …)` receives the ROOT cause (spring-kafka 3.3.16's FailedRecordTracker calls `ErrorHandlingUtils.findRootCause` first); `DeadLetters.causedBy` walks the chain anyway, which is harmless. A BackOff whose `nextBackOff` never returns STOP is never recovered to the DLT. `resetStateOnExceptionChange` is already true by default in 3.x: a record that turns from "dependency down" to "poison" gets its 3 attempts. DeadLetters sets it explicitly to pin that, and its test fails if the flag is flipped to false (deleting the line proves nothing) (corrected by NIS-58).
+- **DLT headers leak.** `DeadLetterPublishingRecoverer` copies the exception message and stack trace into `kafka_dlt-exception-message` and `-stacktrace` by default; a message can quote customer data. `excludeHeader(EX_MSG, EX_STACKTRACE)` drops those two and KEEPS `kafka_dlt-exception-fqcn` (Spring's listener wrapper) and `kafka_dlt-exception-cause-fqcn` (the root cause's class name, e.g. Refused): the cause class is the only header that says why, and a class name holds no data (corrected by NIS-58; NIS-17 round 1 F1).
+- **Postgres quotes rows.** PgJDBC's `logServerErrorDetail` (default true) puts "Failing row contains (…)" into SQLException messages. Turn it off per datasource: `spring.datasource.hikari.data-source-properties.logServerErrorDetail: false`. Set in mock-cis (NIS-17), account-service and payment-processor (NIS-58). Each is proven with a test-only CHECK and a marker, inserted through the app's own datasource.
+- **A misrouted URL is a 404 too.** Telling account-service's own not-found from a proxy's 404 needs the body: `application/problem+json` with type `https://demoutility.example/problems/not-found`. Anything else waits instead of dead-lettering.
+- **Proving an authorization guard.** With `.anyRequest().denyAll()` behind the matchers, deleting a matcher still answers 403. Prove the guard by WEAKENING it (drop the role half of AudienceAndRole) and watching the ops-admin-only tests fail.
+- **Cached service tokens in tests.** ServiceTokens caches the client-credentials token; a 401 evicts it, a 403 does not (NIS-47). To exercise a failing token endpoint, answer the lookup with 401 first.
+
 ## Services: service requests, outbox and consumers (NIS-14)
 - **Shared Kafka plumbing is `services/messaging`**: `OutboxRelay` (with an optional `Published` hook run in the
   publish transaction; a hook must be idempotent, because a failed batch rolls back and re-sends rows the broker
@@ -377,6 +418,29 @@ during implementation; group by topic.
   the account.
 - Proving a guard on `/internal/**` by deleting its matcher proves nothing: the request falls through to
   `denyAll` and is still 403. Weaken the matcher to `authenticated()` instead.
+- **`vi.clearAllMocks()` keeps `mockResolvedValueOnce` queues**: a once-value the code under test never consumed
+  is served to the NEXT test. To prove a guard by deletion cleanly, `mockReset().mockImplementation(<default>)`
+  in beforeEach (NIS-38).
+- **oidc-client-ts does not dedupe `signinSilent()`**: two concurrent calls make two refresh-token requests,
+  which a provider with refresh-token rotation can punish. The portal's adapter shares one in-flight promise
+  (`renewUser()` in `oidcClient.ts`). The library's `automaticSilentRenew` timer is OFF: it renewed outside that
+  path, so sign-out could not wait for it (NIS-38 review round 2). The `accessTokenExpiring` event still fires
+  with the timer off (`getUser()` loads it), so the adapter renews on it through `renewUser()`, which keeps an idle
+  tab's session alive. Sign-out sets a latch synchronously before its first await, so a renewal asked for in the
+  same task never starts.
+- **Library-level races need a real-library test**: a mocked UserManager cannot show that `_useRefreshToken`
+  calls `storeUser` after `removeUser`. The NIS-38 reviewer proved the sign-out races against real
+  oidc-client-ts, with MSW serving the token endpoint, in a scratch test.
+- **Dev-only static files in Vite**: `publicDir: command === 'build' ? false : 'public-dev'` serves them in
+  dev and copies nothing into dist. The MSW worker lives there (NIS-38).
+- **chrome-devtools MCP screenshots** save only under the root checkout (its workspace root); write there,
+  then `mv` into the worktree's `docs/evidence/` (NIS-38).
+- **Escape in an MUI Dialog test needs focus inside the dialog**: MUI listens for keydown on the modal, not the
+  document. When the clicked button becomes disabled, focus drops to the body, and `{Escape}` reaches nothing,
+  so a deletion proof passes vacuously. Focus an element in the dialog first (NIS-49).
+- **A "no request was sent" check needs a positive settle**: `await act(async () => {})` flushes the effects
+  where queries start, then wait for `queryClient.isFetching() === 0`. Pair it with a control that a screen
+  which DOES fetch is seen by the same settle (guard.test.tsx, NIS-49).
 
 ## Azure and Bicep (NIS-25)
 

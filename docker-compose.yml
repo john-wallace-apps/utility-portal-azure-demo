@@ -5,11 +5,11 @@
 #   Every port binds to 127.0.0.1 only: nothing here is reachable from another machine.
 # - No container_name anywhere: names come from the compose project, so stacks never collide.
 # - Profiles: each container lists the lanes that need it, plus `all` (the main stack, .env's
-#   COMPOSE_PROFILES=all). ui: nothing (it uses MSW) · data: postgres, kafka, azurite ·
-#   services: postgres, kafka, keycloak · platform: everything. The Service Bus emulator is only in
+#   COMPOSE_PROFILES=all). ui: nothing (it uses MSW) · data: postgres, kafka, azurite, sftp, keycloak,
+#   kafka-init, mock-cis, payment-watcher (what posting a dropped payment file needs; NIS-59) · services: postgres, kafka, kafka-init, keycloak · platform: everything. The Service Bus emulator is only in
 #   `servicebus-emulator`, off by default (it needs 8 GB+); locally the worker uses a real Basic
 #   namespace from .env (NIS-33).
-# - Memory: Docker Desktop has 8 GB. Every container has a mem_limit and every JVM a capped heap;
+# - Memory: Docker Desktop has 6 GB and 4 CPUs (John, 2026-12-06). Every container has a mem_limit and every JVM a capped heap;
 #   measured numbers are in docs/knowledge-base.md. Raise a limit only on evidence (an OOM kill).
 
 # The stack's portal origin: Keycloak's redirect URIs and web origin, and the gateway's CORS (NIS-21).
@@ -74,6 +74,8 @@ services:
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
       KAFKA_HEAP_OPTS: -Xms256m -Xmx512m
       KAFKA_LOG_DIRS: /var/lib/kafka/data
+      # events.md: nothing is auto-created. kafka-init (below) creates the six topics from topics.json.
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
     ports: ["127.0.0.1:${KAFKA_PORT:?}:9094"]
     volumes: [kafka-data:/var/lib/kafka/data]
     healthcheck:
@@ -81,6 +83,19 @@ services:
       interval: 5s
       timeout: 3s
       retries: 30
+
+  # NIS-62: one-shot. Creates the topics and their .dlt topics from contracts/events/topics.json (no
+  # topic name is typed here), idempotently, then exits 0. Every Kafka user waits for it to complete.
+  kafka-init:
+    build: ./local/kafka   # the Kafka image plus the compiled local/kafka/CreateTopics.java
+    profiles: [all, platform, data, services]
+    mem_limit: 256m
+    restart: "no"
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    volumes: [./contracts/events/topics.json:/kafka-init/topics.json:ro]
+    depends_on:
+      kafka: { condition: service_healthy }
 
   azurite:
     image: mcr.microsoft.com/azure-storage/azurite:3.38.0
@@ -128,7 +143,7 @@ services:
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.8
-    profiles: [all, platform, services]
+    profiles: [all, platform, services, data]   # data: the watcher's CIS token (NIS-59)
     mem_limit: 700m
     command: start-dev --import-realm
     environment:
@@ -225,9 +240,11 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       kafka: { condition: service_healthy }
+      kafka-init: { condition: service_completed_successfully }
 
   mock-cis:
     <<: *service
+    profiles: [all, platform, data]   # data: the watcher posts to its batch API (NIS-59)
     build: { context: ./services, args: { MODULE: mock-cis } }
     ports: ["127.0.0.1:${MOCK_CIS_PORT:?}:8080"]
     # NIS-16: the Mock CIS fails fast without its database and JWT settings (on purpose).
@@ -237,8 +254,20 @@ services:
       CIS_DB_USER: cis_svc
       CIS_DB_PASSWORD: ${CIS_DB_PASSWORD:-local-only-cis-db}
       SEED: ${SEED:-true}
+      # NIS-17 (agreed with Platform on the card): the work-queue consumer, the results outbox and the
+      # Account Service lookup with the mock-cis client's token (audience account-internal).
+      # On the data profile account-service does not run, so the lookup has no target there: a requested
+      # event on that stack retries until the stack comes down (NIS-58; harmless, account-service is the
+      # only producer of requested events).
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      ACCOUNT_SERVICE_INTERNAL_URL: http://account-service:8080
+      ACCOUNT_INTERNAL_TOKEN_URI: http://keycloak:8080/realms/demo-utility/protocol/openid-connect/token
+      ACCOUNT_INTERNAL_CLIENT_ID: mock-cis
+      ACCOUNT_INTERNAL_CLIENT_SECRET: ${MOCK_CIS_CLIENT_SECRET:-local-only-mock-cis}
     depends_on:
       postgres: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      kafka-init: { condition: service_completed_successfully }
 
   notification-worker:
     <<: *service
@@ -273,17 +302,24 @@ services:
       CIS_CLIENT_ID: payment-processor
       CIS_CLIENT_SECRET: ${PAYMENT_PROCESSOR_CLIENT_SECRET:-local-only-payment-processor}
       PAYMENT_FILE: ${PAYMENT_FILE:-}
+    # required: false, so `--profile job run` (stack already up, as the README says) still resolves
+    # when kafka-init's profiles are not active.
+    depends_on:
+      kafka-init: { condition: service_completed_successfully, required: false }
 
   # NIS-20: the same image as the job, run as the local WATCHER (ADR-003: no Logic Apps runtime
   # locally). It polls payments-inbox every 2s and runs each PAY-YYYYMMDD.csv blob through the same
   # path the Azure job takes, archiving it to payments-archive on exit 0 only. A worker: no web
-  # server, no health route, off the gateway. Profile all: posting needs keycloak and mock-cis.
+  # server, no health route, off the gateway. Profiles all and data (NIS-59): posting needs keycloak and mock-cis.
   payment-watcher:
     <<: *service
-    profiles: [all]
+    profiles: [all, data]
     mem_limit: 256m
     build: { context: ./services, args: { MODULE: payment-processor } }
-    healthcheck: { disable: true }
+    # No web server, so not the image's actuator check. This says RUNNING, not posting: PID 1 is java
+    # (the ENTRYPOINT execs it). It exists so `up --wait` accepts the watcher (NIS-59: Compose v5 fails
+    # the wait on a container with no healthcheck).
+    healthcheck: { test: ["CMD-SHELL", "kill -0 1"], interval: 10s, timeout: 3s, start_period: 5s, start_interval: 1s }
     environment:
       <<: *service-env
       JAVA_OPTS: -Xmx160m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k
@@ -304,6 +340,7 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       azurite: { condition: service_healthy }
+      kafka-init: { condition: service_completed_successfully }
 
   # Optional, off by default: the emulator alone wants 8 GB+ (more than Docker has here).
   servicebus-emulator:

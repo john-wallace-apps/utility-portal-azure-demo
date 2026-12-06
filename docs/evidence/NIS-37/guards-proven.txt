@@ -1,0 +1,58 @@
+# NIS-37 guard deletion proofs, run 2026-12-06 10:20-10:24 ET at the working tree (pre-commit). Each plant edits one file, runs one test class, restores it.
+G1 started_at NOT NULL: exit=1
+    [ERROR] Tests run: 33, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 5.250 s <<< FAILURE! -- in com.demoutility.dbschema.ConstraintsTest
+    [ERROR]   ConstraintsTest.aRunHasAStartTime:212
+G2 status_reason check: exit=1
+    [ERROR] Tests run: 33, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 5.865 s <<< FAILURE! -- in com.demoutility.dbschema.ConstraintsTest
+    [ERROR]   ConstraintsTest.aStatusReasonIsKnownAndOnlyOnARejectedRun:219
+G3 amount_posted widen: exit=1
+    [ERROR] Tests run: 33, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 7.155 s <<< FAILURE! -- in com.demoutility.dbschema.ConstraintsTest
+    [ERROR]   ConstraintsTest.theRunTotalHoldsManyMaximumSizeRows:232
+G4 correlation_id check: exit=1
+    [ERROR] Tests run: 33, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 6.621 s <<< FAILURE! -- in com.demoutility.dbschema.ConstraintsTest
+    [ERROR]   ConstraintsTest.aCorrelationIdIsThirtyTwoHex:250
+G5 reject_reason_code check: exit=1
+    [ERROR] Tests run: 33, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 7.416 s <<< FAILURE! -- in com.demoutility.dbschema.ConstraintsTest
+    [ERROR]   ConstraintsTest.aRejectReasonIsOneOfTheApiEnum:244
+G6 activity file_name: exit=1
+    [ERROR] Tests run: 33, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 8.367 s <<< FAILURE! -- in com.demoutility.dbschema.ConstraintsTest
+    [ERROR]   ConstraintsTest.aPaymentFeedRowNamesItsFile:258
+G7 work_item reason_code: exit=1
+    [ERROR] Tests run: 33, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 7.259 s <<< FAILURE! -- in com.demoutility.dbschema.ConstraintsTest
+    [ERROR]   ConstraintsTest.aWorkItemRejectReasonIsOneOfTheApiEnum:284
+G8 work_item rejection: exit=1
+    [ERROR] Tests run: 33, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 8.612 s <<< FAILURE! -- in com.demoutility.dbschema.ConstraintsTest
+    [ERROR]   ConstraintsTest.aRejectedWorkItemSaysWhyAndOnlyThen:290
+G9 work_item order number: exit=1
+    [ERROR] Tests run: 33, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 8.918 s <<< FAILURE! -- in com.demoutility.dbschema.ConstraintsTest
+    [ERROR]   ConstraintsTest.anOrderNumberExactlyWhenConfirmed:297
+G10 decided_by enum (V1, was masked): exit=1
+    [ERROR] Tests run: 33, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 9.488 s <<< FAILURE! -- in com.demoutility.dbschema.ConstraintsTest
+    [ERROR]   ConstraintsTest.decidedByIsAutoOrClerkNeverAPerson:137
+G11 rejection 2nd clause (V1, F6): exit=1
+    [ERROR] Tests run: 33, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 9.669 s <<< FAILURE! -- in com.demoutility.dbschema.ConstraintsTest
+    [ERROR]   ConstraintsTest.aRejectedRequestSaysWhyAndOnlyThen:182
+G12 seed meterAccess (account): exit=1
+    [ERROR] Tests run: 17, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 9.704 s <<< FAILURE! -- in com.demoutility.dbschema.SeedTest
+    [ERROR]   SeedTest.theSeededRequestConformsToTheApi:94 [account SR-10311 payload]
+G13 seed meterAccess (cis): exit=1
+    [ERROR] Tests run: 17, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 11.30 s <<< FAILURE! -- in com.demoutility.dbschema.SeedTest
+    [ERROR]   SeedTest.theSeededRequestConformsToTheApi:97 [cis SR-10311 payload]
+G14 column grant seen (plant a grant): exit=1
+    [ERROR] Tests run: 26, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 11.15 s <<< FAILURE! -- in com.demoutility.dbschema.GrantsTest
+    [ERROR]   GrantsTest.theOnlyCrossSchemaRightsAreCisReadingTheTwoRunTables:95
+G15 enum drift (API gains a code): exit=1
+    [ERROR] Tests run: 33, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 11.67 s <<< FAILURE! -- in com.demoutility.dbschema.ConstraintsTest
+    [ERROR]   ConstraintsTest.everyApiEnumValueIsAccepted:331 [service_request NO_ACCESS]
+status after:  M services/account-service/src/main/resources/db/seed/R__seed.sql
+ M services/account-service/src/test/java/com/demoutility/account/BillingReadsTest.java
+ M services/db-schema-tests/src/test/java/com/demoutility/dbschema/ConstraintsTest.java
+ M services/db-schema-tests/src/test/java/com/demoutility/dbschema/GrantsTest.java
+ M services/db-schema-tests/src/test/java/com/demoutility/dbschema/SchemaFixture.java
+ M services/db-schema-tests/src/test/java/com/demoutility/dbschema/SeedTest.java
+ M services/mock-cis/src/main/resources/db/seed/R__seed.sql
+?? docs/evidence/NIS-37/
+?? services/account-service/src/main/resources/db/migration/V2__api_checks.sql
+?? services/mock-cis/src/main/resources/db/migration/V2__api_checks.sql
+?? services/payment-processor/src/main/resources/db/migration/V2__api_checks.sql
+

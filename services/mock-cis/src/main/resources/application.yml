@@ -10,6 +10,33 @@ spring:
     password: ${CIS_DB_PASSWORD}
     hikari:
       maximum-pool-size: 5
+      data-source-properties:
+        # Class 4 (NIS-17 counsel, Risk F1): the driver otherwise puts the server's Detail ("Failing row
+        # contains (...)", which can hold a work item's addresses) in every SQLException message.
+        logServerErrorDetail: false
+  kafka:
+    # Locally the compose broker; in Azure Event Hubs' Kafka endpoint, its auth through
+    # spring.kafka.properties.* from env (SPRING_KAFKA_PROPERTIES_...), never a literal here.
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      properties:
+        enable.idempotence: true
+        delivery.timeout.ms: ${KAFKA_DELIVERY_TIMEOUT_MS:30000}
+        request.timeout.ms: ${KAFKA_REQUEST_TIMEOUT_MS:10000}
+        max.block.ms: ${KAFKA_MAX_BLOCK_MS:10000}
+    consumer:
+      # Consumer groups are named after the consuming service (events.md).
+      group-id: mock-cis
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    listener:
+      # Compose creates the topics (kafka-init, NIS-62); a broker without them must still not stop startup.
+      missing-topics-fatal: false
   flyway:
     # Flyway runs as the owning login; db/seed is added only when SEED=true (FlywaySeedConfig).
     schemas: cis
@@ -28,6 +55,23 @@ management:
         enabled: true
 demo:
   seed: ${SEED:false}
+  outbox:
+    poll-ms: ${OUTBOX_POLL_MS:500}
+    send-timeout: ${OUTBOX_SEND_TIMEOUT:10s}
+  auto-confirm:
+    poll-ms: ${AUTO_CONFIRM_POLL_MS:1000}
+  # A lookup that is down is retried at these steps, the last repeating forever (events.md: 1 s, 10 s, 60 s).
+  lookup-retry-ms: ${LOOKUP_RETRY_MS:1000,10000,60000}
+  # The Account Service's /internal lookup (contracts/account-internal.openapi.yaml): internal ingress,
+  # never APIM. All but the scope are required: a blank value stops startup.
+  account-internal:
+    base-url: ${ACCOUNT_SERVICE_INTERNAL_URL:}
+    token-uri: ${ACCOUNT_INTERNAL_TOKEN_URI:}
+    client-id: ${ACCOUNT_INTERNAL_CLIENT_ID:}
+    client-secret: ${ACCOUNT_INTERNAL_CLIENT_SECRET:}
+    # Blank locally (Keycloak maps the audience by client); Entra: api://<account-internal app>/.default.
+    token-scope: ${ACCOUNT_INTERNAL_SCOPE:}
+    timeout: ${ACCOUNT_INTERNAL_TIMEOUT:5s}
   jwt:
     # All required: a blank value stops startup (service-security ServiceJwt).
     issuer-uri: ${JWT_ISSUER_URI:}

@@ -23,7 +23,7 @@ It then logs one summary line, `payment job: result=… run=… status=… rows=
 | Exit | Meaning | What to do |
 |---|---|---|
 | 0 | Nothing left undone. Either the run finished (POSTED, NEEDS_REVIEW or REJECTED), the file is a **duplicate run** (its name is already a finished run; nothing was read or sent), or no file was given. | Archive the file. |
-| 1 | Work left undone. One of: the CIS refused or failed (the run stays **RUNNING**); events are still in the outbox; the file name is not `PAY-YYYYMMDD.csv`; the file could not be read; or a different file arrived under a RUNNING run's name. | Re-run with the **same bytes** to finish. Never archive. |
+| 1 | Work left undone. One of: the CIS refused or failed (the run stays **RUNNING**); events are still in the outbox; the file could not be read; a different file arrived under a RUNNING run's name; or the file name is not `PAY-YYYYMMDD.csv` (refused before a run exists; only the name's length is logged). | Re-run with the **same bytes** to finish. A bad name never finishes: rename the file to `PAY-YYYYMMDD.csv` and drop it again (`docs/contracts/payment-file.md`). Never archive. |
 
 ## Rules it keeps (class 3: a payment posts once; every row of a finished run has one outcome)
 
@@ -65,7 +65,7 @@ One path for a blob, `InboxRun`, used by the Azure job (`PAYMENT_SOURCE=blob`) a
    A crash between the copy and the delete leaves a second archive copy on the next pass (a duplicate
    run). That is harmless.
 
-**The watcher** (`PAYMENT_WATCH=true`, compose service `payment-watcher`, profile `all`) polls the inbox
+**The watcher** (`PAYMENT_WATCH=true`, compose service `payment-watcher`, profiles `all` and `data`) polls the inbox
 and runs each blob whose name is `PAY-YYYYMMDD.csv`, in name order. It never reads another name. In
 particular it skips an upload still under its `.PAY-….csv.part` name: a partial file must never become a
 run, because its missing rows could then never post (the full file would be a duplicate run). Uploaders
