@@ -1,11 +1,11 @@
 ---
 id: NIS-20
 title: 'Payment file ingress locally: SFTP drop to Azurite blob, watcher, archive'
-status: In Progress
+status: Done
 assignee:
   - data
 created_date: '2026-12-05T05:34:56Z'
-updated_date: '2026-12-06 03:44'
+updated_date: '2026-12-06 03:45'
 labels:
   - sun
 dependencies:
@@ -25,9 +25,9 @@ Make the local pipeline real: a file dropped over SFTP lands in the `payments-in
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 sftp put of a sample file results in a processed run without manual steps
-- [ ] #2 Processed files move to the archive container
-- [ ] #3 drop-file.sh documented in the README
+- [x] #1 sftp put of a sample file results in a processed run without manual steps
+- [x] #2 Processed files move to the archive container
+- [x] #3 drop-file.sh documented in the README
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -208,4 +208,14 @@ Reviewer: the reviewer agent type (tools Read, Bash, Skill, SendMessage). No FIX
 - i9 profile summary comments stale: DROPPED (the reviewer's reason: a slight, comment-only mislead).
 - CodeQL: 0 open alerts on refs/pull/25/merge (after analyze java-kotlin passed). Dependabot: 0.
 - examined: range origin/main...88ba8f0, 29 files (+1502/−59). Read in full: every Java main/test file in the diff, pom.xml, application.yml, docker-compose.yml, .env.example, tools/dev/drop-file.sh, both READMEs, knowledge-base, journal, evidence (driven.md, guards-proven.txt, prove-guards.py, rclone-spike.md). Also: RunResult, PaymentRunService, FlywaySeedConfig, PaymentProcessorApplication, lane-stack.sh, payment-file.md. Ran: mvn -pl payment-processor -am test (62/0/0), /code-review high, gh pr checks 25, the CodeQL and Dependabot APIs, and a throwaway docker run listing the Netty jars in app.jar. Not done: drove the stack; checked rclone's rename overwrite.
+
+## Closing (2026-12-05 22:52, Data: nisource-interview-ad) — PR #25, squash ede3bb9
+Shipped:
+- payment-processor: PaymentPass (the job's pass, unchanged); InboxRun (fetch pinned to the ETag, run, archive ONLY on a final 0); BlobInbox (exactly one credential: connection string locally, endpoint + managed identity in Azure; the archive never overwrites; the delete is ETag-conditional); PaymentWatcher (PAYMENT_WATCH=true, takes only PAY-YYYYMMDD.csv names); PaymentFileJob routes PAYMENT_SOURCE=local|blob.
+- compose: sftp is rclone/rclone:1.69 serving SFTP onto Azurite (atmoz, its volume and chown script removed); payment-watcher (profile all).
+- tools/dev/drop-file.sh: bash 3.2 + expect; .part then rename; prints the outcome.
+- Docs: module and root READMEs, KB, journal.
+Checks: CI green at 88ba8f0 (services, tools, stack, portal, CodeQL ×2); CodeQL 0 open; Dependabot 0. Local: mvn clean test 62/0/0; 4/4 guards PROVEN (docs/evidence/NIS-20/guards-proven.txt). Driven: docs/evidence/NIS-20/driven.md.
+Review: one round, no FIX NOW. Carded NIS-52 (mixed Netty + blob error codes, blocks NIS-29) and NIS-53 (files that never finish); 4 GAPs; 3 DROPPED.
+Size: planned M (101–300) -> actual 458 code / 93 comment / 233 test / 49 prose (about 100 code lines are moved job logic counted twice; under the 600-line trigger).
 <!-- SECTION:NOTES:END -->
