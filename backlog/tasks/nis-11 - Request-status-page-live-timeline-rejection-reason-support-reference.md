@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05T05:34:51Z'
-updated_date: '2026-12-06 00:41'
+updated_date: '2026-12-06 00:42'
 labels:
   - sun
 dependencies:
@@ -34,6 +34,28 @@ The status timeline from the design, driven by `GET /api/service-requests/{id}`:
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
+Plan, revision 2 (UI / nisource-interview-77, 2026-12-05 19:42). It follows the counsel synthesis and John's "1. yes" (NIS-44 first, now Done in PR #18). Revision 1 is kept below; these lines override it where they differ.
+
+**What changed from revision 1.**
+- **States through QueryPanel.** The page renders its content through `QueryPanel` (NIS-44's one home for loading, error and refresh-failed). QueryPanel gains one option, `notFound?: string`: an ApiError 404 with no data shows that fixed sentence (info, not a warning) and no Try again. NIS-12 can reuse it. The back link ("← Back to overview") sits outside the panel, so every state has a way out.
+- **Poll.** `pollInterval(data, error)` is exported from `src/requests/queries.ts` as a pure function and unit-tested. It returns false at a final status (`!isOpen`), false on an error with no data (a 404 or a failed first load), and otherwise 3000. A failed poll while the timeline is shown keeps polling under QueryPanel's "Couldn't refresh your request status." (it heals itself; Try again is there too). Retries come from NIS-44's defaults: a 404 is not retried, a 5xx or network failure once.
+- **Labels.** `TIMELINE_STEP_TEXT = { ...REQUEST_STATUS_TEXT, CHECKED: 'Address and dates checked', CONFIRMED: 'Confirmed' }` in display.ts, overriding only the two the design words differently, with a comment. timeline.ts appends " · email sent" to the Confirmed row when notifyEmail is true.
+- **The artboard's strings.** "<time> · from the customer portal" on Submitted, "Not yet" on pending rows, "Usually within a few minutes" on the waiting row, and "Quote this reference if you call us:" above the reference.
+- **FOR SUPPORT shows in every loaded state.** CHANGE OR CANCEL shows only while open.
+- **The rejection reason shows once,** in an error Alert above the timeline. The REJECTED row shows "Rejected by billing system" and its time.
+- **Tests.** The poll decision is tested as a pure function. One MSW test on real timers has a handler that advances SENT_TO_BILLING → CONFIRMED per call (AC1), then counts GETs over one extra interval after CONFIRMED (AC2). There are no fake timers. NewRequestPage.test.tsx has six "Request status" waits (not five), which move to the new heading.
+- **For the implementer** (Risk steward): every call goes through api.request with the encoded id as the only identifier; reasonText and error detail are plain text, never logged; the PR screenshot uses MSW sample data only.
+
+**NOT DOING (added).**
+- A "Start a new request" link on a rejected request. If we do nothing: the customer uses SERVICE REQUESTS in the nav.
+- START and STOP examples in the contract. If we do nothing: their details card is tested with hand-written responses typed by the generated schema.
+- Meter access phone and notes, and the final reading choice. If we do nothing: the details card shows addresses, dates and updates, as the artboard does.
+
+**Size band.** M; estimate ~300 code lines (Pragmatist: 280-340). Re-plan trigger about 600 lines, or review round 3.
+
+---
+Revision 1:
+
 Plan (UI / nisource-interview-77, 2026-12-05 16:20)
 
 **Still wanted?** Yes. Without it, /requests/{id} stays a placeholder: the wizard (NIS-10) and Overview's VIEW STATUS / DETAILS links land there, and the demo's live moment (a clerk confirms, the customer's timeline moves) has no screen. NIS-23 and NIS-30 wait on it.
