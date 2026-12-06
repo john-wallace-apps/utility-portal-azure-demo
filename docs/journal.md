@@ -350,3 +350,8 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
 - Picked up Data from nisource-interview-ad (live handoff). The test-database bootstrap now has one holder. db-schema-tests keeps only its own extras in SchemaFixture: the intruder login, a second bootstrap run, and Flyway as each login. Same 73 tests as main.
 - ServiceDatabase (Services agreed on the card): it rethrows the first failure; it has a public runBootstrap(); a later call naming an uncreated extra login throws. A broken bootstrap.sql now reports the psql error in every class, not "role azure_admin already exists".
 - Gotcha: `-pl db-schema-tests` without `-am` compiles against the stale test-support jar in ~/.m2 ("cannot find symbol runBootstrap"). Build with `-am`.
+
+## 2026-12-06 01:31 ET · NIS-59 (compose: the data stack posts a payment file; payment-watcher healthcheck) · Platform, nisource-interview-03
+- John: "1. yes", with the --wait fix found in NIS-48 folded in. payment-watcher now has a "running" healthcheck (kill -0 1: PID 1 is java), so Compose v5's up --wait accepts it; lane-stack up platform exits 0 again.
+- The data profile gains keycloak, mock-cis and payment-watcher: up --wait exit 0, and drop-file.sh posted PAY-20261204.csv (posted=1842 quarantined=3, ARCHIVED). 7 containers, about 1.26 GiB (1287 MiB) measured.
+- Drove the data profile under the upd-platform project (my own volumes), not upd-data: the data stack's database is Data's.

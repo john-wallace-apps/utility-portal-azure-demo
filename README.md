@@ -14,7 +14,7 @@ all data is sample data.**
 
 ### Prerequisites
 
-- **Docker Desktop with 8 GB** (Settings → Resources). The stack is capped to fit: every container has
+- **Docker Desktop with 6 GB and 4 CPUs** (Settings → Resources). The stack is capped to fit: every container has
   a `mem_limit` and every JVM a capped heap (the four services `-Xmx192m -XX:+UseSerialGC`, Kafka
   512m, Keycloak 384m). Measured use is in `docs/knowledge-base.md` ("Local stack"); the limit is
   raised only on evidence (an out-of-memory kill or swapping).
@@ -53,14 +53,16 @@ tools/dev/lane-stack.sh env <lane>     # the lane's ports, to run a service from
 A lane stack is the same `docker-compose.yml` under its own compose project (`upd-<lane>`), on its
 own port block and hostname (`http://<lane>.localhost:<port>`; cookies are per host). No container
 has a fixed `container_name`. `up` refuses if any port in the block is taken, and names what holds
-it. Run it from the lane's own worktree: it builds and serves that checkout.
+it. Run it from the lane's own worktree: it builds and serves that checkout. The `data` stack is
+the smallest that posts a dropped payment file (sftp, keycloak, mock-cis, payment-watcher on top of
+postgres, kafka, azurite; `tools/dev/drop-file.sh`).
 
 **Profiles** (what each stack starts):
 
 | Profile | Containers |
 |---|---|
 | `ui` | none (the portal uses MSW); `lane-stack.sh up ui` runs only the portal |
-| `data` | postgres, kafka, azurite, sftp (rclone onto Azurite) |
+| `data` | postgres, kafka, azurite, sftp (rclone onto Azurite), keycloak, mock-cis, payment-watcher: posts a dropped payment file (about 1.3 GiB) |
 | `services` | postgres, kafka, keycloak |
 | `platform`, `all` (main) | everything: also sftp, mailpit, jaeger, the gateway and the four services |
 | `servicebus-emulator` | the Service Bus emulator and its SQL Server; off by default, it needs 8 GB+ on its own |
