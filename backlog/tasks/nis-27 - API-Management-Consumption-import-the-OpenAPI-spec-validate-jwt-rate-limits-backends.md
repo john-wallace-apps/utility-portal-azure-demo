@@ -15,7 +15,7 @@ dependencies:
   - NIS-26
   - NIS-4
 priority: medium
-ordinal: 10000
+ordinal: 4900
 ---
 
 ## Description
