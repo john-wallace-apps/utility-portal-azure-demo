@@ -387,3 +387,9 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
 - kafka-init: a one-shot on the Kafka image that reads topics.json with Jackson and the AdminClient; creates the six (3 partitions, .dlt retention 7 days), raises a narrower stale topic, fails on a wider one. Broker auto-create off (events.md: nothing is auto-created). account-service, payment-watcher and the payment-processor job wait for it.
 - Re-plan mid-build: the Kafka image's JRE cannot run a .java source file (no jdk.compiler), so local/kafka/Dockerfile compiles it in a temurin JDK stage.
 - Driven on the platform lane stack: fresh wipe + lane-stack up exit 0 (13 containers, kafka-init Exited 0); second up a no-op; a hand-made 1-partition payments raised to 3; a 4-partition topic fails with the wipe line; a producer to an unknown topic times out and nothing is created.
+
+## 2026-12-06 11:40 ET · NIS-22 (observability: OTel agent, Jaeger, traceparent through events, JSON logs) · Platform, nisource-interview-4b
+- Taken on John's "you take it". Counsel (six seats): the plan's nginx trace-id rule worked locally only (Azure's gateway is APIM), the agent's default OTLP protocol missed Jaeger's gRPC port, and timer spans would bury the trace. John: "yes" to the re-plan: the trace id comes from the agent (Trace.java, Services agreed), ADR-010.
+- Relay (flagged): each send under its event's traceparent, Scope per row; guards proven by deletion. Driving found the relays' own SQL was a root trace per poll; re-planned to drain under an unsampled parent (Services agreed, with the fresh-root condition for rows without a traceparent).
+- Driven: one move = one trace of 35 spans across account-service, Kafka and mock-cis and back; no customer data in about 20k spans or the JSON logs. Memory limits raised for the agent.
+- Gaps routed: mock-cis AutoConfirm's root spans (Services), the payment run's per-row root spans (Data), the result event's derived span id (Services).

@@ -97,7 +97,7 @@ Every endpoint and credential comes from configuration, so the same images run i
 | File trigger | watcher in the processor | Event Grid → Logic App (Consumption) → start job |
 | Email | Mailpit (web UI shows sent mail) | logged by the worker |
 | Secrets | `.env`, gitignored | Key Vault + managed identities; no connection strings in config |
-| Tracing | OpenTelemetry Java agent → Jaeger | Application Insights (Java agent; JS SDK in the portal) |
+| Tracing | OpenTelemetry Java agent → Jaeger (OTLP gRPC) | the same agent → Container Apps' managed OpenTelemetry agent → Application Insights (ADR-010) |
 | Images | local build | Azure Container Registry |
 | Fallback | — | Cloudflare tunnel in front of the local stack (ADR-006) |
 
@@ -146,10 +146,28 @@ Every endpoint and credential comes from configuration, so the same images run i
 
 ## 6. Observability
 
-- One **correlation id** per customer action: generated at the gateway (or the portal) as a W3C
-  `traceparent`, carried into events as the CloudEvents `traceparent` extension, and shown on the
-  Status screen as the support reference.
-- Structured JSON logs with level, service, trace id and event id.
+- One **correlation id** per customer action: the W3C trace id of the request's server span, which the
+  OpenTelemetry agent continues from an incoming `traceparent` or starts itself (ADR-010). It is carried
+  into events as the CloudEvents `traceparent` extension (the outbox relay makes it current around each
+  send, so the Kafka hop continues the trace) and shown on the Status screen as the support reference.
+- Structured JSON logs (Spring Boot's logstash format) with level, logger, `trace_id` and `span_id`.
+  Ids only, never names, addresses or emails, in logs and in spans (NIS-22 checked both).
+- **The settings, the one list (NIS-22).** The agent is in every service image; everything else is env.
+
+  | Setting | Local (compose) | Azure (Container Apps, NIS-30) |
+  |---|---|---|
+  | `OTEL_EXPORTER_OTLP_ENDPOINT` | `http://jaeger:4317` | injected by the managed agent |
+  | `OTEL_EXPORTER_OTLP_PROTOCOL` | `grpc` (the agent's default is http/protobuf) | injected (gRPC) |
+  | `OTEL_SERVICE_NAME` | `spring.application.name`; `payment-watcher` set | one per app |
+  | `OTEL_LOGS_EXPORTER` | `none` (Jaeger takes traces only) | `otlp` |
+  | `OTEL_METRICS_EXPORTER` | `none` | `none` (the destination takes none) |
+  | `OTEL_PROPAGATORS` | `tracecontext` (no baggage) | `tracecontext` |
+  | `OTEL_INSTRUMENTATION_SPRING_SCHEDULING_ENABLED` | `false` (no trace per timer tick) | `false` |
+  | `LOGGING_STRUCTURED_FORMAT_CONSOLE` | `logstash` | `logstash` |
+  | `OTEL_JAVAAGENT_ENABLED` | unset (on); `false` turns the agent off | unset (on) |
+
+  Never turn on the agent's HTTP header capture (it would record `Authorization`), JDBC parameter
+  capture, or MDC and argument capture in its logback appender.
 - Health: Spring Actuator `/actuator/health` (liveness and readiness) on each service.
 
 ## 7. Where the services we are not using would fit

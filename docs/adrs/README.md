@@ -13,3 +13,4 @@ PR, never reserved first.
 | [ADR-005](ADR-005-postgres-schema-per-service.md) | One Postgres server, one schema and one database user per service |
 | [ADR-006](ADR-006-local-first-with-tunnel-fallback.md) | Build local-first; deploy to Azure Monday, with a Cloudflare tunnel as the fallback |
 | [ADR-007](ADR-007-async-confirmation-with-cis-work-queue.md) | The Mock CIS confirms service requests asynchronously through a work queue |
+| [ADR-010](ADR-010-one-otel-agent-local-and-azure.md) | One OpenTelemetry Java agent locally and in Azure; the trace id comes from the agent |
