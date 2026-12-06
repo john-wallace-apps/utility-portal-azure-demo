@@ -37,7 +37,11 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Component
 public class EventConsumers {
 
-    /** processed_event consumer names. Renaming one would re-apply every old event: never change them. */
+    /**
+     * processed_event consumer names, and the listener ids. Renaming one would re-apply every old event: never
+     * change them. NOT the consumer group: idIsGroup = false keeps both listeners in group account-service
+     * (spring.kafka.consumer.group-id; events.md names groups after the consuming service). Found driving NIS-14.
+     */
     static final String RESULTS = "account-service.service-request-results";
     static final String PAYMENTS = "account-service.payments";
 
@@ -63,7 +67,7 @@ public class EventConsumers {
         }
     }
 
-    @KafkaListener(id = RESULTS, topics = Topics.SERVICE_REQUEST_RESULTS)
+    @KafkaListener(id = RESULTS, idIsGroup = false, topics = Topics.SERVICE_REQUEST_RESULTS)
     public void onResult(String value) {
         JsonNode tree = tree(value);
         String type = tree.path("type").asText("");
@@ -81,7 +85,7 @@ public class EventConsumers {
         }
     }
 
-    @KafkaListener(id = PAYMENTS, topics = Topics.PAYMENTS)
+    @KafkaListener(id = PAYMENTS, idIsGroup = false, topics = Topics.PAYMENTS)
     public void onPayment(String value) {
         JsonNode tree = tree(value);
         if (!EventTypes.PAYMENT_POSTED.equals(tree.path("type").asText(""))) {

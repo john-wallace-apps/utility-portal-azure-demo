@@ -142,6 +142,20 @@ class ConsumersTest extends AccountServiceTest {
         assertThat(status()).isEqualTo("REJECTED"); // the marker applied; the recorded confirmation never did
     }
 
+    /** events.md: the consumer group is named after the service, not after a listener id (found driving NIS-14). */
+    @Test
+    void bothListenersJoinTheServicesGroup() throws Exception {
+        send(Topics.PAYMENTS, A, posted("BANK-G-1", A));
+        await().atMost(Duration.ofSeconds(20)).until(() -> processed() == 1);
+        java.util.Properties p = new java.util.Properties();
+        p.put("bootstrap.servers", KAFKA.getBootstrapServers());
+        try (var admin = org.apache.kafka.clients.admin.AdminClient.create(p)) {
+            var groups = admin.listConsumerGroups().all().get().stream()
+                    .map(org.apache.kafka.clients.admin.ConsumerGroupListing::groupId).toList();
+            assertThat(groups).contains("account-service").noneMatch(g -> g.startsWith("account-service."));
+        }
+    }
+
     /** Decided stays decided (counsel R1): a REJECTED with another id after CONFIRMED changes nothing. */
     @Test
     void aLaterRejectionNeverFlipsAConfirmedRequest() throws Exception {
