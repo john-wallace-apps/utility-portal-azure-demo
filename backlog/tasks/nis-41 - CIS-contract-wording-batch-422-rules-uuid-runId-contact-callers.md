@@ -5,7 +5,7 @@ status: Later
 assignee:
   - services
 created_date: '2026-12-05 19:33'
-updated_date: '2026-12-05 19:34'
+updated_date: '2026-12-06 02:33'
 labels:
   - contract
 dependencies:
@@ -24,3 +24,9 @@ Brings contracts/cis-internal.openapi.yaml in line with what NIS-16 enforces, an
 2. runId: the yaml says "opaque"; NIS-16 AC #8 makes a non-uuid a 422. Also original.runId comes back lowercase (NIS-16 review F3).
 3. /contact says "Notification Worker only", but all three cis-internal clients share role cis.internal, so nothing enforces it. Either reword it, or plan per-caller roles (a realm and contract change). If we do nothing: a leaked Account Service or Payment Processor credential can read names and emails.
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 21:32 ET (Services, nisource-interview-4c), wording items for when this card is taken: (a) NIS-15: 503 is not listed for the billing reads; (b) NIS-14: POST /service-requests answers 503 when the CIS is down at submit, not listed; (c) NIS-14: GET /me answers 403 for a service token or a user with neither customer nor ops-admin, and lists no 403; (d) NIS-14: AC #6's 'a cis.internal token is 403' holds for audience account-internal with role cis.internal, but a token with audience cis-internal is 401 at the decoder.
+<!-- SECTION:NOTES:END -->
