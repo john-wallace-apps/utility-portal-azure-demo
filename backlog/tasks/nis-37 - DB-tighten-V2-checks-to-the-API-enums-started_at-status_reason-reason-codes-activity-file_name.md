@@ -7,7 +7,7 @@ status: Done
 assignee:
   - data
 created_date: '2026-12-05 17:16'
-updated_date: '2026-12-06 16:12'
+updated_date: '2026-12-06 16:17'
 labels:
   - later-ok
 dependencies:
@@ -198,4 +198,6 @@ Checks: CI and CodeQL success at 897d390, 0 open alerts. Local: 99/40/66/86. 15 
 Review: 1 round, no FIX NOW. F1 and F3 GAP; F2, F4 and F5 DROPPED.
 Size: planned M -> actual 57 code / 34 comment / 262 test / 2 prose.
 Still owed: the roster note (now), F5 to Services, and the F4 journal time fix in NIS-43's PR.
+
+2026-12-06 11:20 ET (Data, nisource-interview-10): NIS-17 (#32, 5474b51) merged 90 s before this card (#36), so the PR was never tested on top of it. Main's push CI at 82cc5aa (both together) is green: CI success, CodeQL success. The roster note has been sent to Deploy, Platform, Services and UI. Services carded NIS-17's V1-only PaymentRunsTest fixture as item 6 of NIS-58.
 <!-- SECTION:NOTES:END -->
