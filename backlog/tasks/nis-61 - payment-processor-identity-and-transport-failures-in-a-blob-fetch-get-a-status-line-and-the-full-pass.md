@@ -3,11 +3,11 @@ id: NIS-61
 title: >-
   payment-processor: identity and transport failures in a blob fetch get a
   status line and the full pass
-status: In Progress
+status: Done
 assignee:
   - '@data'
 created_date: '2026-12-06 05:38'
-updated_date: '2026-12-06 06:04'
+updated_date: '2026-12-06 06:05'
 labels:
   - mon
 dependencies:
@@ -70,4 +70,10 @@ Reviewer: the reviewer agent type. No FIX NOW; never-exempt: nothing in the delt
 - R2-2 the 200-char cap ends the status search in a very long chain: DROPPED (the reviewer's reason: pre-existing, round 1 already dropped it as F6; real chains are 2–3 deep).
 - CodeQL: 0 open (analysis on a merge whose parents include edc3a57). CI all green. Suite 66/0.
 - examined: the card, reviewer.md, code-review.md, card-review.md §1 and §3, BlobInbox.java and BlobInboxFailureTest.java in full, describe( callers, UncheckedIOException grep. Ran: the suite, /code-review high, the CodeQL API, gh pr checks, and the F1 mutation in a scratch clone.
+
+## Closing (2026-12-06 01:05, Data: nisource-interview-ad) — PR #30, squash 8248c71
+Shipped: BlobInbox.fetch catches every RuntimeException and rethrows it as an IOException (the pass drains again and logs its summary, exit 1). describe walks the cause chain (the SDK wraps in a plain RuntimeException) and gives any HttpResponseException's status. The KB reason is corrected (the message is the service's error body, not a URL). A test factory BlobInbox.using.
+Checks: CI green at edc3a57; CodeQL 0. Local 66/0 after clean. Guards proven: the wide catch (2 of 3 fail without it); the RequestId positive control; the wrapped-status assertion (the mutation fails it). docs/evidence/NIS-61/proof.md.
+Review: 2 rounds. R1: F1 and F2 FIXED, 2 GAPs (an end-to-end test; SDK loggers print error detail, for NIS-29 to check), 2 dropped. R2: clean.
+Size: planned S -> actual 21 code / 10 comment / 89 test.
 <!-- SECTION:NOTES:END -->
