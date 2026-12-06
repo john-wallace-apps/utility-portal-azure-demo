@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@data'
 created_date: '2026-12-06 03:43'
-updated_date: '2026-12-06 05:09'
+updated_date: '2026-12-06 05:33'
 labels:
   - mon
 dependencies:
@@ -54,3 +54,9 @@ If we do nothing: the first HTTPS or managed-identity run on Monday is also the 
 **Tests.** The full payment-processor suite stays green (the blob tests now run over the JDK client). New: an archive into a missing container logs status=404 with code ContainerNotFound, and a fetch of a missing blob logs status=404 with code BlobNotFound. Both assert that no URL or key appears in the log. Check: no io.netty jar in the built app.jar, and no azure-netty-version warning in the test log.
 **Size band.** S (up to 100). **Re-plan trigger:** about 200 lines, or review round 3.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-06 00:33 (Data): built, PR #29 at 757435a, review round 1 next. 63 tests green after clean; new log test proven by planting; no Netty in the tree, app.jar or running image; drop ARCHIVED on the rebuilt stack (docs/evidence/NIS-52/driven.md). Size S: 32 code. upd-data stack stopped (Coordinator's ask: Docker near its limit).
+<!-- SECTION:NOTES:END -->
