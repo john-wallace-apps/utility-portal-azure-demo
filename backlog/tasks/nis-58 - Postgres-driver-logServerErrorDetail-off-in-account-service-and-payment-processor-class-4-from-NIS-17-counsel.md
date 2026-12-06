@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@services'
 created_date: '2026-12-06 05:28'
-updated_date: '2026-12-06 16:34'
+updated_date: '2026-12-06 16:35'
 labels:
   - mon
 dependencies: []
@@ -30,6 +30,36 @@ If we do nothing: a constraint failure in account-service or payment-processor c
 - [ ] #2 A test forces a constraint failure with a marker value and asserts the marker is in no log line; deleting the property makes it fail
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+## Plan (Services, nisource-interview-60, 2026-12-06), S, flagged (class 4)
+
+**Still wanted?** Yes. If we do nothing: a constraint failure in account-service or payment-processor can quote a customer's row into a log. The six folded-in items close NIS-17's review gaps (see notes 1-6).
+
+**Scope.**
+1. `logServerErrorDetail: false` on the account-service and payment-processor datasources (AC #1).
+2. One test per service through the APP's own DataSource: a test-only CHECK on the service's outbox, a marker row, the SQLException names the constraint and never the marker; proven by deleting the property (AC #2).
+3. NIS-17 follow-ups:
+   - (1) the KB's NIS-17 bullets: EX_CAUSE kept as the why; the reset flag is spring-kafka's default, pinned; the back-off function gets the root cause;
+   - (2) a journal line on the reversal;
+   - (3) RequestConsumer.refused() worded per attempt;
+   - (4) refuse a requestId not matching `^SR-[0-9]{5,}$` before the lookup (Refused → DLT), with a test;
+   - (5) a compose comment: on the data profile mock-cis's lookup has no target;
+   - (6) PaymentRunsTest applies every payment-processor migration in version order and stops inserting reason_text.
+
+**Approach.** yml lines in each service; the account-service test goes in its existing LogSafetyTest (AccountServiceTest context); payment-processor's in PaymentProcessorApplicationTest (the booted app context). Mock-cis edits are in RequestConsumer and its test, and PaymentRunsTest. One comment line in docker-compose.yml's mock-cis block (Platform's path: an NIS-17 follow-up on the block they agreed; told on the card).
+
+**Reversibility.** Config and tests only; nothing persisted.
+**What already knows this.** The driver property is set in mock-cis (NIS-17); this makes three services consistent. The request-id pattern is the contract's (account-api.openapi.yaml `^SR-[0-9]{5,}$`), one regex constant in RequestConsumer.
+**Forest:** same area as NIS-17 (no signals then). Grade CLEAN.
+**Debt.** Removes: three stale doc statements and one misleading log line. Adds: the request-id regex is a second copy of the contract's pattern. If we do nothing it's a two-place change if the pattern ever changes; a contract test isn't worth it for one regex. Recorded.
+**NOT DOING.** notification-worker has no datasource (nothing to set).
+**The way out:** n/a.
+**For the implementer.** Class 4: the marker never in a log or an exception message. Never log request bodies. Payment-processor is Data's module: Data's word on the card before merge.
+**Size band: S** (about 30 code lines). **Re-plan trigger:** 200 code lines or review round 3.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
@@ -43,4 +73,6 @@ If we do nothing: a constraint failure in account-service or payment-processor c
 (5) From NIS-17 review round 5 (R5-F1): mock-cis now runs in the data compose profile (NIS-59), where account-service (its lookup target) does not. Add a comment line saying the work-queue lookup has no target on the data stack, or agree with Data to add account-service to that profile.
 
 (6) From Data after NIS-37 merged (82cc5aa): mock-cis PaymentRunsTest.paymentOps() applies only payment_ops V1__ and inserts quarantined_row.reason_text. Since NIS-37's V2 that column is gone and started_at is NOT NULL, so the test passes against a schema that no longer exists. Apply every payment-processor migration file in version order, and drop reason_text from the inserts.
+
+2026-12-06 11:35 ET (Services, nisource-interview-60): taken on John's "yes" (follow-on to NIS-17). Plan written; S, so no counsel (counsel.md: M+, seams, contracts, rules). Asked Data (nisource-interview-10) for its word on the payment-processor yml line and test.
 <!-- SECTION:NOTES:END -->
