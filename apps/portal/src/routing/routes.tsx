@@ -4,8 +4,8 @@ import { CustomerLayout } from '../layout/CustomerLayout';
 import { OpsLayout } from '../layout/OpsLayout';
 import { AuthCallbackPage } from '../pages/AuthCallbackPage';
 import { BillingPage } from '../pages/billing/BillingPage';
-import { PlaceholderPage } from '../pages/PlaceholderPage';
 import { OverviewPage } from '../pages/overview/OverviewPage';
+import { PaymentRunsPage } from '../pages/ops/PaymentRunsPage';
 import { WorkQueuePage } from '../pages/ops/WorkQueuePage';
 import { NewRequestPage } from '../pages/requests/NewRequestPage';
 import { RequestStatusPage } from '../pages/requests/RequestStatusPage';
@@ -46,7 +46,7 @@ export const sections: Section[] = [
     access: 'ops-admin',
     layout: OpsLayout,
     routes: [
-      { path: '/ops/payment-files', element: <PlaceholderPage title="Payment file runs" card="NIS-13" /> },
+      { path: '/ops/payment-files', element: <PaymentRunsPage /> },
       { path: '/ops/work-queue', element: <WorkQueuePage /> },
     ],
   },
