@@ -48,6 +48,9 @@ grep -E "value: '[^']*(AccountKey=|SharedAccessKey|[Pp]assword=)" <<<"$envlines"
 # written on one line or several, fails here (review F2).
 perl -0ne "exit 1 if /name:\s*(dbSecret|'[a-z][a-z0-9-]*')\s*,?\s*value:/" "$APPS" || bad "1: a container secret has a value, not a keyVaultUrl"
 SECRETS='[.. | objects | select(has("identity") and has("name") and (has("keyVaultUrl") or has("value")))]'
+# Every element of every literal secrets array, whatever its key order (review r2 F2).
+q '[.. | objects | select((.secrets | type) == "array") | .secrets[]] | length >= 3 and all(has("keyVaultUrl") and (has("value") | not))' \
+  || bad "1: a container secret in a secrets array is not a Key Vault reference"
 q "$SECRETS | length >= 3 and all(has(\"keyVaultUrl\") and (has(\"value\") | not))" \
   || bad "1: a container secret is not a Key Vault reference (or fewer than three found)"
 grep -Eq 'SharedAccessKey=[A-Za-z0-9+/]{43}=|AccountKey=[A-Za-z0-9+/]{86}==' "$M" && bad "1: a key value in the template"

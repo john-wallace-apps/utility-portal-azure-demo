@@ -5,9 +5,9 @@ PROVEN  storage-sharedkey -> FAIL: 2: storage shared key or public access is on,
 PROVEN  acr-admin -> FAIL: 2: ACR admin user is on
 PROVEN  kv-rbac -> FAIL: 2: Key Vault is not in RBAC mode
 PROVEN  env-plain-password -> FAIL: 1: a PASSWORD/SECRET/KEY env var is a plain value, not a Key Vault-backed secretRef
-PROVEN  secret-not-kv -> FAIL: 1: a container secret is not a Key Vault reference (or fewer than three found)
-PROVEN  output-secret -> ERROR: <copy>/infra/main.bicep(136,1) : Error outputs-should-not-contain-secrets: Outputs should not contain secrets. Found possible secret: output name 'POSTGRES_PASSWORD' suggests a secret [https://aka.ms/bicep/linter-diagnostics#outputs-should-not-contain-secrets]
-PROVEN  list-keys -> ERROR: <copy>/infra/resources.bicep(291,30) : Error outputs-should-not-contain-secrets: Outputs should not contain secrets. Found possible secret: function 'listCredentials' [https://aka.ms/bicep/linter-diagnostics#outputs-should-not-contain-secrets]
+PROVEN  secret-not-kv -> FAIL: 1: a container secret in a secrets array is not a Key Vault reference
+PROVEN  output-secret -> ERROR: <copy>/infra/main.bicep(138,1) : Error outputs-should-not-contain-secrets: Outputs should not contain secrets. Found possible secret: output name 'POSTGRES_PASSWORD' suggests a secret [https://aka.ms/bicep/linter-diagnostics#outputs-should-not-contain-secrets]
+PROVEN  list-keys -> <copy>/infra/resources.bicep(299,30) : Error outputs-should-not-contain-secrets: Outputs should not contain secrets. Found possible secret: function 'listCredentials' [https://aka.ms/bicep/linter-diagnostics#outputs-should-not-contain-secrets]
 PROVEN  broad-role -> FAIL: 3: a broad role (b24988ac-6180-42e0-ab88-20f7382d2482) is assigned
 PROVEN  foreign-role -> FAIL: 3: role or id acdd72a7-3385-48ef-bd42-f606fba81ae7 is not in modules/roles.bicep
 PROVEN  consumer-sends-src -> FAIL: 3: a consumer's Send is not on the topic's DLT
@@ -21,3 +21,11 @@ PROVEN  log-cap -> FAIL: 4: no 1 GB/day log cap
 PROVEN  kv-retention -> FAIL: 4: Key Vault retention not 7 days
 PROVEN  budget-email -> FAIL: 4: an empty budget email is allowed
 PROVEN  topics-not-loaded -> FAIL: 3: the Event Hubs module's topics differ from contracts/events/topics.json
+PROVEN  kv-secret-scope -> FAIL: 3: a Key Vault Secrets User grant is not on one secret
+PROVEN  blob-scope -> FAIL: 3: a Blob Data Contributor grant is not on one container
+PROVEN  sb-scope -> FAIL: 3: a Service Bus grant is not on the queue
+PROVEN  secret-with-value -> FAIL: 1: a container secret has a value, not a keyVaultUrl
+PROVEN  env-multiline -> FAIL: 1: an env entry is not one line { name: 'X', value|secretRef: ... } (a multi-line entry escapes these checks)
+PROVEN  job-image-reset -> FAIL: 4: the job's image is not kept on re-provision (a placeholder job exits 0 and posts nothing)
+PROVEN  sas-rules-no-auth -> FAIL: 2: a Service Bus with queue rules does not pass disableLocalAuth false
+PROVEN  secret-value-first -> FAIL: 1: a container secret in a secrets array is not a Key Vault reference

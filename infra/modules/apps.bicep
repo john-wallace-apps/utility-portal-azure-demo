@@ -39,7 +39,7 @@ param cisTokenScope string
 param accountServiceExists bool
 param mockCisExists bool
 param notificationWorkerExists bool
-@description('True once the job exists (azure.yaml postprovision hook): a re-provision keeps its image (NIS-28 sets the real one) instead of the placeholder, which would exit 0 and post nothing (review F4).')
+@description('True once the job exists (azure.yaml preprovision hook, from a real check): a re-provision keeps its image (NIS-28 sets the real one) instead of the placeholder, which would exit 0 and post nothing (review F4).')
 param paymentProcessorExists bool
 param minReplicas int
 

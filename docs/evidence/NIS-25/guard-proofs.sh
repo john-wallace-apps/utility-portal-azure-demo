@@ -42,3 +42,5 @@ run secret-with-value  infra/modules/apps.bicep "s/    secrets: \[\]\n/    secre
 run env-multiline      infra/modules/apps.bicep "s/      \{ name: 'CIS_DB_USER', value: 'cis_svc' \}/      {\n        name: 'CIS_CLIENT_SECRET'\n        value: 'abc123'\n      }/" "not one line"
 run job-image-reset    infra/modules/apps.bicep "s/image: paymentProcessorExists \? deployedJob!.properties.template.containers\[0\].image : placeholderJobImage/image: placeholderJobImage/" "job's image"
 run sas-rules-no-auth  infra/dev-servicebus.bicep "s/\n    disableLocalAuth: false//" "queue rules does not pass"
+# Round 2 review: F2 (a value-first secret)
+run secret-value-first infra/modules/apps.bicep "s/    secrets: \[\]\n/    secrets: [{ value: 'hunter2', name: 'cis-client-secret' }]\n/" "secrets array is not a Key Vault"
