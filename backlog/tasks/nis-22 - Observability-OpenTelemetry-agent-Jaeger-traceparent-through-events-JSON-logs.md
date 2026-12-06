@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:57Z'
-updated_date: '2026-12-06 16:48'
+updated_date: '2026-12-06 16:52'
 labels:
   - sun
 dependencies:
@@ -85,4 +85,19 @@ One trace from the portal's request through the Account Service, Kafka, the Mock
 Counsel: Investigator running. Waiting on Services' agreement for services/Dockerfile and services/messaging.
 
 2026-12-06 11:48 ET, SEAM (Services, nisource-interview-60), copied: "agreed to NIS-22 (observability) editing (1) services/Dockerfile (OTel agent 2.34.0, pinned sha256, -javaagent, all settings from env, OTEL_JAVAAGENT_ENABLED=false to turn it off) and (2) services/messaging OutboxRelay (the payload's CloudEvents traceparent made the current context before kafka.send; any failure sends exactly as today; opentelemetry-api only). Two notes for the plan: (a) Make the context current with try-with-resources (Scope) around the send only, never across rows. The relay batches 100 rows in one transaction, and a leaked scope would parent row 2 under row 1's trace. (b) The relay's payload is a customer's event. Read only the traceparent field, and never log the payload or a parse message on failure (class 4; NIS-17's DeadLetters work is the precedent)." Both notes taken into the build; (a) gets a test (row 2 not parented by row 1).
+
+## Senior Counsel — plan (2026-12-06)
+**Seats:** Investigator; core four; Operator (Azure export via Container Apps, the Log Analytics cap, traced timers); Compliance and security (customer data in logs, spans, the outbox payload). Reports: docs/evidence/NIS-22/counsel/ (ride in the PR). Worktree clean before and after (only the reports added).
+**Facts that changed the plan:** (1) the agent's default OTLP protocol is http/protobuf since 2.0; 4317 is Jaeger's gRPC port, so as planned Jaeger stays empty. (2) Azure has no nginx (APIM) and the portal sends no traceparent, so there the agent's server span and Trace.idFrom start DIFFERENT trace ids: the plan's nginx rule works locally only. (3) architecture.md:100 names the Application Insights Java agent for Azure; the plan departs from it unannounced. (4) Spring scheduling instrumentation traces every timer run: three relay loops at 500 ms plus AutoConfirm at 1 s (about 5 traces/s, estimate). (5) the card description still said unflagged/no counsel. (6) payment-watcher (256m) is a fifth JVM.
+**Agreement (all who spoke to it):** `OTEL_EXPORTER_OTLP_PROTOCOL=grpc`; `OTEL_INSTRUMENTATION_SPRING_SCHEDULING_ENABLED=false`, then measure idle spans/min (re-plan if parentless JDBC roots remain); the relay change as planned with Services' notes, guard = catch around the extract only, never the send, Scope per row; measure all five JVMs under a move and a payment run; only the relay is flagged (Dockerfile, compose, docs verified by driving).
+**Re-frame (UA, Architect, Pragmatist):** make the agent's current span the one source of trace and span ids: Trace.idFrom and Trace.parent read Span.current() when valid, today's logic as fallback; DROP the nginx rule. Works with nginx, APIM or no header; parent span ids become real. About 10 lines in Services' Trace.java (needs their agreement).
+**Security and Risk (class 4, not a split yet, a test):** the agent records exception.message/stacktrace on spans (Kafka process spans, JDBC), which our log tests never see. AC2 extends to spans: drive markers (move body and notifyEmail marker, a 400, a 422, a poison event, a payment run), grep Jaeger /api/traces for marker, email, Bearer, password; zero hits on the card. If a marker appears: John chooses (fix here, or card at high blocking NIS-30's export). Also `OTEL_PROPAGATORS=tracecontext` (no baggage); keep capture defaults (no header, JDBC parameter or MDC capture) and write them down.
+**Splits:** none on values. No safety split.
+**Slope:** clean once the nginx rule goes (a source of ids removed, not added).
+**Recommendation, ranked:** 1 the re-frame (Trace.java from Span.current, no nginx); 2 grpc + scheduling off + propagators, measured; 3 AC2 over spans, driven; 4 relay test (good, bad x3, good: all sent once in order; row 2 not parented by row 1; catch deleted fails it); 5 docs: edit architecture §4 row and §6 in place (§6 is the one list of OTEL_* settings), ADR-010 records the departure from the AI Java agent, the preview API risk, and the way out (AI Java agent via the existing APPLICATIONINSIGHTS_CONNECTION_STRING).
+**Dropped:** Pragmatist's 8 PM time box (kept as judgement, not a rule); mock-cis ResultEvents keeping the request's span id (Services' optional; the re-frame covers account-service); account-api.md:43 response traceparent (routed to Services as contract drift, not built here); Operator's NIS-30 alert and KQL evidence (Deploy's card, passed on).
+**Mechanism:** none new; the Investigator caught the protocol and APIM gaps, as designed.
+changed: trace ids come from the agent, not nginx; AC2 covers spans; three env lines; ADR-010.
+became: one source of ids in every environment; a driven span-leak check before Azure export.
+counsel paid: yes (the Azure split and an empty Jaeger, both found before code).
 <!-- SECTION:NOTES:END -->
