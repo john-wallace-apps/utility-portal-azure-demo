@@ -3,11 +3,11 @@ id: NIS-62
 title: >-
   Compose creates the Kafka topics (and their .dlt topics) from
   contracts/events/topics.json
-status: Platform
+status: In Progress
 assignee:
   - platform
 created_date: '2026-12-06 06:23'
-updated_date: '2026-12-06 06:24'
+updated_date: '2026-12-06 15:58'
 labels:
   - mon
 dependencies: []
