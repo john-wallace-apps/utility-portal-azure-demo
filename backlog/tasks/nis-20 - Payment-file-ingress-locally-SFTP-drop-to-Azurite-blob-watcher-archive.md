@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05T05:34:56Z'
-updated_date: '2026-12-06 02:41'
+updated_date: '2026-12-06 02:49'
 labels:
   - sun
 dependencies:
@@ -33,78 +33,105 @@ Make the local pipeline real: a file dropped over SFTP lands in the `payments-in
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-## Plan v1 (2026-12-05 21:35, Data: nisource-interview-ad)
+## Plan v2 (2026-12-05 21:50, Data: nisource-interview-ad). On John's word, "1. yes 2. yes", to the counsel synthesis: the rclone re-frame and the class-3 partial-upload fix in this card. Plan v1 is in git history (6f1d56f).
 
-**Still wanted?** Yes. If we do nothing, Sunday's demo has no "drop a file, watch it post" step, and the Azure job (NIS-29) has no way to read a blob or archive one.
+**Still wanted?** Yes. Without it, Sunday has no "drop a file, watch it post" demo, and the Azure job (NIS-29) cannot read or archive a blob.
 
-**Re-rated: counsel YES, risk flag FLAGGED for the archive decision.** The card said "Counsel: no, unflagged". Since then the scope has grown (the 2026-12-05 note): the same source serves the Azure job, which crosses the Platform seam (compose, tools/, NIS-29's job start). Archiving a file whose run never finished leaves payment rows without an outcome, which is next to never-exempt class 3. So: core four + Operator, and each archive guard is proven by deleting it.
+**Risk flag: FLAGGED** (services/payment-processor is a flagged path; the archive decision is class-3-adjacent). **Counsel:** convened (synthesis in notes).
 
-**Scope.** The smallest version that meets the need:
-1. A **blob file source** in payment-processor: it reads one blob from the inbox container as PaymentFile(name = base name, receivedAt = the blob's creation time, bytes).
-2. An **archiver**: copies the blob to `payments-archive`, then deletes it from the inbox only if its ETag is unchanged. It runs only after a confirmed exit 0.
-3. **The job (Azure)**: with `PAYMENT_SOURCE=blob`, PAYMENT_FILE is a blob path whose last segment names the inbox blob. The job archives on 0 before it exits. An archive failure makes the exit 1, and the re-run is a DUPLICATE_RUN, then archives.
-4. **A watcher mode (local)**: `PAYMENT_WATCH=true` loops forever. Each poll (a) lands SFTP files into the inbox and (b) runs each inbox blob through the same path as the job (drain, process, drain, archive on 0).
-5. **Landing (local stand-in for Azure Blob SFTP):** `PAYMENT_LANDING_DIR` is the SFTP inbox volume. A file that has settled (mtime older than PAYMENT_LANDING_SETTLE, default 3s) is uploaded with overwrite=false, then deleted locally. If the inbox already holds that name (a run still pending), the file waits in landing. It never overwrites the bytes a RUNNING run resumes on.
-6. **Containers**: the inbox and archive are created if missing at watcher start (and by the job, idempotently).
-7. Compose: a `payment-watcher` service (profiles all/data, restart unless-stopped), with sftp also in profile data and the sftp-inbox volume mounted at the landing dir. `tools/dev/drop-file.sh <file>` does an sftp put. README section.
-Done = AC #1–#3, plus the job reads and archives a blob (tested against Azurite).
+**Scope.**
+1. **SFTP lands as a blob (local).** The compose `sftp` service becomes `rclone/rclone:1.69 serve sftp` onto Azurite's `payments-inbox`. It keeps SFTP_PORT, user `demo` and SFTP_PASSWORD, with profiles all/platform/data, and stays off the gateway. The atmoz service, the sftp-inbox volume and local/sftp/chown-inbox.sh are retired, and the KB entry gets a "superseded" note.
+2. **One fetch-run-archive path** (`InboxRun.process(name) -> exit code`), used by the Azure job and the local watcher:
+   - fetch the blob (properties, then download with ifMatch(ETag)) as PaymentFile(base name, the blob's creation time, bytes) plus its ETag;
+   - run the existing pass (drain, process, drain);
+   - archive ONLY on a final code 0. The archive copies the exact bytes to `payments-archive/<UTC yyyyMMdd'T'HHmmss'Z'>/<name>` (overwrite=false), then deletes the inbox blob with ifMatch(ETag).
+   - Any exception, or a failed archive, makes the code 1 and leaves the blob in place.
+3. **Job (Azure):** `PAYMENT_SOURCE=blob`. The last segment of PAYMENT_FILE names the inbox blob (the container part is ignored). The default `local` keeps today's behaviour.
+4. **Watcher (local):** `PAYMENT_WATCH=true` polls every PAYMENT_WATCH_INTERVAL (compose: 2s).
+   - It takes ONLY names matching PaymentRunService.FILE_NAME, so a `.part` upload is never touched (class-3 guard).
+   - It logs one outcome line per blob: `watcher: file=… exit=… outcome=ARCHIVED|LEFT_IN_INBOX`.
+   - It creates the two containers only when a connection string is configured (local). The job never creates them: NIS-25's Bicep owns them.
+5. **Credentials:** exactly one of PAYMENT_STORAGE_CONNECTION_STRING (local, Azurite's public dev key in compose/.env.example only) or PAYMENT_STORAGE_ENDPOINT plus DefaultAzureCredential (Azure; AZURE_CLIENT_ID for a user-assigned identity). Both set or neither: fail at start, naming the variables, never the values. The chosen mode is logged.
+6. **tools/dev/drop-file.sh <file>** (bash 3.2, driven by /usr/bin/expect):
+   - it refuses a name that is not PAY-YYYYMMDD.csv;
+   - it puts the file as `.NAME.part`, then renames (class-3 guard);
+   - it skips host-key prompts for localhost only;
+   - it waits up to 60s for the watcher's outcome line and prints ARCHIVED / LEFT IN INBOX / NO OUTCOME.
+7. **Compose `payment-watcher`:** the same image, PAYMENT_WATCH=true, healthcheck disabled, mem 256m, profiles all/data, off the gateway.
+8. **Docs:**
+   - The module README: env table (adding AZURE_CLIENT_ID), the watcher, archive layout, the harmless second archive copy after a crash between copy and delete, and how to re-run (a new file date via generate.mjs; a re-drop is a duplicate run by contract).
+   - Root README: a drop-file.sh section.
+Done = AC #1–#3, plus the job reading and archiving a blob against Azurite.
 
-**Goal served.** Milestone 2 (Sunday): the payment pipeline demo end to end locally. It also prepares the Azure job read path for Monday (NIS-29).
+**Goal served.** Milestone 2 (Sunday): the local payment pipeline end to end. It also prepares the Azure job's read path for Monday (NIS-29).
 
-**Approach** (all new classes in `services/payment-processor/.../source/` and a new `BlobConfig`, so ProcessorConfig/OutboxRelay stay untouched for NIS-14):
-- `BlobFileSource` (read by name: getProperties → download with ifMatch(etag) so name/time/bytes are one version; also `list()` of inbox names). `BlobArchiver.archive(name, etag, bytes)`: upload to the archive as `<UTC yyyyMMdd'T'HHmmss'Z'>/<name>` with overwrite=false, then delete the inbox blob with ifMatch(etag).
-- `PaymentFileJob.execute()` is refactored into `runOnce(Supplier<PaymentFile>)` returning the code. Local vs blob is chosen by `PAYMENT_SOURCE`, and archiving happens only when code == 0 and the source is blob. The exit behaviour is unchanged when PAYMENT_SOURCE is unset (the default is local).
-- `PaymentWatcher` (ApplicationRunner, active on PAYMENT_WATCH=true; the job's runner then does nothing). It loops over poll interval PAYMENT_WATCH_INTERVAL (default 10s): land, list, runOnce per blob, archive on 0. Any exception in one blob is logged by class and leaves that blob in the inbox. A stop flag on context close makes it exit between blobs.
-- Config: `PAYMENT_STORAGE_CONNECTION_STRING` (local: Azurite's well-known dev account, from compose env, not hard-coded) OR `PAYMENT_STORAGE_ENDPOINT` + DefaultAzureCredential (Azure managed identity; no connection string in app settings). Plus `PAYMENT_INBOX_CONTAINER` (payments-inbox) and `PAYMENT_ARCHIVE_CONTAINER` (payments-archive).
-- pom: `com.azure:azure-storage-blob`, `com.azure:azure-identity` (Azure SDK BOM), and test `org.testcontainers:azure` (AzuriteContainer).
+**Approach** (Data paths unless noted):
+- `run/PaymentPass` (new): the drain–process–drain–summary logic moves out of PaymentFileJob unchanged and takes a `FileReader` (throws IOException; null = no file).
+- `source/BlobInbox` (new): fetch, archive, eligible names, createContainers.
+- `source/InboxRun` (new).
+- `PaymentWatcher` (new ApplicationRunner, `payments.watch=true`). PaymentFileJob becomes conditional on watch being off, and routes blob or local.
+- `BlobConfig` (new): built only when source=blob or watch=true.
+- pom: the Azure SDK BOM imported in the processor pom (not services/pom.xml), azure-storage-blob, azure-identity, test org.testcontainers:azure.
+- ProcessorConfig and OutboxRelay stay untouched (NIS-14).
+- Platform paths, with its agreement on this card: docker-compose.yml, .env.example, tools/dev/drop-file.sh, README.md (append), knowledge-base note (append).
 
 **Options considered.**
-- Watcher: (A, chosen) a mode in the same image: one code path, mirrors Azure (the job does one blob, the watcher loops). (B) A separate container running `docker compose run` per blob: needs the Docker socket, heavier.
-- SFTP→blob: (A, chosen) a landing loop inside the watcher. It is a few lines, uses the same SDK, and is off unless PAYMENT_LANDING_DIR is set. (B) A sync container with azcopy/az-cli: about 1 GB of image on a 4 GB shared Docker, plus a second credential path. (C) Point SFTP at the blob directly: not possible locally (Azurite has no SFTP).
-- Source selection: (A, chosen) an explicit PAYMENT_SOURCE=local|blob. (B) Infer from whether storage is configured: ambiguous, and a misconfigured local job would read the wrong place.
+- Landing: (A, chosen, spiked) rclone serves SFTP onto the blob. This removes the landing loop, the permission problem and the symlink path, and matches Azure Blob SFTP. (B) A Java landing loop plus a compose permission fix: more code in the image that never runs in Azure.
+- Partial uploads: (A, chosen) `.part` then rename, plus the FILE_NAME filter. (B) A settle timer: a guess, and the spike shows an aborted put still commits.
+- Watcher: a mode of the same image (ADR-003's one processing path), rather than a docker-run-per-blob sidecar.
 
-**Reversibility.** Archive layout `payments-archive/<timestamp>/<name>`: easy to change (NIS-29/runbook read it). Env var names are a seam with NIS-29 (Data's own card) and compose (Platform): named once, in the module README. No DB or contract change: payment-file.md already says the processor strips the blob path. Nothing persisted except blobs.
+**Reversibility.**
+- Env names and the archive layout are a seam with NIS-29 and NIS-25, named once in the module README.
+- No DB or contract change: payment-file.md already says the blob path is stripped.
+- The inbox delete is the one irreversible step: ETag-conditional, after a copy of the same bytes exists; soft delete in Azure (NIS-25 (e)).
 
 **What already knows this.**
-- Sources of a file: the SFTP inbox volume (landing), the inbox blob (watcher/job), PAYMENT_FILE (job). Event Grid's subject is NIS-29's input; we take the last path segment, as payment-file.md says.
-- Holders/deciders: "finished or not" is decided ONLY by RunResult.Kind.exitCode plus the outbox pending check in PaymentFileJob. The archiver asks that code and never re-decides. Duplicate-run detection stays in PaymentRunService (payment_run.file_name unique). receivedAt: today LocalFileSource gives mtime; blob gives creation time; PaymentFile holds it.
-- Inherited rules: resume reads the same bytes (run id = name + SHA-256), hence no overwrite in landing and an ETag-conditional delete. Archive only on 0 (README seam table). Logs carry ids, names and counts, never rows. The same image everywhere (config only).
+- Sources: the SFTP put lands as a blob (rclone locally, Blob SFTP in Azure). Event Grid's subject feeds PAYMENT_FILE (NIS-29).
+- "Finished?" is decided only by RunResult.Kind.exitCode plus the outbox pending check (PaymentPass). The archiver reads that code.
+- Duplicate runs are decided only by payment_run.file_name. The name rule is only PaymentRunService.FILE_NAME (the watcher reuses it, and drop-file.sh mirrors it for a friendly refusal).
+- Containers: Bicep in Azure, the watcher locally.
+- Inherited rules: resume reads the same bytes (run id = name + SHA-256); archive on 0 only; logs carry ids and valid names, otherwise lengths; the same image everywhere.
 
-**Forest signals and grade.** `tools/forest/forest.py` is not adopted in this repo (no such path). By hand: one concern (the archive decision) lives in one place (the exit code). The new classes read it. CLEAN.
+**Forest.** Not adopted here. By hand: CLEAN (one decider; the archiver and watcher read it).
 
-**Debt.** Adds: a second runner (watcher) beside the job, sharing runOnce, so no duplicated logic. The landing loop is local-only code in the image (off by default), so it is debt-light. It removes the README's "Not here" gap.
+**Debt.** Removes the atmoz service, its volume and chown script, and the README's "Not here" gap. Adds a second runner that shares PaymentPass and InboxRun, with no duplicated logic. drop-file.sh mirrors the name regex, which is acceptable: it is a demo nicety, and the processor stays the decider.
 
 **NOT DOING.**
-- An in-memory skip list for files that keep failing (BAD_FILE_NAME, CHANGED_FILE). If we do nothing, such a file is retried and logged every poll (10s) until someone removes it. That is acceptable noise for a demo, and the run row, not the log, is the record.
-- Multiple watcher instances. If we do nothing, two watchers could process the same blob at once. Duplicate run detection plus CIS idempotency on payment_id still post each payment once, but we run one replica (compose has no scale).
-- Managed-identity auth proven end to end: NIS-29 proves it in Azure. If we do nothing here, the endpoint+credential branch is compiled but only unit-checked locally.
-- Azurite container creation outside the processor. If we do nothing, nothing breaks: the watcher creates them.
+- A skip list for bad names: a gap card (Data, low). If we do nothing, a misnamed blob is never processed or shown to the clerk; the watcher skips it silently every poll.
+- Multiple watchers. If we do nothing, two would race on one blob, but the duplicate-run check plus the ETag delete still post once. Compose runs one.
+- Managed identity proven end to end: NIS-29 does it in Azure. If we do nothing, that branch is compiled and config-checked only.
+- A graceful stop flag. If we do nothing, a stop mid-file is a crash, and resume handles it.
 
-**The way out.** No user-facing refusal. A file stuck in landing (inbox name busy) moves on once the inbox blob is archived. The README says how to clear a stuck inbox blob.
+**The way out.** A blob left in the inbox (exit 1) is retried every poll. The README says how to remove one (the rclone sftp `rm`, or Azure Storage Explorer).
 
-**Other handlers on the same event.** None (no input handling).
+**Other handlers.** None.
 
-**Conflicts with the project's principles.** None: Azure Blob stays the store, and local Azurite proves the code first (ADR-006). The local-only landing loop is a stand-in for Azure's Blob SFTP, said so in the README.
+**Conflicts with principles.** None. Azure Blob stays the store, and Azurite proves the code (ADR-006). rclone is a local stand-in for Blob SFTP, said in the README.
 
 **For the implementer.**
-- Class 3: archive ONLY on a confirmed 0. An exception, a crash or a code of 1 leaves the blob in the inbox. The ETag-conditional delete never removes bytes a resume would need. Landing never overwrites.
-- No secret in code: the Azurite well-known key lives in compose env/.env.example only, never in Java or application.yml defaults.
-- Logs: blob name, run id, codes; never bytes or rows.
-- Don't touch ProcessorConfig/OutboxRelay (NIS-14). The pom edit is told to Services first.
-- Compose, tools/dev/drop-file.sh: Platform paths, edited through this card, Platform told.
+- Class 3: archive only on a confirmed final 0; take only FILE_NAME names; ETag on fetch and delete; overwrite=false on the archive.
+- Class 1: no key in Java/yml; the Azurite dev key only in compose/.env.example, commented as public and local-only.
+- Class 4: never log bytes or rows; log names only after FILE_NAME passes.
+- Stay off ProcessorConfig/OutboxRelay; tell Services about PaymentFileJob → PaymentPass.
 
-**Tests.** Testcontainers Azurite + the existing Harness (Postgres, Kafka, StubCis):
-- the blob source returns name/creation time/bytes;
-- the job with PAYMENT_SOURCE=blob processes and archives on 0;
-- a CIS failure (exit 1) leaves the blob in the inbox and unarchived;
-- an exception in processing leaves it;
-- an archive failure gives exit 1;
-- a changed blob (ETag) is not deleted;
-- watcher one-poll: landing uploads a settled file, skips an unsettled one, leaves a file whose name is busy in the inbox;
-- the whole loop: landing → processed → archived.
-Guards proven by deletion: (1) the code==0 check before archive; (2) the ifMatch on delete; (3) overwrite=false on landing; (4) the settle check.
+**Tests** (Testcontainers Azurite + Harness: Postgres, Kafka, StubCis):
+1. fetch returns the name, creation time and bytes;
+2. exit 0 archives (archive holds the same bytes, inbox empty);
+3. CIS 422 → exit 1, blob still in the inbox, archive empty;
+4. a pass that throws leaves the blob;
+5. a failed archive → exit 1;
+6. a blob changed after fetch is not deleted (ETag);
+7. the watcher ignores `.PAY-….csv.part` and other names;
+8. job blob mode via PAYMENT_FILE path;
+9. the credential check (both, neither).
+Guards proven by deletion:
+- (1) the code==0 check before archive;
+- (2) ifMatch on delete;
+- (3) the FILE_NAME filter in the watcher;
+- (4) overwrite=false on the archive.
+Driven: the stack up, drop-file.sh of a new-dated file → ARCHIVED, the run row, and the archive listing. drop-file.sh is checked under /bin/bash.
 
-**Size band.** M (101–300 code lines), toward the top. **Re-plan trigger:** about 600 code lines, or review round 3.
+**Size band.** M (101–300 code lines). **Re-plan trigger:** about 600 code lines (early re-check at about 400), or review round 3.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes

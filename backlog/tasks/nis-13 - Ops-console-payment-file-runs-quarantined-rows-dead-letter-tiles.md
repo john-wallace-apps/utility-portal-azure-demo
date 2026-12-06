@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05T05:34:52Z'
-updated_date: '2026-12-06 02:41'
+updated_date: '2026-12-06 02:50'
 labels:
   - sun
 dependencies:
@@ -172,4 +172,13 @@ changed:
 - kind: risk · else: code review · seat: counsel-security · file fields rendered as plain text, a literal-markup test
 became: nothing
 counsel paid: <written at Done>
+
+2026-12-05 21:50 ET (UI / nisource-interview-e2): built and driven; PR #23 open at 7bf4cf1; reviewer round 1 running.
+- Proofs by deletion:
+  - /ops/payment-files moved into the customer section: 9 tests fail, including the 3 pinned for that path.
+  - The design's "Amount isn't a number" swapped in: the AC #2 test fails.
+- Driven: ops signed in through a throwaway Keycloak, /me patched to opsAdmin; "/" landed on /ops/payment-files, and the tiles, table and quarantine rows matched the contract examples. Screenshot: docs/evidence/NIS-13/payment-runs.png.
+- Local: typecheck clean, vitest 230/230, build ok. Size 215 code / 17 comment / 142 test.
+- Beyond the plan, small: PlaceholderPage deleted (no users left); StatCard and StatNote take an opt-in warn.
+- Waiting on John: where the live ops landing check goes, since it needs NIS-14 /me (In Progress). Put to him: move it to NIS-49 with a dependency on NIS-14 (recommended), or hold this card.
 <!-- SECTION:NOTES:END -->
