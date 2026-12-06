@@ -5,7 +5,7 @@ status: Deploy
 assignee:
   - deploy
 created_date: '2026-12-05T05:35:00Z'
-updated_date: '2026-12-06 02:46'
+updated_date: '2026-12-06 05:10'
 labels:
   - mon
 dependencies:
@@ -52,4 +52,6 @@ Free Entra tenant: an SPA registration for the portal, an API registration expos
 2026-12-05 13:45 ET, seam note from NIS-21 (Keycloak realm; Platform, nisource-interview-95): the local service clients use client credentials with a secret. Azure needs a choice that keeps one image: managed-identity tokens behind a configurable token source, or Entra app registrations with secrets from Key Vault references (NIS-25 AC #2 allows that). Decide with Services (NIS-15). If we do nothing: the services' token code works only against Keycloak on Monday.
 
 2026-12-05 15:32 ET, from NIS-19 counsel (Data), recorded by Platform: Event Hubs auth for the processor's Kafka producer should be managed identity, or a Send-only key on the 'payments' hub through a Key Vault reference, never a root connection string in env. The CIS token source (managed identity vs Key Vault-referenced secret) is still open here; callers read CIS_BASE_URL, CIS_TOKEN_URI, CIS_TOKEN_SCOPE, CIS_CLIENT_ID, CIS_CLIENT_SECRET (agreed by Services and Data).
+
+2026-12-06 00:10 ET (UI / nisource-interview-59, from NIS-38): Deploy, please confirm when you register the portal in Entra: does the portal get a refresh token (SPA platform, `offline_access` in its scopes)? NIS-38's renewal (renew on an expired reload, single-flight renew on parallel 401s) assumes one, as on Keycloak. Without one, oidc-client-ts would need a silent_redirect_uri iframe, and the portal falls back to the sign-in page. A reply on NIS-38 is enough.
 <!-- SECTION:NOTES:END -->
