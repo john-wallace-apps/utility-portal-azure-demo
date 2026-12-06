@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05 21:08'
-updated_date: '2026-12-06 02:36'
+updated_date: '2026-12-06 02:39'
 labels:
   - sat
 dependencies: []
@@ -69,4 +69,12 @@ Reviewer: `reviewer` agent type. Verdict: no FIX NOW.
 - CodeQL: 0 open alerts on refs/pull/22/merge (java-kotlin, javascript-typescript analyses results=0). CI all green at fb47c4c.
 - examined: range origin/main...fb47c4c, 7 files +244/-2; lanes.md and journal diff; the 5 counsel reports; the card; reviewer.md, code-review.md, card-review.md; nis-implement §3; lanes.md 14-18; counsel.md 38,41; services/pom.xml modules; services/.dockerignore; architecture.md §8; gh pr view 22; git diff --stat/--numstat; ls -a services; grep for lanes.md parsers (none); git ls-tree fb47c4c; CodeQL alerts/analyses (GET); /code-review high. Not run: test suites (none apply).
 Round 2 covers fb47c4c..2e0c6b5: 8000f2d (services/messaging/ for Services, NIS-14) and 28820dc (F1 fix).
+
+## Review dispositions — round 2 (fb47c4c..2e0c6b5)
+Reviewer: `reviewer` agent type. Verdict: no FIX NOW. Merge of main clean (remerge-diff empty).
+- F1 journal entry and PR body omit round-2 changes (services/messaging/, architecture.md §8): PR body FIXED (edited, no new commit); journal GAP — the missing line rides with Platform's next card's journal entry. If we do nothing: the journal under-describes NIS-45 by two items; the PR and card are complete.
+- /code-review nit "edited architecture.md beyond the re-plan trigger, unrecorded": DROPPED — recorded in round-1 dispositions (F1 FIXED, 28820dc); the branch's card copy predated that board commit.
+- /code-review nit "remove §8 lane tags instead": DROPPED — settled in round 1; the pointer at §8's top says lanes.md wins.
+- CodeQL: 0 open alerts on refs/pull/22/merge. CI green at 2e0c6b5 (services, portal, tools, stack, analyze x2, CodeQL).
+- examined: reviewer.md, code-review.md, card-review.md §1-5, the card (branch and origin copies), 8000f2d and 28820dc in full, architecture.md §8, journal NIS-45 entry, services/pom.xml modules, git ls-tree origin/main services/; git diff --stat, git log, git show --remerge-diff 2e0c6b5, grep for other lane-ownership holders (none), gh pr view/checks 22, CodeQL GETs, /code-review high. Not run: test suites (none apply).
 <!-- SECTION:NOTES:END -->
