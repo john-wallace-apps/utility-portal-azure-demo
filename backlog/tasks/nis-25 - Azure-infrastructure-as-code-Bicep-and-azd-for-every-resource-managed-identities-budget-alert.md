@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - deploy
 created_date: '2026-12-05T05:34:59Z'
-updated_date: '2026-12-06 17:05'
+updated_date: '2026-12-06 17:13'
 labels:
   - mon
 dependencies:
@@ -345,4 +345,26 @@ Done: providers registered in the new sub. The old azd env was renamed locally t
 - Apps: provisioning Succeeded, Running, min 0 / max 1, a keyVaultUrl secret on the two DB apps. account-service answered 200 on its FQDN; its revision is Healthy with 1 replica. Job: Manual, retry 1, placeholder.
 - The preprovision hook ran (JOB_EXISTS set from a real check: false in the fresh env).
 Skymill teardown (John: \"yes\"): checked the target first, rg-upd-app-demo held only this card's 20 resources. Deleting the subscription budget and the group, with --subscription named. rg-upd-dev, AccountSystem and NetworkWatcherRG untouched.
+
+## Review dispositions — round 2 (0cd3d9a..cda6e04)
+Reviewer: reviewer type. Verdict: no FIX NOW. CI green on cda6e04 (tools job ran Install Bicep and test-arm: all pass). CodeQL: 0 open alerts (analysed merge f1e0639).
+- F1 a stale PAYMENT_PROCESSOR_JOB_EXISTS after azd down (PLAUSIBLE, DEFER): FIXED anyway in b1eac4a. A preprovision hook sets the flag from a real check (round 3 F1 reopens it).
+- F2 a value-first secret bypasses the guard: FIXED in b1eac4a. Every element of every literal secrets array must be keyVaultUrl, no value. Proven: secret-value-first.
+- F3 guard-proofs.out was stale: FIXED in b1eac4a. Regenerated, 31/31 PROVEN.
+- F4 dead availabilityZone param: FIXED in b1eac4a (removed). The region literal stays, documented.
+- F5 the job-image guard only checks for a mention of the flag: DROPPED (reviewer's DROP; it catches the plain revert).
+- Inner 2 (self-referencing existing job): DROPPED by the reviewer on evidence (languageVersion differs from the Event Hubs case).
+- Inner 7 (BlobInbox.java fetch wraps RuntimeException and drops the cause): ROUTED Data. It came in through the merge from NIS-61 (PR #30), outside this card.
+- examined (reviewer's list, verbatim): reviewer.md, code-review.md, card-review.md, the card, the PR body, azure.yaml, main.bicep, main.parameters.json, resources.bicep, modules/apps.bicep, eventhubs.bicep, postgres.bicep, test-arm.sh, guard-proofs.sh and .out, infra/README.md, the ADR-009 diff, ci.yml, .gitignore; gh pr view; git diff --stat; git log --first-parent; git show --remerge-diff b0f7029; test-arm, test-servicebus, guard-proofs; az bicep build of both heads plus jq; 1 mutation; secret/GUID/email grep; CodeQL alerts and analyses; gh pr checks and the tools job log; azd version; /code-review high.
+
+## Review dispositions — round 3 (cda6e04..b1eac4a)
+Reviewer: reviewer type. Verdict: one FIX NOW. Fixing it needs a round 4, a gated step: asked John.
+- F1 the preprovision hook asks the az default subscription, not azd's target, and fails open (any error sets false, and provision writes the placeholder over the real job image): OPEN, FIX NOW. Proposed, per the reviewer's smaller design: delete paymentProcessorExists, the existing lookup and the hook. The job image becomes a param from azd env PAYMENT_PROCESSOR_IMAGE (default the placeholder), which NIS-28's pipeline writes. Net deletion; no az call, no subscription question.
+- F2 the 'keep the deployed image' (*Exists=true) path never ran, a possible circular dependency (PLAUSIBLE): REJECTED on evidence. az deployment sub what-if on the Free Trial, all four *Exists=true: Succeeded, Deploy 62, Ignore 1, no circular-dependency error.
+- F3 the guard sees only literal secrets arrays: GAP. If we do nothing: a secrets list built with a ternary or concat() escapes test-arm.sh; none exists today, and review reads every one.
+- F4 the old SECRETS check is now redundant: DROPPED (reviewer's DROP); remove it when the file is next touched.
+- Inner 6 (list-keys proof line lost its ERROR: prefix): DROPPED by the reviewer (checked by hand: the build fails on the linter).
+- P1 the round 2 and 3 dispositions on the card: done here. P2 stale PR body: to fix before merge. P3 PR conflicts with main (journal and knowledge base): merge main in, no force push, before merge.
+- CodeQL: no analysis at b1eac4a yet (conflict); to read after the merge-in.
+- examined (reviewer's list, verbatim): the card, the PR body, azure.yaml, modules/postgres.bicep, modules/apps.bicep (secrets and the job section), main.bicep, main.parameters.json, resources.bicep, test-arm.sh lines 1-55, guard-proofs.sh and .out, code-review.md, card-review.md, reviewer.md; gh pr view; git diff --stat and diff; test-arm, test-servicebus, guard-proofs; two mutations in a scratch clone; az bicep build plus jq; az account show with a bogus AZURE_SUBSCRIPTION_ID; az containerapp job show (GET); CodeQL alerts and analyses; check-runs for b1eac4a; mergeable state; git merge-tree against main; /code-review high.
 <!-- SECTION:NOTES:END -->
