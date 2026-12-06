@@ -3,11 +3,11 @@ id: NIS-40
 title: >-
   DB tests: switch db-schema-tests to services/test-support ServiceDatabase;
   delete SchemaDatabase
-status: In Progress
+status: Done
 assignee:
   - data
 created_date: '2026-12-05 18:40'
-updated_date: '2026-12-06 06:41'
+updated_date: '2026-12-06 06:45'
 labels: []
 dependencies:
   - NIS-16
@@ -84,4 +84,10 @@ Built and checked locally on branch NIS-40-db-tests-service-database:
 - CodeQL: not run on 42ab0ee (the PR was not mergeable); to be read at 3a2a2d9.
 - Reviewer reproduced it at 42ab0ee: the 4 suites green (99/40/66/73), and the REVOKE plant fails GrantsTest.anyOtherLoginCannotConnect:152.
 - Examined (reviewer's list): all 9 files in the range; bootstrap.sql:40; GrantsTest:140-160; the card and plan; reviewer.md, code-review.md, card-review.md, nis-implement §3; gh pr view, git diff, grep of SchemaDatabase and ensurePrepared callers, git merge-tree, gh api pulls/check-runs/code-scanning, gh pr checks; a full suite run and the plant in a scratch clone; /code-review high.
+
+2026-12-06 01:45 ET (Data, nisource-interview-10): Done. PR #34 squash-merged as a7906d7 (--match-head-commit 3a2a2d9).
+Shipped: db-schema-tests now prepares its database through test-support's ServiceDatabase, so the test bootstrap has one holder. SchemaFixture keeps only the schema tests' extras: the intruder login, a second bootstrap run, Flyway as each login, and the assertion helpers. SchemaDatabase is deleted. ServiceDatabase now rethrows the first failure, has a public runBootstrap(), and throws when a later call names an extra login the first call did not create (Services agreed).
+Checks: CI success and CodeQL success at 3a2a2d9, 0 open alerts (analysis of refs/pull/34/merge, 0 results). Local at 42ab0ee: account-service 99, mock-cis 40, payment-processor 66, db-schema-tests 73, all green. The REVOKE plant fails GrantsTest.
+Review: 1 round. F1 FIXED (journal conflict, rebase only); F2 and F3 GAP.
+Size: planned S -> actual 32 code / 14 comment / 285 test / 0 prose (journal excluded).
 <!-- SECTION:NOTES:END -->

@@ -1,11 +1,11 @@
 package com.demoutility.dbschema;
 
-import static com.demoutility.dbschema.SchemaDatabase.ADMIN;
-import static com.demoutility.dbschema.SchemaDatabase.SCHEMA_OF;
-import static com.demoutility.dbschema.SchemaDatabase.assertRefused;
-import static com.demoutility.dbschema.SchemaDatabase.connect;
-import static com.demoutility.dbschema.SchemaDatabase.inRolledBackTx;
-import static com.demoutility.dbschema.SchemaDatabase.queryOne;
+import static com.demoutility.dbschema.SchemaFixture.ADMIN;
+import static com.demoutility.dbschema.SchemaFixture.SCHEMA_OF;
+import static com.demoutility.dbschema.SchemaFixture.assertRefused;
+import static com.demoutility.dbschema.SchemaFixture.connect;
+import static com.demoutility.dbschema.SchemaFixture.inRolledBackTx;
+import static com.demoutility.dbschema.SchemaFixture.queryOne;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -31,7 +31,7 @@ class GrantsTest {
 
     @BeforeAll
     static void prepare() throws Exception {
-        SchemaDatabase.ensurePrepared();
+        SchemaFixture.ensurePrepared();
     }
 
     static Stream<Arguments> loginBySchema() {
