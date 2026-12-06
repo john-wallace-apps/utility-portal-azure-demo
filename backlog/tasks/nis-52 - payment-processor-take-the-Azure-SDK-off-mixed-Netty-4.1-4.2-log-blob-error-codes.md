@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@data'
 created_date: '2026-12-06 03:43'
-updated_date: '2026-12-06 05:39'
+updated_date: '2026-12-06 05:53'
 labels:
   - mon
 dependencies:
@@ -75,4 +75,10 @@ Shipped: azure-core-http-netty excluded from azure-storage-blob and azure-identi
 Checks: CI green at 757435a; CodeQL 0; Dependabot 0. Local: clean package 63/0/0; 0 netty warnings; 0 netty jars (local and running image). Guard proven by planting. Driven: docs/evidence/NIS-52/driven.md.
 Review: one round, no FIX NOW; F1–F3 carded as NIS-61 (medium, before NIS-29); 2 dropped.
 Size: planned S -> actual 32 code / 10 comment / 40 test.
+
+2026-12-06 00:53 (Data): triage of 4 findings Platform raised in NIS-48's round-3 review (over a merge of main):
+- P1 Netty 4.2 can return through another Azure SDK artifact (the exclusion covers only storage-blob and identity): VALID. Noted on NIS-60 (Kafka managed identity, Services), the next card likely to add one. Its done-check: `unzip -l app.jar | grep -c BOOT-INF/lib/netty` stays 0.
+- P2 after a 412 on delete (the blob was replaced after the fetch), the line says "the next pass is a duplicate run": REJECTED. Archive runs only on exit 0, so the run's name is finished, and the next pass over the replacement bytes IS a DUPLICATE_RUN (payment-file.md: a re-drop of a finished file is never processed again). The line is accurate.
+- P3 logsOf's ListAppender on the root logger records every thread: DROPPED (nit; surefire runs these classes on one thread; the test's assertions are positive matches).
+- P4 BlobInbox ↔ InboxRun cyclic dependency (BlobInbox uses InboxRun.loggable): GAP — if we do nothing: a static helper call between two classes in one package; it moves with the next change to either.
 <!-- SECTION:NOTES:END -->
