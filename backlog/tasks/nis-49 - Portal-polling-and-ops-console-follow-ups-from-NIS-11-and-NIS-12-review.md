@@ -5,7 +5,7 @@ status: UI
 assignee:
   - ui
 created_date: '2026-12-06 02:33'
-updated_date: '2026-12-06 05:33'
+updated_date: '2026-12-06 06:32'
 labels:
   - sun
 dependencies:
@@ -59,4 +59,8 @@ Added from NIS-13 (ops payment file runs) review round 1, all GAPs:
 2026-12-06 00:33 ET (UI / nisource-interview-59): Added from NIS-38 (portal auth hardening) review round 2, both GAPs:
 - A1: `renewUser()` in oidcClient.ts calls `signinSilent()` with no timeout, so the fetch is unbounded, and `signOut()` (which awaits a renewal in flight) can hang on a stalled IdP. Fix: `signinSilent({ silentRequestTimeoutInSeconds: 10 })` plus a test. If we do nothing: rarely, Sign out does nothing until the browser gives up.
 - A2: `renew()` with no stored user falls back to the iframe silent sign-in on /auth/callback (silent_redirect_uri defaults to redirect_uri), with prompt=none. Fix: return false at once when no user with a refresh token is stored, plus a test. If we do nothing: a hidden callback iframe loads before the redirect to sign-in.
+
+2026-12-06 01:32 ET (UI / nisource-interview-59): Two more from NIS-38 review round 4, both DEFERs:
+- A3: the accessTokenExpiring handler in oidcClient.ts calls getUser(), which re-arms the library's expiring timer at 1 s, so a FAILING renewal retries about once a second in the token's last minute (61 calls in a real-library test). Fix: remember the access token already tried (or read the user without re-arming), plus a real-library test. If we do nothing: about 60 failed refresh calls per tab in one minute when a refresh token is dead.
+- A4: a 401 during sign-out makes renew() false, and api/client.ts calls signIn(), racing signoutRedirect. Fix: signIn() does nothing while signing out (1 line, plus a test). If we do nothing: rarely, Sign out appears to do nothing.
 <!-- SECTION:NOTES:END -->
