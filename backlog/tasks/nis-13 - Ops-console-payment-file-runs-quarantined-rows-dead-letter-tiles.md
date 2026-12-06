@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05T05:34:52Z'
-updated_date: '2026-12-06 02:35'
+updated_date: '2026-12-06 02:41'
 labels:
   - sun
 dependencies:
@@ -115,4 +115,61 @@ Done means: AC 1-3 checked, driven on MSW, screenshot in the PR. Plus the carrie
 - Give guard.test.tsx's table-driven "an ops-admin opening %s sees the ops screen" a per-route expected heading. It accepts any h1 today.
 - Drop the `/arrives with NIS-13/` check from expectNoOpsScreen, and add this screen's heading.
 - Pin /ops/payment-files literally, as NIS-12 did for /ops/work-queue, with the no-/ops-request recorder.
+
+## Senior Counsel — plan (2026-12-05 21:41 ET, UI / nisource-interview-e2)
+**Seats:** Investigator; the core four; Compliance and security (an ops-admin screen; bank-file fields). Plan read at 348efea. The seats read the design from a scratch copy of Admin.dc.html (the Investigator could not open the artifact). Reports are in docs/evidence/NIS-13/counsel/.
+
+**Facts that changed something (Investigator):**
+- The contract's example instants give "2:06 AM" Eastern, not the design's 2:07 (Intl truncates).
+- The portal map is the THIRD copy of the six texts: payment-file.md, PaymentReason.java (checked by PaymentReasonContractTest), the portal.
+- NIS-19 is Done but serves no read API; only NIS-17 will serve these endpoints.
+- Not covered by the plan: RUNNING and REJECTED states, nulls, unknown codes, "1,503", limit, the BAD_HEADER text's home.
+
+**Agreement (all five):** scope right, UI lane only, read-only (class 3 not reachable: no reprocess or download endpoint exists). Class 2 is covered by the pinned test, with the server's 403 (NIS-17 AC #1) as the real boundary. Grade MINOR, slope flat.
+
+**Splits:**
+- What the tiles show while the newest run is RUNNING. Pragmatist: the newest finished run. User advocate: the RUNNING run itself, because "drop a file, see the run" is the demo moment. VALUE, small; I chose the User advocate's: LAST RUN "Running · started <time>", counts "—".
+- Where the live ops landing check goes: John decides (question below).
+
+**Plan changes (kept), ranked:**
+1. States:
+   - RUNNING: chip "Processing"; LAST RUN "Running · started <time>", no duration; counts "—".
+   - REJECTED: chip "Rejected · bad header"; tiles show its dashes.
+   - Null fields show "—".
+   - QUARANTINED shows "Need review below" only when the count is above 0.
+   - No run with quarantined rows: "No rows need review." in place of the table.
+   - The contract's  example is tested once (User advocate, Pragmatist).
+2. The reason-text test ties all three holders together:
+   - parse payment-file.md's table with the Java test's row pattern;
+   - assert exactly six rows;
+   - the parsed codes equal schemas.ts's QuarantinedRow enum and the map's keys, and each text matches exactly.
+   The map is typed from the generated reasonCode. An unknown code shows the raw code (Architect, Investigator).
+3. The pinned /ops/payment-files test gets the ops-admin control: the recorder sees /api/ops/payment-runs (Risk, Security).
+4. File fields are hostile text:
+   - accountId, amountRaw and fileName render as plain text only, never parsed or linked;
+   - amountRaw in the mono font, shown raw ("12O.50" visible);
+   - encodeURIComponent(runId);
+   - one test that "<b>1</b>" renders literally (Security, User advocate).
+5. Display details: ROW "1,503"; the detail line wraps; the default limit (20); "bad header" lives in display.ts, citing payment-file.md "Run status" (Architect, Pragmatist).
+6. Refresh: TanStack's focus refetch (queryClient default) is how the page refreshes; it stays on; no polling (User advocate).
+7. The PR lists the deviations from the design: 2:06 vs 2:07; raw amounts ("54.10", not "$54.10"); the contract's reason texts.
+8. Copy NIS-12's settle() pattern as it is; NIS-49 replaces it file-wide (Pragmatist).
+
+**Dropped:**
+- Masking the run id in the detail line: the contract allows ids and dates.
+- A no-POST test for Reprocess: there is no endpoint.
+
+**Gaps:**
+- Shape 2 (an x- map in the contract that gen-api emits), the Architect's free-hand shape. Gated contract change. If we do nothing: three test-checked copies of six strings; a wording change edits three files but cannot ship half-done.
+
+**Mechanism:** nothing new. The "states the plan never named" gap is the card-plan "way out" and "NOT DOING" fields doing their job late; no rule change.
+
+changed:
+- kind: defect · else: code review · seat: investigator · tile time is 2:06 AM from the contract examples, not 2:07
+- kind: scope-add · else: user · seat: counsel-user-advocate · RUNNING/REJECTED/null/empty states named and tested (the demo's first view is a RUNNING run)
+- kind: test · else: nobody · seat: counsel-architect · reason-text test ties payment-file.md, the API enum and the portal map, exactly six rows
+- kind: test · else: nobody · seat: counsel-risk · ops-admin control on the pinned payment-files test
+- kind: risk · else: code review · seat: counsel-security · file fields rendered as plain text, a literal-markup test
+became: nothing
+counsel paid: <written at Done>
 <!-- SECTION:NOTES:END -->
