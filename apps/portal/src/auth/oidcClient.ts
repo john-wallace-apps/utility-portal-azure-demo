@@ -40,6 +40,9 @@ export function createOidcClient(config: PortalConfig, origin: string = window.l
       return safeReturnTo(state?.returnTo, origin);
     },
     async signOut() {
+      // A renewal still in flight would store a fresh user AFTER removeUser (the library stores on
+      // response), and that token would outlive the sign-out in sessionStorage. Let it land first.
+      await inFlight;
       const user = await manager.getUser();
       await manager.removeUser();
       await manager.signoutRedirect({ id_token_hint: user?.id_token });

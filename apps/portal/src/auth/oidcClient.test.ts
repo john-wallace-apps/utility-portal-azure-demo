@@ -107,6 +107,21 @@ describe('createOidcClient', () => {
     expect(await client.renew()).toBe(true);
   });
 
+  it('sign-out waits for a renewal in flight, so the renewed user cannot be stored after it is removed (review F1)', async () => {
+    const client = createOidcClient(testConfig, origin);
+    let finish!: () => void;
+    // The library stores the renewed user when the token response lands (_useRefreshToken → storeUser).
+    manager.signinSilent.mockImplementationOnce(() => new Promise((r) => {
+      finish = () => { calls.push('storeUser'); r({ access_token: 'access-2', expired: false, profile: { sub: 'sub-1' } }); };
+    }));
+    const renewal = client.renew();
+    const signOut = client.signOut();
+    await Promise.resolve();
+    finish();
+    await Promise.all([renewal, signOut]);
+    expect(calls).toEqual(['storeUser', 'removeUser', 'signoutRedirect']);
+  });
+
   it('renew reports whether a silent renewal worked', async () => {
     const client = createOidcClient(testConfig, origin);
     expect(await client.renew()).toBe(true);
