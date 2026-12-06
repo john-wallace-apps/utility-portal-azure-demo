@@ -307,3 +307,11 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
 ## 2026-12-05 21:47 ET · NIS-51 (split a Deploy lane off Platform) · Platform, nisource-interview-7a
 - John's "yes" (relayed by the Coordinator): Deploy owns infra/, azure.yaml and the deploy workflow; status Deploy after Platform; NIS-25, 26, 28, 34, 27, 30 moved to Deploy in this PR, order kept. Also the nis-pickup lane list (it refused unknown lanes) and ready.sh usage text.
 - NIS-45 follow-up (its review round 2 gap): NIS-45 also gave services/messaging/ (NIS-14) to Services and pointed architecture.md §8 at lanes.md.
+
+## 2026-12-05 21:27 ET · NIS-20 (payment-file ingress: SFTP → blob inbox → watcher → archive, and the Azure job's blob source) · Data, nisource-interview-ad
+- Picked up Data from nisource-interview-3a. Re-rated the card to counsel yes and flagged, because the scope note added the Azure job's blob read and archive.
+- Counsel (all seven): the Investigator found the watcher could not delete files from atmoz's inbox, which is owned by another uid. Risk found the class-3 partial-upload path. Security found a symlink-to-secrets path in a Java landing loop. The Architect proposed rclone serving SFTP onto Azurite. My spike: rclone works, but an aborted put still commits a partial blob. Plan v2 (John: "1. yes 2. yes"): rclone, plus `.part`-then-rename and the FILE_NAME filter.
+- Built PaymentPass (the job's logic, unchanged) and InboxRun (fetch, run, archive on 0), plus a watcher mode and BlobConfig with exactly one credential. 62 tests; 4 guards proven by deletion.
+- Driven on upd-data: archive, duplicate run, aborted upload ignored, CIS down → LEFT IN INBOX → archived when it is back.
+- Found: expect one-line blocks are one literal pattern (60 s stalls). Docker Desktop port forwarding was 5–7 s per round trip under load. rclone's healthcheck log noise.
+

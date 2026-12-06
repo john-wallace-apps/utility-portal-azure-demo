@@ -60,7 +60,7 @@ it. Run it from the lane's own worktree: it builds and serves that checkout.
 | Profile | Containers |
 |---|---|
 | `ui` | none (the portal uses MSW); `lane-stack.sh up ui` runs only the portal |
-| `data` | postgres, kafka, azurite |
+| `data` | postgres, kafka, azurite, sftp (rclone onto Azurite) |
 | `services` | postgres, kafka, keycloak |
 | `platform`, `all` (main) | everything: also sftp, mailpit, jaeger, the gateway and the four services |
 | `servicebus-emulator` | the Service Bus emulator and its SQL Server; off by default, it needs 8 GB+ on its own |
@@ -106,6 +106,23 @@ platform 4.
 
 All ports bind to 127.0.0.1 only. The blocks avoid the other projects on this machine (Stocker,
 Shoebox, this board on 9505 and the debug Chrome on 9515).
+
+### Drop a payment file (NIS-20)
+
+The bank's nightly file goes in over SFTP, lands in the `payments-inbox` blob container, and the
+`payment-watcher` (profile `all`) runs it and moves it to `payments-archive`. The same path the Azure job takes.
+
+```bash
+tools/dev/drop-file.sh local/sample-files/PAY-20261204.csv              # the main stack
+tools/dev/drop-file.sh --stack platform local/sample-files/PAY-20261204.csv
+```
+
+It prints `ARCHIVED <name>` (the run finished, or the file was a duplicate run), `LEFT IN INBOX <name>`
+(work left undone, such as the CIS being down: the watcher retries it every 2 s), or `NO OUTCOME`.
+It refuses a name that is not `PAY-YYYYMMDD.csv`. A file name that has already finished is a duplicate run
+by contract: it is archived without being sent again, so a fresh demo needs a fresh date or a fresh
+database (`lane-stack.sh down <stack> --wipe`). Locally the SFTP server is rclone writing straight to
+Azurite, standing in for Azure Blob SFTP. Details: `services/payment-processor/README.md`.
 
 ### Debug Chrome and the chrome-devtools MCP
 

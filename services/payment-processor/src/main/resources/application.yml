@@ -29,6 +29,16 @@ demo:
   seed: ${SEED:false}
 payments:
   file: ${PAYMENT_FILE:}
+  # NIS-20. local: PAYMENT_FILE is a path. blob: its last segment names a blob in the inbox, archived on exit 0.
+  source: ${PAYMENT_SOURCE:local}
+  watch: ${PAYMENT_WATCH:false}            # true: run as the local watcher (polls the inbox) instead of the job
+  watch-interval: ${PAYMENT_WATCH_INTERVAL:PT10S}
+  storage:
+    # Exactly one: a connection string (local, Azurite) or an endpoint (Azure, managed identity; AZURE_CLIENT_ID).
+    connection-string: ${PAYMENT_STORAGE_CONNECTION_STRING:}
+    endpoint: ${PAYMENT_STORAGE_ENDPOINT:}
+    inbox: ${PAYMENT_INBOX_CONTAINER:payments-inbox}
+    archive: ${PAYMENT_ARCHIVE_CONTAINER:payments-archive}
   chunk-size: 500
   cis:
     base-url: ${CIS_BASE_URL}
