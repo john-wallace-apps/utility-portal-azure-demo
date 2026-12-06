@@ -26,6 +26,13 @@ describe('safeReturnTo (flagged: no open redirect after sign-in)', () => {
     expect(safeReturnTo(raw, origin)).toBe('/');
   });
 
+  it.each(['/auth/callback', '/auth/callback?code=x&state=y', '/sign-in', '/sign-in?from=x'])(
+    'sends %j home, never back into the sign-in flow',
+    (raw) => {
+      expect(safeReturnTo(raw, origin)).toBe('/');
+    },
+  );
+
   it.each([undefined, null, 42, {}])('rejects a non-string %j', (raw) => {
     expect(safeReturnTo(raw, origin)).toBe('/');
   });

@@ -70,6 +70,7 @@ export function collectOperations(spec) {
           for (const [name, rawExample] of named) {
             const body = deref(spec, rawExample).value;
             const key = code >= 200 && code < 300 ? name : name === 'default' ? status : `${status}:${name}`;
+            if (key in examples) throw new Error(`gen-api: ${op.operationId} has two examples named "${key}"`);
             examples[key] = { status: code, body };
             if (defaultExample === null && code >= 200 && code < 300) defaultExample = key;
           }
