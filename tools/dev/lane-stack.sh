@@ -6,8 +6,8 @@
 # its own database and topics), its own port block (tools/dev/ports.sh) and its own hostname,
 # http://<lane>.localhost:<port>. Cookies are scoped by HOST, not port (RFC 6265), so a hostname per
 # lane is what stops two lanes signing each other out; Chrome resolves *.localhost to loopback.
-# Each lane starts only what its profile needs: ui nothing (MSW) · data postgres, kafka, azurite ·
-# services postgres, kafka, keycloak · platform and main everything.
+# Each lane starts only what its profile needs: ui nothing (MSW) · data postgres, kafka, azurite,
+# sftp, keycloak, mock-cis, payment-watcher (posts a dropped payment file; NIS-59) · services postgres, kafka, keycloak · platform and main everything.
 #
 # Run it from the lane's OWN bootstrapped worktree (tools/dev/bootstrap-worktree.sh): it builds and
 # serves the code of the checkout it lives in.

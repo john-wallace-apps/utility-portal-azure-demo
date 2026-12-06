@@ -53,7 +53,9 @@ tools/dev/lane-stack.sh env <lane>     # the lane's ports, to run a service from
 A lane stack is the same `docker-compose.yml` under its own compose project (`upd-<lane>`), on its
 own port block and hostname (`http://<lane>.localhost:<port>`; cookies are per host). No container
 has a fixed `container_name`. `up` refuses if any port in the block is taken, and names what holds
-it. Run it from the lane's own worktree: it builds and serves that checkout.
+it. Run it from the lane's own worktree: it builds and serves that checkout. The `data` stack is
+the smallest that posts a dropped payment file (sftp, keycloak, mock-cis, payment-watcher on top of
+postgres, kafka, azurite; `tools/dev/drop-file.sh`).
 
 **Profiles** (what each stack starts):
 

@@ -5,11 +5,11 @@
 #   Every port binds to 127.0.0.1 only: nothing here is reachable from another machine.
 # - No container_name anywhere: names come from the compose project, so stacks never collide.
 # - Profiles: each container lists the lanes that need it, plus `all` (the main stack, .env's
-#   COMPOSE_PROFILES=all). ui: nothing (it uses MSW) · data: postgres, kafka, azurite ·
-#   services: postgres, kafka, keycloak · platform: everything. The Service Bus emulator is only in
+#   COMPOSE_PROFILES=all). ui: nothing (it uses MSW) · data: postgres, kafka, azurite, sftp, keycloak,
+#   mock-cis, payment-watcher (what posting a dropped payment file needs; NIS-59) · services: postgres, kafka, keycloak · platform: everything. The Service Bus emulator is only in
 #   `servicebus-emulator`, off by default (it needs 8 GB+); locally the worker uses a real Basic
 #   namespace from .env (NIS-33).
-# - Memory: Docker Desktop has 8 GB. Every container has a mem_limit and every JVM a capped heap;
+# - Memory: Docker Desktop has 6 GB and 4 CPUs (John, 2026-12-06). Every container has a mem_limit and every JVM a capped heap;
 #   measured numbers are in docs/knowledge-base.md. Raise a limit only on evidence (an OOM kill).
 
 # The stack's portal origin: Keycloak's redirect URIs and web origin, and the gateway's CORS (NIS-21).
@@ -128,7 +128,7 @@ services:
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.8
-    profiles: [all, platform, services]
+    profiles: [all, platform, services, data]   # data: the watcher's CIS token (NIS-59)
     mem_limit: 700m
     command: start-dev --import-realm
     environment:
@@ -228,6 +228,7 @@ services:
 
   mock-cis:
     <<: *service
+    profiles: [all, platform, data]   # data: the watcher posts to its batch API (NIS-59)
     build: { context: ./services, args: { MODULE: mock-cis } }
     ports: ["127.0.0.1:${MOCK_CIS_PORT:?}:8080"]
     # NIS-16: the Mock CIS fails fast without its database and JWT settings (on purpose).
@@ -280,10 +281,13 @@ services:
   # server, no health route, off the gateway. Profile all: posting needs keycloak and mock-cis.
   payment-watcher:
     <<: *service
-    profiles: [all]
+    profiles: [all, data]
     mem_limit: 256m
     build: { context: ./services, args: { MODULE: payment-processor } }
-    healthcheck: { disable: true }
+    # No web server, so not the image's actuator check. This says RUNNING, not posting: PID 1 is java
+    # (the ENTRYPOINT execs it). It exists so `up --wait` accepts the watcher (NIS-59: Compose v5 fails
+    # the wait on a container with no healthcheck).
+    healthcheck: { test: ["CMD-SHELL", "kill -0 1"], interval: 10s, timeout: 3s, start_period: 5s, start_interval: 1s }
     environment:
       <<: *service-env
       JAVA_OPTS: -Xmx160m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k

@@ -336,3 +336,8 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
 - A follow-on from NIS-52's review (John: "1 yes"). fetch now catches every RuntimeException, so transport and identity failures become an IOException and the pass still drains and logs its summary. describe walks the cause chain and gives the status of any HttpResponseException.
 - Found with no-network fakes (a failing HttpClient or TokenCredential): the SDK wraps both in a plain RuntimeException, and its own logger prints a credential failure's message. Plant 2 confirmed the exception message is the service's `RequestId` error body, not a URL.
 
+
+## 2026-12-06 01:31 ET · NIS-59 (compose: the data stack posts a payment file; payment-watcher healthcheck) · Platform, nisource-interview-03
+- John: "1. yes", with the --wait fix found in NIS-48 folded in. payment-watcher now has a "running" healthcheck (kill -0 1: PID 1 is java), so Compose v5's up --wait accepts it; lane-stack up platform exits 0 again.
+- The data profile gains keycloak, mock-cis and payment-watcher: up --wait exit 0, and drop-file.sh posted PAY-20261204.csv (posted=1842 quarantined=3, ARCHIVED). 7 containers, about 1.29 GiB measured.
+- Drove the data profile under the upd-platform project (my own volumes), not upd-data: the data stack's database is Data's.
