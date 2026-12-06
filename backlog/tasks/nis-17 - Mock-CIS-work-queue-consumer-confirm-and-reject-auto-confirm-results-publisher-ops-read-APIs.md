@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:54Z'
-updated_date: '2026-12-06 15:14'
+updated_date: '2026-12-06 15:55'
 labels:
   - sun
 dependencies:
@@ -278,4 +278,6 @@ Converged: round 1 had 2 FIX NOW, rounds 2 and 3 none.
 - Inner /code-review's six nits are all on NIS-40's merged code (ServiceDatabase, SchemaFixture): ROUTED to Data (NIS-40's owner); for NIS-17, DROPPED. The only one touching mock-cis: one Docker hiccup during prepare now fails every class in the JVM; a rerun clears it.
 - CodeQL: 0 open alerts on merge commit 5153b1c. Checks all pass.
 2026-12-06 10:14 ET: the merge at 0fa5c41 was refused for conflicts again. NIS-59 (#33, Platform) landed: it puts mock-cis in the data profile and edits the compose comment, the journal and the KB. Rebased to da147db (journal append conflict, both sides kept). The merged mock-cis block has NIS-59's profiles plus NIS-17's env. compose config -q passes for the data and all profiles; mock-cis 77 green. Round 5 needs John's word.
+
+2026-12-06 10:55 ET John's word: "yes" to "Allow round 5 now, plus any further rounds that only rebase (no change to this PR's own lines), so I can merge the moment one comes back clean?"
 <!-- SECTION:NOTES:END -->
