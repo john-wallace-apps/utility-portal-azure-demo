@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:57Z'
-updated_date: '2026-12-06 17:33'
+updated_date: '2026-12-06 17:39'
 labels:
   - sun
 dependencies:
@@ -124,4 +124,6 @@ DRIVE (platform lane stack from wt/NIS-22, fresh: lane-stack down --wipe, up -> 
 - Noise, after the re-plan (relay polls unsampled), idle 1.4 min: account-service 12 roots (6 health, 3 moves...), notification-worker 8 (health), mock-cis 79 (64 SELECT ops_setting = AutoConfirm, Services' gap). Before: about 5 roots/s per relay. A payment run is a burst: payment-watcher 1842 root "INSERT utility.outbox" (the watcher's loop runs outside a span, Data's code): routed to Data as a gap.
 - Memory under a move and a payment run (limits then 320m / watcher 256m): account-service 270 MiB, mock-cis 278, notification-worker 175, payment-watcher 251 of 256, jaeger 55. No OOM kill, no restart. Raised: service 384m, watcher 320m (the Operator's 30 MiB rule).
 - Stack down after.
+
+2026-12-06 12:39 ET, PR #40 open at 652d722 (main merged in, journal kept in time order). Suites: messaging 3, account-service 102, mock-cis 78, payment-processor 68, 0 failures (tools/dev/mvn -f services/pom.xml -pl messaging,account-service,mock-cis,payment-processor -am test). Size S band by code: 94 code / 37 comment / 137 test. Reviewer round 1 running. Data carded the payment-run gap as NIS-63.
 <!-- SECTION:NOTES:END -->
