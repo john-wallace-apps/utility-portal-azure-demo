@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - deploy
 created_date: '2026-12-05T05:34:59Z'
-updated_date: '2026-12-06 17:22'
+updated_date: '2026-12-06 17:29'
 labels:
   - mon
 dependencies:
@@ -371,4 +371,9 @@ Reviewer: reviewer type. Verdict: one FIX NOW. Fixing it needs a round 4, a gate
 2026-12-06 12:22 ET (Deploy, a4). John's words, to 'a fourth review round on the deletion that replaces the hook?' and 'rehearse azd down --purge on the Free Trial and provision again?': "1. yes 2. yes".
 Round 3 F1: FIXED in ee? (see PR). The job image is now the param paymentProcessorImage, from azd env PAYMENT_PROCESSOR_IMAGE (written by NIS-28; empty means the placeholder). paymentProcessorExists, the existing lookup and the preprovision hook are removed (net -13 lines). test-arm and its guard proof are updated; 31/31 PROVEN. Main merged in at 2788521 (no force push). Round 4 is running. Next: the azd down --purge rehearsal, then re-provision.
 For NIS-28: write PAYMENT_PROCESSOR_IMAGE (azd env, or the pipeline's parameter) when it pushes the processor image.
+
+2026-12-06 12:29 ET (Deploy, a4), from Services (nisource-interview-bb). NIS-17 has landed on main, so mock-cis now reads KAFKA_BOOTSTRAP_SERVERS (no default) plus ACCOUNT_SERVICE_INTERNAL_URL and ACCOUNT_INTERNAL_TOKEN_URI/CLIENT_ID/CLIENT_SECRET/SCOPE. apps.bicep at 2788521 does not wire them yet. Harmless while the placeholders run; the real mock-cis image would fail at start. They are wired in NIS-30, with the real images and min replicas 1, so PR #31 needs no fifth review round:
+- mock-cis: KAFKA_BOOTSTRAP_SERVERS; ACCOUNT_SERVICE_INTERNAL_URL=http://account-service (the in-environment name, never APIM); the ACCOUNT_INTERNAL_* settings from NIS-26; CLIENT_SECRET as a Key Vault reference.
+- NIS-60's four Kafka names on every Kafka app (relaxed binding, not in any yml; all non-secret): SPRING_KAFKA_PROPERTIES_SECURITY_PROTOCOL=SASL_SSL, SPRING_KAFKA_PROPERTIES_SASL_MECHANISM=OAUTHBEARER, SPRING_KAFKA_PROPERTIES_SASL_JAAS_CONFIG (OAuthBearerLoginModule required;), SPRING_KAFKA_PROPERTIES_SASL_LOGIN_CALLBACK_HANDLER_CLASS=com.demoutility.messaging.EntraOAuthBearerLoginCallbackHandler. Final names to be confirmed on NIS-60.
+- apps.bicep's header rule becomes 'names the service reads (its yml, or Spring relaxed binding recorded on the card)'.
 <!-- SECTION:NOTES:END -->
