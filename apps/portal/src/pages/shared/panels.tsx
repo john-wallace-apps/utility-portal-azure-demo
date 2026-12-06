@@ -59,7 +59,7 @@ export function Panel({ title, aside, children }: { title: string; aside?: React
   );
 }
 
-/** Loading, error (with Try again) or empty, else the children with the data. `what` reads "your <what>". */
+/** Loading, error (with Try again) or empty, else the children with the data (under a notice if a refresh failed). `what` reads "your <what>". */
 export function QueryPanel<T>({ query, what, isEmpty, empty, loading, children }: {
   query: UseQueryResult<T>;
   what: string;
@@ -75,16 +75,14 @@ export function QueryPanel<T>({ query, what, isEmpty, empty, loading, children }
       </Box>
     );
   }
-  if (query.isError) {
-    return (
-      <Alert
-        severity="warning" sx={{ mb: 2 }}
-        action={<Button color="inherit" size="small" onClick={() => void query.refetch()} disabled={query.isFetching}>Try again</Button>}
-      >
-        We couldn't load your {what}.
-      </Alert>
-    );
+  const tryAgain = <Button color="inherit" size="small" onClick={() => void query.refetch()} disabled={query.isFetching}>Try again</Button>;
+  // TanStack keeps `data` when a refetch fails, so the error state is only for a panel with nothing
+  // to show. With data, a failed refresh keeps it on screen under a small notice (NIS-44).
+  if (query.isError && query.data === undefined) {
+    return <Alert severity="warning" sx={{ mb: 2 }} action={tryAgain}>We couldn't load your {what}.</Alert>;
   }
-  if (isEmpty?.(query.data)) return <Typography sx={{ py: 2, color: 'text.secondary' }}>{empty}</Typography>;
-  return <>{children(query.data)}</>;
+  const data = query.data as T;
+  const stale = query.isError && <Alert severity="info" sx={{ mb: 2 }} action={tryAgain}>Couldn't refresh your {what}.</Alert>;
+  if (isEmpty?.(data)) return <>{stale}<Typography sx={{ py: 2, color: 'text.secondary' }}>{empty}</Typography></>;
+  return <>{stale}{children(data)}</>;
 }

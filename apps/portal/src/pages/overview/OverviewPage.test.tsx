@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
@@ -113,6 +113,24 @@ describe('OverviewPage', () => {
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await within(await card('Account activity')).findAllByRole('listitem')).toHaveLength(4);
     expect(calls).toBe(2);
+  });
+
+  it('a failed refresh keeps the shown activity under a notice; Try again clears it (NIS-44)', async () => {
+    const user = userEvent.setup();
+    const { queryClient } = renderApp('/overview', ready(customer));
+    const activity = await card('Account activity');
+    expect(await within(activity).findAllByRole('listitem')).toHaveLength(4);
+
+    server.use(http.get(`${API_BASE}/account/activity`, failing()));
+    await act(() => queryClient.refetchQueries({ queryKey: ['account', 'activity'] }));
+    expect(await within(activity).findByText("Couldn't refresh your account activity.")).toBeInTheDocument();
+    expect(within(activity).getAllByRole('listitem')).toHaveLength(4);
+    expect(screen.queryByText("We couldn't load your account activity.")).not.toBeInTheDocument();
+
+    server.resetHandlers();
+    await user.click(within(activity).getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(within(activity).queryByText("Couldn't refresh your account activity.")).not.toBeInTheDocument());
+    expect(within(activity).getAllByRole('listitem')).toHaveLength(4);
   });
 
   it('a failed summary read leaves the feed and Manage service working', async () => {
