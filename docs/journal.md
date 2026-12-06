@@ -381,3 +381,9 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
 - Found: every refusal test asserted only SQLSTATE, so a new CHECK could mask an old one. assertRefused now names the guard; 15 of 15 deletion plants fail exactly their own test.
 - Drove V2 on upd-data after putting main's account-service on it first: V2 applied in all 3 schemas, SR-10311 served with a 32-hex correlationId and meterAccess to a real token, and a quarantining file reached NEEDS_REVIEW.
 - A note to every lane at merge: rebuild your stack, and never run a pre-NIS-37 payment-watcher on a volume that has run V2.
+
+## 2026-12-06 11:00 ET · NIS-62 (compose creates the Kafka topics and .dlt topics from topics.json) · Platform, nisource-interview-4b
+- Picked up Platform from nisource-interview-03 (live handoff); took NIS-62 first on John's "yes".
+- kafka-init: a one-shot on the Kafka image that reads topics.json with Jackson and the AdminClient; creates the six (3 partitions, .dlt retention 7 days), raises a narrower stale topic, fails on a wider one. Broker auto-create off (events.md: nothing is auto-created). account-service, payment-watcher and the payment-processor job wait for it.
+- Re-plan mid-build: the Kafka image's JRE cannot run a .java source file (no jdk.compiler), so local/kafka/Dockerfile compiles it in a temurin JDK stage.
+- Driven on the platform lane stack: fresh wipe + lane-stack up exit 0 (13 containers, kafka-init Exited 0); second up a no-op; a hand-made 1-partition payments raised to 3; a 4-partition topic fails with the wipe line; a producer to an unknown topic times out and nothing is created.
