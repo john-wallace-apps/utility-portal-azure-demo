@@ -25,7 +25,7 @@ during implementation; group by topic.
   lane stack (then postgres, kafka, azurite) started beside it in about 25 seconds.
 - NIS-59, measured 2026-12-06 (Docker 6 GB, 4 CPUs), the `data` profile after posting
   PAY-20261204.csv: keycloak 462 MiB, kafka 356, payment-watcher 168, mock-cis 151, azurite 82,
-  postgres 42, sftp 26. Total about 1.29 GiB for the 7 containers that post a dropped file.
+  postgres 42, sftp 26. Total about 1.26 GiB (1287 MiB) for the 7 containers that post a dropped file.
 - **Compose v5 `up --wait` fails on a container with no healthcheck** ("has no healthcheck
   configured"), including `healthcheck: { disable: true }`. A worker with no web server needs a
   check of its own: payment-watcher uses `kill -0 1` (PID 1 is java), which proves RUNNING, not
@@ -384,3 +384,20 @@ during implementation; group by topic.
   the account.
 - Proving a guard on `/internal/**` by deleting its matcher proves nothing: the request falls through to
   `denyAll` and is still 403. Weaken the matcher to `authenticated()` instead.
+- **`vi.clearAllMocks()` keeps `mockResolvedValueOnce` queues**: a once-value the code under test never consumed
+  is served to the NEXT test. To prove a guard by deletion cleanly, `mockReset().mockImplementation(<default>)`
+  in beforeEach (NIS-38).
+- **oidc-client-ts does not dedupe `signinSilent()`**: two concurrent calls make two refresh-token requests,
+  which a provider with refresh-token rotation can punish. The portal's adapter shares one in-flight promise
+  (`renewUser()` in `oidcClient.ts`). The library's `automaticSilentRenew` timer is OFF: it renewed outside that
+  path, so sign-out could not wait for it (NIS-38 review round 2). The `accessTokenExpiring` event still fires
+  with the timer off (`getUser()` loads it), so the adapter renews on it through `renewUser()`, which keeps an idle
+  tab's session alive. Sign-out sets a latch synchronously before its first await, so a renewal asked for in the
+  same task never starts.
+- **Library-level races need a real-library test**: a mocked UserManager cannot show that `_useRefreshToken`
+  calls `storeUser` after `removeUser`. The NIS-38 reviewer proved the sign-out races against real
+  oidc-client-ts, with MSW serving the token endpoint, in a scratch test.
+- **Dev-only static files in Vite**: `publicDir: command === 'build' ? false : 'public-dev'` serves them in
+  dev and copies nothing into dist. The MSW worker lives there (NIS-38).
+- **chrome-devtools MCP screenshots** save only under the root checkout (its workspace root); write there,
+  then `mv` into the worktree's `docs/evidence/` (NIS-38).

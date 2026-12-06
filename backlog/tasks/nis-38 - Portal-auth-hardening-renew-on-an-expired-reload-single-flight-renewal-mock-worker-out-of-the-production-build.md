@@ -3,11 +3,11 @@ id: NIS-38
 title: >-
   Portal auth hardening: renew on an expired reload, single-flight renewal, mock
   worker out of the production build
-status: In Progress
+status: Done
 assignee:
   - ui
 created_date: '2026-12-05 17:39'
-updated_date: '2026-12-06 06:23'
+updated_date: '2026-12-06 06:32'
 labels:
   - sat
 dependencies:
@@ -29,9 +29,9 @@ Three deferred findings from NIS-8's review (round 1). Each is small, and none i
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Expired-but-refreshable reload stays signed in (test; guard proven by deletion)
-- [ ] #2 Parallel 401s trigger one renew (test)
-- [ ] #3 vite build output has no mockServiceWorker.js; dev mocks still work
+- [x] #1 Expired-but-refreshable reload stays signed in (test; guard proven by deletion)
+- [x] #2 Parallel 401s trigger one renew (test)
+- [x] #3 vite build output has no mockServiceWorker.js; dev mocks still work
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -120,4 +120,24 @@ Reviewer: the `reviewer` agent type. Verdict: no FIX NOW, F1 ESCALATED (never-ex
 2026-12-06 00:40 ET (UI / nisource-interview-59): waiting on John: fix round 3 F2+F3 with a round 4 (gated), or merge and card them high.
 
 2026-12-06 01:23 ET (UI / nisource-interview-59): John, verbatim: "1. yes 2. yes". 1: fix round 3 F2 (sign-out latch) and F3 (proactive renewal before expiry through renewUser) in this card, and run review round 4 (gated, approved). 2: stop the NIS-38 dev server on :5184.
+
+2026-12-06 01:27 ET (UI / nisource-interview-59): Round 3 F2 and F3 FIXED in 984f039 (after a rebase on main; the journal conflict was resolved by keeping both sides, adds only). signOut() sets `signingOut` synchronously before its first await, renewUser() returns null while it is set, and it still awaits a renewal in flight. The library's accessTokenExpiring event renews through renewUser() when a refresh token is stored. Guards proven by deletion: the latch check (2 fail), `signingOut = true` (2 fail), the expiring handler (2 fail), the handler's refresh-token check (1 fail), and the in-flight await (1 fail). 245/245 Vitest, tsc clean. Dev server on :5184 stopped (John "2. yes"). Next: review round 4 (running).
+
+## Review dispositions — round 4 (4650872..984f039; gated, John "1. yes" at 01:23)
+- Round 3 F2 (sign-out latch) and F3 (renew before expiry): CONFIRMED closed by the reviewer against the real library. The latch race, both orders, leaves no token. Deleting the latch fails 4 tests; deleting the expiring-event renewal fails the F3 test.
+- R4-F1 (CONFIRMED, not never-exempt): the handler's getUser() re-arms the library's expiring timer at 1 s, so a FAILING renewal retries about once a second in the token's last minute (61 calls in the reviewer's real-library run; the working path makes 1). Near Keycloak's 10 h session max, tokens under 60 s may loop too. CARDED on NIS-49 (A3). If we do nothing: about 60 failed refresh requests per tab over one minute when a refresh token is dead.
+- R4-F2 (PLAUSIBLE, not never-exempt; the path is pre-existing, the timing new): a 401 during sign-out gets renew() false, and client.ts calls signIn(), racing signoutRedirect. CARDED on NIS-49 (A4). If we do nothing: rarely, a Sign out click appears to do nothing (SSO signs back in).
+- Inner 3 (latch never reset after a throw): DROPPED. The reviewer's reason: near-impossible, and the user is removed either way.
+- Inner 4 (unhandled rejection in the handler): DROPPED. The reviewer's reason: needs corrupt sessionStorage, and it does not repeat.
+- CodeQL: 0 open on refs/pull/27/merge (analysis on merge cc109a6).
+- examined: the card, reviewer.md, the diff, oidcClient.ts, api/client.ts, demo-utility-realm.json, the oidc-client-ts dist (412-560, getUser, removeUser). Ran: vitest 245/245, tsc -b, the CodeQL GETs, gh pr checks, /code-review high, three real-library checks (scratch nis38-r4). Not run: live Keycloak.
+
+## Done (2026-12-06 01:32 ET, UI / nisource-interview-59)Shipped in PR #27, squash 4186b59, merged pinned to the reviewed head 984f039.
+- F3: currentUser() renews an expired user that holds a refresh token. F4: one in-flight renewal (renewUser()) serves every caller. F5: the MSW worker lives in public-dev/, and `vite build` copies no public dir, so dist has no worker (CodeQL #5 should close on main's next analysis).
+- From review: sign-out sets a latch, then awaits any renewal in flight before removeUser. The library's automaticSilentRenew timer is off. The accessTokenExpiring event renews through renewUser() (refresh token only), so an idle tab keeps its session.
+- Note items: the R2-1 navigation test; StrictMode on signInLanding (code redeemed once); safeReturnTo maps /auth/callback and /sign-in to /; gen-api throws on a duplicate example key.
+- Checks: CI and CodeQL success at 984f039, 0 open alerts on refs/pull/27/merge. Local: 24 files, 245/245 Vitest; tsc clean.
+- Review: four rounds (round 4 on John's word). Every finding is dispositioned above; there was no open FIX NOW at merge. The DEFERs are on NIS-49 (A1-A4), NIS-28 (the public dir) and NIS-26 (the Entra refresh token).
+- Size: planned S -> actual 35 code / 22 comment / 152 test (card-size.mjs, origin/main...HEAD).
+- Plan drift on the record: the plan kept the library timer and listed its overlap under NOT DOING. Review rounds 2 and 3 turned it off and added the latch and the pre-expiry renewal, all inside the S band.
 <!-- SECTION:NOTES:END -->

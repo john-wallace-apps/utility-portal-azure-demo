@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { App } from '../App';
@@ -30,17 +31,21 @@ function Session({ children, auth }: { children: React.ReactNode; auth: ReturnTy
 describe('landing after sign-in (production session composition)', () => {
   it('goes straight to the return path, never through /sign-in', async () => {
     paths.length = 0;
+    let redeemed = 0;
     let user: CurrentUser | null = null; // signed out until the code is redeemed
     const auth = fakeAuth({
       currentUser: async () => user,
       completeSignIn: async () => {
+        redeemed += 1;
         await new Promise((r) => setTimeout(r, 30)); // the token exchange is a network round trip
         user = { accessToken: 'token-jordan', subject: 'sub-jordan' };
         return '/billing';
       },
     });
     const api = createApiClient('http://gateway.test', auth, () => '/');
+    // StrictMode, as main.tsx: the callback's effect runs twice, and the code is still redeemed once.
     render(
+      <StrictMode>
       <QueryClientProvider client={new QueryClient()}>
         <ConfigProvider config={testConfig}>
           <AuthProvider client={auth}>
@@ -56,9 +61,11 @@ describe('landing after sign-in (production session composition)', () => {
             </ApiProvider>
           </AuthProvider>
         </ConfigProvider>
-      </QueryClientProvider>,
+      </QueryClientProvider>
+      </StrictMode>,
     );
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Billing' })).toBeInTheDocument());
     expect(paths).toEqual(['/auth/callback', '/billing']);
+    expect(redeemed).toBe(1);
   });
 });

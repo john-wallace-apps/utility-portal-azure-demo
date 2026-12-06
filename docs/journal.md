@@ -336,8 +336,18 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
 - A follow-on from NIS-52's review (John: "1 yes"). fetch now catches every RuntimeException, so transport and identity failures become an IOException and the pass still drains and logs its summary. describe walks the cause chain and gives the status of any HttpResponseException.
 - Found with no-network fakes (a failing HttpClient or TokenCredential): the SDK wraps both in a plain RuntimeException, and its own logger prints a credential failure's message. Plant 2 confirmed the exception message is the service's `RequestId` error body, not a URL.
 
+## 2026-12-06 00:06 ET · NIS-38 (portal auth hardening: renew on an expired reload, single-flight renewal, mock worker out of the production build) · UI, nisource-interview-59
+- Picked up UI from nisource-interview-e2 (live handoff). Banded S, so no counsel.
+- Single-flight renewal sits in the oidc adapter, not the API client: the 401 path and the expired-reload read both go through `renewUser()`, so one refresh-token request serves both.
+- `currentUser()` renews an expired user that holds a refresh token instead of reporting signed out.
+- The MSW worker moved to `public-dev/`. `vite build` copies no public dir (`publicDir: false`), so dist has no worker (CodeQL #5).
+- The notes' items: an R2-1 navigation test (proven by deleting `read.user !== null ||`), StrictMode on signInLanding (code redeemed once), `safeReturnTo` sends `/auth/callback` and `/sign-in` home, gen-api throws on a duplicate example name.
+- Found: an unused `mockResolvedValueOnce` leaks into the next test after `vi.clearAllMocks()`, so one deleted guard failed four tests. `mockReset()` in beforeEach keeps each failure on its own guard.
+- Found: the chrome-devtools MCP saves screenshots only under the root checkout; move the file into the worktree.
+- Review: three rounds, then a fourth on John's word. Each round narrowed one class-4 question (a live token surviving sign-out): a renewal in flight (sign-out awaits it), then the library's timer (now off), then a renewal asked for in the same task (a synchronous latch). Turning the timer off cost the idle tab its 2 h SSO idle limit, so the tab now renews on the library's expiring event, through the shared path.
+
 
 ## 2026-12-06 01:31 ET · NIS-59 (compose: the data stack posts a payment file; payment-watcher healthcheck) · Platform, nisource-interview-03
 - John: "1. yes", with the --wait fix found in NIS-48 folded in. payment-watcher now has a "running" healthcheck (kill -0 1: PID 1 is java), so Compose v5's up --wait accepts it; lane-stack up platform exits 0 again.
-- The data profile gains keycloak, mock-cis and payment-watcher: up --wait exit 0, and drop-file.sh posted PAY-20261204.csv (posted=1842 quarantined=3, ARCHIVED). 7 containers, about 1.29 GiB measured.
+- The data profile gains keycloak, mock-cis and payment-watcher: up --wait exit 0, and drop-file.sh posted PAY-20261204.csv (posted=1842 quarantined=3, ARCHIVED). 7 containers, about 1.26 GiB (1287 MiB) measured.
 - Drove the data profile under the upd-platform project (my own volumes), not upd-data: the data stack's database is Data's.

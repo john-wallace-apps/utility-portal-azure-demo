@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:54Z'
-updated_date: '2026-12-06 06:08'
+updated_date: '2026-12-06 06:35'
 labels:
   - sun
 dependencies:
@@ -235,4 +235,26 @@ Next: build plan v2 in spine order (consumer, lookup, decide, publisher; then se
 - Driven on the Services lane stack (docs/evidence/NIS-17/drive.md): clerk confirm, clerk reject, auto-confirm and 409 all moved the customer's timeline; the customer gets 403 on ops.
 - Found: GET /api/ops/payment-runs is 500 where payment_ops was never migrated (the processor is a job). Data routed a migrate-at-deploy step to NIS-34 (Deploy). The Mock CIS keeps the 500 rather than an empty list that would also hide a missing grant.
 - Size 840 code, under the 850 cut line.
+
+## Review dispositions — round 1 (6846ee2..a6803d4)
+- F1 The DLT change dropped the only "why" header: fqcn is Spring's wrapper; EX_CAUSE holds the root cause's class name, no data: FIXED. EX_CAUSE kept, EX_MSG and EX_STACKTRACE still dropped; the test asserts cause-fqcn = Refused (87b716f). Re-driven on the lane stack: cause-fqcn:com.demoutility.cis.requests.Refused, no message or stack header (drive.md, round 1).
+- F2 The reset-on-exception-change guard was unproven: FIXED. New test aLookupThatComesBackAndSaysUnknownIsDeadLettered (503, then own not-found → DLT). Proof: flipping the flag to false fails it ("timed out waiting for the dead letter"); deleting the line does not, because spring-kafka 3.3.16 already defaults it to true (guard-proofs.md, round 1) (87b716f).
+- F3 A Postgres outage over ~90 s while consuming dead-letters the request: GAP. If we do nothing: a request mid-consume during a long database outage sits at SENT_TO_BILLING until replayed from the DLT. account-service's consumers behave the same; the plan keeps 3-then-DLT for all but the lookup.
+- F4 events.md names only 5xx and timeout as retried, and says a 404 dead-letters; the Mock CIS also retries a bare 404, 401, 403 and token failures (counsel's decision, plan v2): GAP, added to NIS-41 (contract wording, gated, in Later) as its next item. If we do nothing: the next lookup consumer reads events.md and dead-letters on a 403.
+- F5 The KB/journal say the back-off function receives the wrapper; Spring passes the root cause (FailedRecordTracker → findRootCause): GAP. If we do nothing: a false learning stays in the KB, with harmless belt-and-braces unwrapping in DeadLetters.causedBy. Corrected at the next KB edit.
+- F6 The PR body's counts were off (proofs 10 + reject; payment-processor 66 at this base): DROPPED per the reviewer (misleads no action). The PR body is corrected anyway at merge.
+- Inner /code-review: 1 → F3; 2 → F4; 5 → F1; 3, 4, 6, 7, 8, 9, 10 DROPPED (reasons in the reviewer's report: contract enum, Spring logs the exhausted record, malformed ids fail the lookup, cosmetic, only once already red, no customer effect with the broker down, no reachable cycle).
+- CodeQL: configured, 0 open alerts on refs/pull/32/merge.
+- examined: range origin/main...a6803d4 (34 files); every main source file, OpsSecurityTest, RequestConsumerTest and the method lists of the others; SecurityConfig, ProblemAdvice, ServiceTokens, EventGuards, OutboxRelay, the cis V1 schema and seed, the payment_ops V1, account-api ops paths and schemas, events.md, guard-proofs.md, drive.md, the journal and KB; the suites in the worktree (40/3/4/99/76/66); javap on spring-kafka 3.3.16; two scratch-clone runs; /code-review high.
+Tests after the fixes: contracts-java 40, account-service 99, mock-cis 77, payment-processor 66, green at 87b716f. Round 2 next (delta a6803d4..cf080cc plus the files the fixes touched).
+
+## Review dispositions — round 2 (a6803d4..cf080cc)
+- F1 docs/knowledge-base.md:384 still says excludeHeader(EX_MSG, EX_CAUSE, EX_STACKTRACE); the fix keeps EX_CAUSE. Line 383 should say the explicit reset flag only pins spring-kafka's default: GAP, folded into NIS-58 (same area, Services, high, next) with round 1's F5. If we do nothing: a later author copies the KB line and loses the DLT "why" header.
+- F2 The journal has no line for the round-1 reversal (EX_CAUSE kept; the reset flag is already the default): GAP, folded into NIS-58's journal entry. If we do nothing: a journal reader sees counsel's "exclude EX_CAUSE" without the reversal.
+- F3 The "refused, dead-lettered after 3 attempts" WARN is logged on each attempt (pre-existing in round 1's range): GAP, folded into NIS-58 (reword as a per-attempt line). If we do nothing: one dead letter reads as three in the log.
+- Inner /code-review: 1 → F1; 5 → F2; 4 → F3; 2 and 3 DROPPED (the sibling test guards the 3-attempt rule; the NPE still fails red).
+- CodeQL: 0 open alerts on refs/pull/32/merge (analysis on merge commit 76af441, covering cf080cc).
+- examined: the full delta; DeadLetters (whole file) and both callers; RequestConsumer 95-110; MockCisTest retry steps; the KB diff; drive.md and guard-proofs.md; the card and the review docs; full suites 40/3/4/99/77/66 via tools/dev/mvn; a mutation run (reset flag → false fails); javap on addExceptionInfoHeaders; /code-review high; CodeQL and checks via gh.
+Converged: round 1 had 2 FIX NOW, round 2 none.
+Checks: CI completed success and CodeQL completed success at cf080cc.
 <!-- SECTION:NOTES:END -->
