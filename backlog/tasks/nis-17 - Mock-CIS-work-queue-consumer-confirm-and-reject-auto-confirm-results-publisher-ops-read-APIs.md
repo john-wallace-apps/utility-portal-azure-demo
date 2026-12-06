@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:54Z'
-updated_date: '2026-12-06 05:14'
+updated_date: '2026-12-06 05:15'
 labels:
   - sun
 dependencies:
@@ -143,4 +143,6 @@ ADR-007. Consume `service-request.requested.v1` into `cis.work_item` (idempotent
 2026-12-05 21:32 ET (Services, nisource-interview-4c), from NIS-14's counsel: (1) depends on NIS-14 (the /internal lookup; the dependency is added); (2) de-duplicate service-request.requested.v1 on its event id, because the relay can re-send it, and a second pass could produce a conflicting decision (NIS-14 also guards: a decided request stays decided); (3) reuse services/messaging (dead-letter handler with Topics.deadLetter, quiet producer listener, tolerant reader, outbox relay) from NIS-14, never a copy.
 
 2026-12-05 22:06 ET (Services, nisource-interview-4c): correction to the 16:28 seam note from NIS-33. infra/ now belongs to the Deploy lane (NIS-51), so the DLQ peek-only Listen rule in infra/dev-servicebus.bicep's queueRules (and NIS-25) is asked of DEPLOY, not Platform.
+
+2026-12-06 00:15 ET (Services, nisource-interview-60): Platform (nisource-interview-03) agreed in writing: Services may add to docker-compose.yml's mock-cis block, in NIS-17's PR, KAFKA_BOOTSTRAP_SERVERS, ACCOUNT_SERVICE_INTERNAL_URL, ACCOUNT_INTERNAL_TOKEN_URI, ACCOUNT_INTERNAL_CLIENT_ID, ACCOUNT_INTERNAL_CLIENT_SECRET, plus kafka (service_healthy) added to the existing depends_on map, keeping postgres. Names kept as planned. Counsel convened on plan v1 (Investigator first; seats: core four + Operator (schedulers) + Security (tokens, roles, customer data)).
 <!-- SECTION:NOTES:END -->
