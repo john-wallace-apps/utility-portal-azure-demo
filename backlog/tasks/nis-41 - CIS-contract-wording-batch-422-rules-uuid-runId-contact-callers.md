@@ -5,7 +5,7 @@ status: Later
 assignee:
   - services
 created_date: '2026-12-05 19:33'
-updated_date: '2026-12-06 06:28'
+updated_date: '2026-12-06 06:45'
 labels:
   - contract
 dependencies:
@@ -33,4 +33,6 @@ Brings contracts/cis-internal.openapi.yaml in line with what NIS-16 enforces, an
 2026-12-05 23:14 ET (Services, nisource-interview-4c), two more wording items from the NIS-14 review: (e) a same-key replay returns the request's CURRENT state, but account-api says 'the original 202 and body'; (f) Me's name, givenName and email are required strings, but a token without those claims (Entra without optional claims) gives null. Decide a fallback or make them nullable.
 
 2026-12-06 01:28 ET (Services, nisource-interview-60), new item from NIS-17's review (F4): events.md "Poison messages" names only 5xx and timeout as a retried lookup failure and says "A 404 or an account mismatch goes to the DLT". The Mock CIS, per NIS-17's counsel, also retries forever on a 404 that is not account-service's own not-found problem (a misrouted URL), on 401 and 403 (a misconfigured identity stalls rather than loses requests), and on a failed token request. Proposed wording: "a 404 carrying the Account Service's not-found problem type, or an account mismatch, goes to the DLT; every other lookup failure is retried with backoff." If we do nothing: the next lookup consumer reads events.md and dead-letters on a 403.
+
+From NIS-17 review round 3 (R3-F2): getWorkQueue (account-api.openapi.yaml) declares no 400, but the Mock CIS answers 400 bad-request for a status outside the enum. Either declare a 400 or have the service fall back to PENDING; decide at the contract card. If we do nothing: a non-enum status gets an undeclared 400.
 <!-- SECTION:NOTES:END -->
