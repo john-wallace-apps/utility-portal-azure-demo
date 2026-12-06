@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:57Z'
-updated_date: '2026-12-06 16:54'
+updated_date: '2026-12-06 17:19'
 labels:
   - sun
 dependencies:
@@ -106,4 +106,6 @@ Re-frame pending John's word (counsel changed the plan). Building the relay part
 
 2026-12-06 11:54 ET, BUILD (relay, flagged). services/messaging/src/test/.../OutboxRelayTraceTest: 3 tests (each row under its own trace; good, malformed, missing, non-string, non-JSON, good -> A, none x4, B, all published, nothing current after; payload marker and email never logged). Green: tools/dev/mvn -f services/pom.xml -pl messaging -am test -Dtest=OutboxRelayTraceTest -> Tests run: 3, Failures: 0.
 Guards proven by deletion: G1 catch rethrows -> 2 failures (aBadTraceparent..., neverLogsThePayload); G2 Scope never closed -> 3 failures. Restored -> 3/3 green. Commit 9 on branch NIS-22-observability.
+
+2026-12-06 12:19 ET, JOHN: "yes" to "Go ahead with the re-plan (trace ids from the agent, the three settings, the span check, ADR-010)?". The plan is the counsel synthesis's recommendation 1-5; the nginx rule is dropped.
 <!-- SECTION:NOTES:END -->
