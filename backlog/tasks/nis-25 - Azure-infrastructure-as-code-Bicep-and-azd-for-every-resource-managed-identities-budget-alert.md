@@ -13,7 +13,7 @@ labels:
 dependencies:
   - NIS-2
 priority: medium
-ordinal: 8000
+ordinal: 4200
 ---
 
 ## Description
