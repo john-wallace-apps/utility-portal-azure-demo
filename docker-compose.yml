@@ -278,7 +278,7 @@ services:
   # NIS-20: the same image as the job, run as the local WATCHER (ADR-003: no Logic Apps runtime
   # locally). It polls payments-inbox every 2s and runs each PAY-YYYYMMDD.csv blob through the same
   # path the Azure job takes, archiving it to payments-archive on exit 0 only. A worker: no web
-  # server, no health route, off the gateway. Profile all: posting needs keycloak and mock-cis.
+  # server, no health route, off the gateway. Profiles all and data (NIS-59): posting needs keycloak and mock-cis.
   payment-watcher:
     <<: *service
     profiles: [all, data]

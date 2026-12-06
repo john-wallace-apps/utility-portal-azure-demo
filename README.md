@@ -14,7 +14,7 @@ all data is sample data.**
 
 ### Prerequisites
 
-- **Docker Desktop with 8 GB** (Settings → Resources). The stack is capped to fit: every container has
+- **Docker Desktop with 6 GB and 4 CPUs** (Settings → Resources). The stack is capped to fit: every container has
   a `mem_limit` and every JVM a capped heap (the four services `-Xmx192m -XX:+UseSerialGC`, Kafka
   512m, Keycloak 384m). Measured use is in `docs/knowledge-base.md` ("Local stack"); the limit is
   raised only on evidence (an out-of-memory kill or swapping).
@@ -62,7 +62,7 @@ postgres, kafka, azurite; `tools/dev/drop-file.sh`).
 | Profile | Containers |
 |---|---|
 | `ui` | none (the portal uses MSW); `lane-stack.sh up ui` runs only the portal |
-| `data` | postgres, kafka, azurite, sftp (rclone onto Azurite) |
+| `data` | postgres, kafka, azurite, sftp (rclone onto Azurite), keycloak, mock-cis, payment-watcher: posts a dropped payment file (about 1.3 GiB) |
 | `services` | postgres, kafka, keycloak |
 | `platform`, `all` (main) | everything: also sftp, mailpit, jaeger, the gateway and the four services |
 | `servicebus-emulator` | the Service Bus emulator and its SQL Server; off by default, it needs 8 GB+ on its own |

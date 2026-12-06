@@ -22,7 +22,14 @@ during implementation; group by topic.
   notification-worker 66, payment-processor 60, account-service 59 (each of 320), azurite 35,
   jaeger 21, postgres 15, sftp 10, mailpit 8, gateway 4. Total about 1.06 GB; no OOM kills, no
   restarts. Cold build and start (images pulled, Maven cache cold): about 3.5 minutes. The `data`
-  lane stack (postgres, kafka, azurite) starts beside it in about 25 seconds.
+  lane stack (then postgres, kafka, azurite) started beside it in about 25 seconds.
+- NIS-59, measured 2026-12-06 (Docker 6 GB, 4 CPUs), the `data` profile after posting
+  PAY-20261204.csv: keycloak 462 MiB, kafka 356, payment-watcher 168, mock-cis 151, azurite 82,
+  postgres 42, sftp 26. Total about 1.29 GiB for the 7 containers that post a dropped file.
+- **Compose v5 `up --wait` fails on a container with no healthcheck** ("has no healthcheck
+  configured"), including `healthcheck: { disable: true }`. A worker with no web server needs a
+  check of its own: payment-watcher uses `kill -0 1` (PID 1 is java), which proves RUNNING, not
+  posting; a broken config still shows up at `drop-file.sh` (NO OUTCOME), not at `up`.
 - Compose interpolates `${VAR:?}` across the whole file, inactive profiles included, so `.env` must
   carry every required variable (the emulator's SQL password too).
 - MSW 3 renamed `onUnhandledRequest` to `onUnhandledFrame` (`server.listen({ onUnhandledFrame: 'error' })`).
