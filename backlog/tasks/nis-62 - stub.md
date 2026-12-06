@@ -3,7 +3,7 @@ id: NIS-62
 title: >-
   Compose creates the Kafka topics (and their .dlt topics) from
   contracts/events/topics.json
-status: In Progress
+status: Done
 assignee:
   - platform
 created_date: '2026-12-06 06:23'
@@ -27,9 +27,9 @@ If we do nothing: every fresh stack, and the demo's first run, needs topics crea
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 On a fresh stack (down --wipe, up), every topic and .dlt topic in topics.json exists with the stated partitions and DLT retention
-- [ ] #2 A second up is a no-op for topics (idempotent)
-- [ ] #3 No topic name is typed in compose or a script: topics.json is read
+- [x] #1 On a fresh stack (down --wipe, up), every topic and .dlt topic in topics.json exists with the stated partitions and DLT retention
+- [x] #2 A second up is a no-op for topics (idempotent)
+- [x] #3 No topic name is typed in compose or a script: topics.json is read
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -105,4 +105,9 @@ Seam: mock-cis gains Kafka in Services' NIS-17 (PR #32). Whichever of PR #32 and
 - Inner 4 mock-cis's work-queue lookup cannot work in the data profile (account-service not in it; no keycloak wait): ROUTED Services — pre-existing from NIS-17, told by message.
 - CodeQL: no open alerts on refs/pull/37/merge; javascript-typescript done (0), java-kotlin pending at review; re-read at the merge gate.
 - examined: the card, reviewer.md, code-review.md, card-review.md, docker-compose.yml, topics.json, DeadLetters.java, mock-cis and account-service application.yml, payment-processor README, notification-worker block, ci.yml stack job; commands: gh pr view/checks 37, CodeQL alerts and analyses, git log --graph, diff --stat, show --cc 91e3d62, diff 461d621 91e3d62, compose config --services for job, job+platform, data, services, platform, all; compose --dry-run of the job; a scratch-clone drive of kafka-init (fresh and second up, describe); a busybox required:false vs true test; /code-review high on the range.
+
+CLOSING (Platform, 4b). Shipped in PR #37 (squash e8c1cf3): the one-shot kafka-init (local/kafka/CreateTopics.java, compiled by local/kafka/Dockerfile on the Kafka image) creates the six topics from contracts/events/topics.json, 3 partitions each, .dlt retention 7 days; raises a narrower stale topic, fails on a wider one with a wipe line. Broker auto-create off. account-service, mock-cis and payment-watcher wait for it; the payment-processor job's wait is optional (round-1 F1), so `--profile job run` still resolves.
+Size: planned S -> actual 79 code / 16 comment / 0 test / prose (journal, knowledge base).
+Review: 2 rounds. Round 1: 2 FIX NOW fixed (job command rejected; mock-cis wait after NIS-17), 1 GAP, 3 dropped. Round 2: clean; 2 GAPs (optional job wait skips a failed init; journal and KB omit the round-1 gotcha), 1 dropped, 1 routed to Services (mock-cis lookup in the data profile).
+Checks: CI success, CodeQL success, 0 open alerts on refs/pull/37/merge at 91e3d62.
 <!-- SECTION:NOTES:END -->
