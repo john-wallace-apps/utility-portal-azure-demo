@@ -1,11 +1,11 @@
 ---
 id: NIS-20
 title: 'Payment file ingress locally: SFTP drop to Azurite blob, watcher, archive'
-status: Data
+status: In Progress
 assignee:
   - data
 created_date: '2026-12-05T05:34:56Z'
-updated_date: '2026-12-05 20:32'
+updated_date: '2026-12-06 02:29'
 labels:
   - sun
 dependencies:
