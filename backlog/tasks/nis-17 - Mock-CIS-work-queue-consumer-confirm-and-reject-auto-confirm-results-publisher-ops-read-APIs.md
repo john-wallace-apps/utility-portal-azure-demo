@@ -3,11 +3,11 @@ id: NIS-17
 title: >-
   Mock CIS: work-queue consumer, confirm and reject, auto-confirm, results
   publisher, ops read APIs
-status: In Progress
+status: Done
 assignee:
   - services
 created_date: '2026-12-05T05:34:54Z'
-updated_date: '2026-12-06 16:04'
+updated_date: '2026-12-06 16:10'
 labels:
   - sun
 dependencies:
@@ -30,16 +30,16 @@ ADR-007. Consume `service-request.requested.v1` into `cis.work_item` (idempotent
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A non-ops-admin token gets 403 on every ops endpoint (test, guard proven by deletion)
-- [ ] #2 Confirm or reject publishes exactly one result event, even on retry
-- [ ] #3 Auto-confirm confirms after the delay when on, and never when off
-- [ ] #4 Duplicate requested-event delivery creates one work item
-- [ ] #5 On consuming service-request.requested.v1, fetches the details from GET /internal/service-requests/{id} (ACCOUNT_SERVICE_INTERNAL_URL, internal ingress, never APIM); 5xx or timeout retried with backoff 1s/10s/60s outside the 3 poison attempts; 404 or an accountId mismatch → service-requests.dlt; never logs the response (NIS-5)
-- [ ] #6 Rejected events carry the canned reasonText for each reasonCode from contracts-java (John, 2026-12-05: no clerk free text in events); every consumer uses EventGuards.requireAccountMatch (NIS-5)
-- [ ] #7 Decide once: confirm/reject/auto-confirm is a conditional update from PENDING; the loser of a race publishes nothing. A lookup that keeps failing (5xx) keeps retrying at 60 s and is never dead-lettered (NIS-5 review)
-- [ ] #8 Consumers read events with FAIL_ON_UNKNOWN_PROPERTIES off (tolerant reader; NIS-5)
-- [ ] #9 The reject path stores the clerk's reasonText in cis.work_item for ops only and NEVER passes it into service-request.rejected.v1: build the event with ServiceRequestRejected.of(code) (NIS-5 review R2-F3)
-- [ ] #10 A non-uuid runId in /api/ops/payment-runs/{runId}/quarantine is 404, never 500 (moved from NIS-16 AC #8: the only run-id path is NIS-17's)
+- [x] #1 A non-ops-admin token gets 403 on every ops endpoint (test, guard proven by deletion)
+- [x] #2 Confirm or reject publishes exactly one result event, even on retry
+- [x] #3 Auto-confirm confirms after the delay when on, and never when off
+- [x] #4 Duplicate requested-event delivery creates one work item
+- [x] #5 On consuming service-request.requested.v1, fetches the details from GET /internal/service-requests/{id} (ACCOUNT_SERVICE_INTERNAL_URL, internal ingress, never APIM); 5xx or timeout retried with backoff 1s/10s/60s outside the 3 poison attempts; 404 or an accountId mismatch → service-requests.dlt; never logs the response (NIS-5)
+- [x] #6 Rejected events carry the canned reasonText for each reasonCode from contracts-java (John, 2026-12-05: no clerk free text in events); every consumer uses EventGuards.requireAccountMatch (NIS-5)
+- [x] #7 Decide once: confirm/reject/auto-confirm is a conditional update from PENDING; the loser of a race publishes nothing. A lookup that keeps failing (5xx) keeps retrying at 60 s and is never dead-lettered (NIS-5 review)
+- [x] #8 Consumers read events with FAIL_ON_UNKNOWN_PROPERTIES off (tolerant reader; NIS-5)
+- [x] #9 The reject path stores the clerk's reasonText in cis.work_item for ops only and NEVER passes it into service-request.rejected.v1: build the event with ServiceRequestRejected.of(code) (NIS-5 review R2-F3)
+- [x] #10 A non-uuid runId in /api/ops/payment-runs/{runId}/quarantine is 404, never 500 (moved from NIS-16 AC #8: the only run-id path is NIS-17's)
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -287,4 +287,24 @@ Converged: round 1 had 2 FIX NOW, rounds 2 and 3 none.
 - R5-F2 NIS-59's data-profile memory figure predates mock-cis's Kafka clients: ROUTED to Platform (their KB line). If we do nothing: the figure understates mock-cis by tens of MiB.
 - Inner 2 (KB EX_CAUSE): round 2 F1, already on NIS-58. Inner 4 (duplicate guard-proof bullet, blank lines): DROPPED, no new evidence.
 2026-12-06 11:04 ET: the merge at da147db was refused for conflicts again (NIS-49 #35: portal plus journal and KB). Rebased; then commit 71bdfa1 moves the NIS-17 journal entry to its start-time position (00:09, above 00:11) and the KB section beside NIS-14's, so later appends by other lanes no longer conflict with this PR. Content is unchanged. Round 6 running under John's rebase-only allowance (the placement moves the PR's doc lines without changing them; said to John).
+
+## Review dispositions — round 6 (rebase onto NIS-49 + doc placement: range-diff 99ef969..da147db vs 4f2a36e..71bdfa1)
+- Code and test diff byte-identical to round 5; the moved journal entry and KB section are byte-identical. Suites 40/3/4/99/77/66 green; CI and CodeQL green (0 alerts). Inner 1-2 (EX_CAUSE text): already on NIS-58. Inner 3 (journal placement vs "newest at the bottom"): DROPPED (every entry is stamped, and the file is already out of order). Inner 4 (duplicate guard-proof bullet): DROPPED.
+
+## Closing note (2026-12-06 11:10 ET, Services, nisource-interview-60) — merged PR #32 (squash 5474b51)
+Shipped:
+- The Mock CIS consumes service-request.requested.v1 (group mock-cis), fetches the details from account-service /internal with the mock-cis client's token, and keeps one cis.work_item per request (processed_event plus a request-id conflict).
+- Clerk confirm and reject and auto-confirm each decide once (a conditional UPDATE from PENDING) and write exactly one result event to cis.outbox in the same transaction. The shared OutboxRelay publishes it. Event fields come from the stored row; the order number is derived (CIS-8 + digits); the clerk's text never reaches the event.
+- Ops settings GET/PUT; payment-runs and quarantine reads over payment_ops (a non-uuid run → 404).
+- Class 4: logServerErrorDetail off; cause-free lookup exceptions; DLT records keep only class names (EX_MSG and EX_STACKTRACE dropped, the cause class kept as the why), for every consumer.
+- Lookup failures: account-service's own not-found → DLT after 3 attempts; any other 404, 401, 403, 5xx, timeout or token failure → retried 1/10/60 s forever.
+- Compose: mock-cis Kafka and lookup env (Platform agreed).
+- OneHomeTest pairs each reject code with its own text.
+AC #5 note: the lookup retries more than events.md's wording names (counsel's decision); the wording is on NIS-41.
+Split off: NIS-57 (dead-letter summary; John "1. yes"). Carded: NIS-58 (driver detail off in the other services, high; plus the review GAPs folded in: KB/journal text, refused-log wording, malformed-requestId check, data-profile comment).
+Evidence: docs/evidence/NIS-17/{drive.md, guard-proofs.md, counsel/}. Twelve guards proven by breaking each.
+Size: planned L (500-700, cut line 850) -> actual 847 code / 147 comment / 895 test (card-size at the last pre-merge head; prose and evidence not banded).
+Review: 6 rounds. Round 1 had 2 FIX NOW (keep the DLT cause class; prove reset-on-exception-change), both fixed and re-driven. Rounds 2-6 were clean; rounds 3-6 were rebases forced by other lanes' journal appends (John: round 4 "yes", rebase-only rounds "yes"). The last rebase moved this PR's journal and KB sections off the end of file to stop the conflicts.
+Checks: CI and CodeQL green at 71bdfa1; 0 open alerts.
+Follow-ups for others: Platform's NIS-62 adds kafka-init to mock-cis's depends_on (they do it if #32 lands first, which it did). Data's NIS-34 runs the payment_ops migration at deploy. Deploy's NIS-25 has the env names and minReplicas: 1.
 <!-- SECTION:NOTES:END -->
