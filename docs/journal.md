@@ -283,3 +283,9 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
 - Found: the Azure CLI was not installed on the Mac. `chmod +x tools/dev/*.sh` flipped two other files'
   modes in the worktree (caught in `git status`, reverted).
 - Guard proofs: docs/evidence/NIS-33/guard-proofs.md. mode 600 is two layers (mktemp, then chmod).
+
+## 2026-12-05 20:41 ET · NIS-12 (ops console: Mock CIS work queue, confirm, reject, auto-confirm) · UI, nisource-interview-e2
+- Picked up UI from nisource-interview-77. The plan came out L, so counsel was convened (the card's header said no) with the security seat. All five agreed on sending the code's canned text as reasonText, generated from the rejected event's schema, so the portal holds no hand-kept list.
+- Risk caught that the planned guard proof could not fail: the guard test is built from the route table, so moving the route moves its test with it. A test pinned to `/ops/work-queue` with a request recorder now proves it. Deleted, it fails 3 tests while the table-driven ones stay green.
+- Driven with a throwaway Keycloak (ops user) and a patched fetch for `/me` and a stateful queue. Confirm and reject leave the list; reject sent `{ADDRESS_NOT_SERVICEABLE, "We don't provide gas service at that address."}`; auto-confirm off → Saved.
+- Issues: my plan's time stamp was guessed (corrected on the card); the double-click ref proved redundant by deletion and was removed.

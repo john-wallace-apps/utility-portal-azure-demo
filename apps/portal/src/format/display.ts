@@ -8,6 +8,9 @@ type Schemas = components['schemas'];
 export type RequestType = Schemas['RequestType'];
 export type RequestStatus = Schemas['RequestStatus'];
 export type PaymentMethod = Schemas['PaymentMethod'];
+export type RejectReasonCode = Schemas['RejectReasonCode'];
+type Address = Schemas['Address'];
+type ServiceRequestDetails = Schemas['ServiceRequestDetails'];
 
 // Times are shown in America/New_York, not the viewer's zone: John, 2026-12-05 ("1. fixed Eastern
 // time"), a deliberate change to NIS-4's "browser's time zone". Payment.postedOn is already a New
@@ -110,6 +113,11 @@ export function fileLabel(fileName: string): string {
 
 // ---- Labels ----
 
+/** One place and day of a request: "42 Elm Street, Columbus · Dec 19" (the status page and the ops queue). */
+export function placeLine(address: Address, day: string): string {
+  return `${address.line1}, ${address.city} · ${formatDay(day)}`;
+}
+
 export const REQUEST_TYPE_TITLES: Record<RequestType, string> = { START: 'Start service', STOP: 'Stop service', MOVE: 'Move service' };
 
 export const REQUEST_STATUS_TEXT: Record<RequestStatus, string> = {
@@ -157,4 +165,22 @@ export function openRequestsLine(count: number, newestType: RequestType | null):
   const newest = newestType ? REQUEST_TYPE_TITLES[newestType].toLowerCase() : null;
   if (count === 1) return newest ? `1 open request: ${newest}` : '1 open request';
   return newest ? `${count} open requests, newest: ${newest}` : `${count} open requests`;
+}
+
+// ---- Ops (NIS-12) ----
+
+/** The clerk's label for each reject reason. What the CUSTOMER sees is generated from the contract
+ * (api/generated/rejectReasons.ts), never written here. */
+export const REJECT_REASON_LABELS: Record<RejectReasonCode, string> = {
+  ADDRESS_NOT_SERVICEABLE: 'Address not serviceable',
+  DATE_UNAVAILABLE: 'Date unavailable',
+  ACCOUNT_ISSUE: 'Account issue',
+  OTHER: 'Other',
+};
+
+/** Where and when, per request type: what a clerk needs to judge "not serviceable" or "date unavailable". */
+export function detailLines(d: ServiceRequestDetails): string[] {
+  if (d.type === 'MOVE') return [`From ${placeLine(d.stop.address, d.stop.date)}`, `To ${placeLine(d.start.address, d.start.date)}`];
+  if (d.type === 'STOP') return [`Stop at ${placeLine(d.stop.address, d.stop.date)}`];
+  return [`Start at ${placeLine(d.start.address, d.start.date)}`];
 }

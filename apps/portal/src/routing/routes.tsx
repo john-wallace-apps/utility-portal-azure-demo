@@ -6,6 +6,7 @@ import { AuthCallbackPage } from '../pages/AuthCallbackPage';
 import { BillingPage } from '../pages/billing/BillingPage';
 import { PlaceholderPage } from '../pages/PlaceholderPage';
 import { OverviewPage } from '../pages/overview/OverviewPage';
+import { WorkQueuePage } from '../pages/ops/WorkQueuePage';
 import { NewRequestPage } from '../pages/requests/NewRequestPage';
 import { RequestStatusPage } from '../pages/requests/RequestStatusPage';
 import { SignInPage } from '../pages/SignInPage';
@@ -46,7 +47,7 @@ export const sections: Section[] = [
     layout: OpsLayout,
     routes: [
       { path: '/ops/payment-files', element: <PlaceholderPage title="Payment file runs" card="NIS-13" /> },
-      { path: '/ops/work-queue', element: <PlaceholderPage title="Service request work queue" card="NIS-12" /> },
+      { path: '/ops/work-queue', element: <WorkQueuePage /> },
     ],
   },
 ];

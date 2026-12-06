@@ -255,6 +255,25 @@ during implementation; group by topic.
 - **The generated contract examples are `as const`** (read-only tuples), so typing one as
   `ServiceRequest` needs `as unknown as ServiceRequest`.
 
+## Portal: ops work queue (NIS-12)
+
+- **A table-driven guard test cannot prove its own guard.** `guard.test.tsx` builds its route lists from
+  `sections`, so a route moved out of the ops section moves its tests too and they stay green. Pin a
+  sensitive screen's path literally, and assert that no `/ops/` request is sent (every ops mock answers
+  200, so only a recorder sees a leak): `server.events.on('request:start', …)`. Let a screen's requests
+  start inside its own test (await a short settle), or they land in the next test's recorder.
+- **The customer nav also says "Service requests"** (to `/requests/new`): check link targets, not labels.
+- **Reject reason texts are generated** (`api/generated/rejectReasons.ts`) from the rejected event's
+  `properties.data.allOf`. gen-api fails the build if a code lacks a text, has two, uses a text outside
+  the event's enum, or the event's codes differ from the API's `RejectReasonCode`.
+- **The ops sign-in on MSW shows not-authorised**: the `getMe` mock answers `customer`. To drive an ops
+  screen, patch `fetch` for `/api/me` with the contract's `opsAdmin` example (navigate with an
+  initScript), or sign in and see the guard refuse.
+- **TanStack's `isPending` disables a button in time for a double click** (userEvent and real clicks); a
+  separate in-flight ref added nothing, proven by deleting it.
+- **MUI 9:** `TextField` takes `slotProps={{ htmlInput: … }}`, not `inputProps`; `Stack` takes
+  `justifyContent` only through `sx`.
+
 ## Services: JWT guards and their proofs (NIS-16)
 
 - **A deletion proof can pass with the guard deleted.** Each guard's test must use a token that passes EVERY other guard: aud `account-api` + role `cis.internal` proves the /internal audience check; aud `cis-internal` with no role proves the role check. A user token fails both, so it proves neither.
