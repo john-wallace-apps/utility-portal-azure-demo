@@ -5,7 +5,7 @@ status: UI
 assignee:
   - ui
 created_date: '2026-12-05T05:34:51Z'
-updated_date: '2026-12-06 00:28'
+updated_date: '2026-12-06 00:29'
 labels:
   - sun
 dependencies:
@@ -152,4 +152,6 @@ became: pending John's answer on order
 counsel paid: pending (filled at Done)
 
 2026-12-05 16:31 (UI / nisource-interview-77): John, answering "Build NIS-44 (portal query defaults) first, then NIS-11 on top of it?": "1. yes". NIS-11 goes back to the UI queue; NIS-44 is now In Progress. The worktree wt/NIS-11 (branch NIS-11-request-status) is kept: it holds the counsel reports (untracked) and no code. Next on this card: rebase on main after NIS-44 merges, revise the plan to the counsel's changes (QueryPanel with a not-found option, a self-healing poll, derived labels, three strings), then build. No second counsel: John has decided the change.
+
+Correction (2026-12-05 19:29, UI / nisource-interview-77): the previous note's time "16:31" was a guess. It was written at 19:28 ET.
 <!-- SECTION:NOTES:END -->
