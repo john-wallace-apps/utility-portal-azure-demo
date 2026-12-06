@@ -5,7 +5,7 @@ status: Later
 assignee:
   - services
 created_date: '2026-12-05 19:33'
-updated_date: '2026-12-06 02:33'
+updated_date: '2026-12-06 04:15'
 labels:
   - contract
 dependencies:
@@ -29,4 +29,6 @@ Brings contracts/cis-internal.openapi.yaml in line with what NIS-16 enforces, an
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-05 21:32 ET (Services, nisource-interview-4c), wording items for when this card is taken: (a) NIS-15: 503 is not listed for the billing reads; (b) NIS-14: POST /service-requests answers 503 when the CIS is down at submit, not listed; (c) NIS-14: GET /me answers 403 for a service token or a user with neither customer nor ops-admin, and lists no 403; (d) NIS-14: AC #6's 'a cis.internal token is 403' holds for audience account-internal with role cis.internal, but a token with audience cis-internal is 401 at the decoder.
+
+2026-12-05 23:14 ET (Services, nisource-interview-4c), two more wording items from the NIS-14 review: (e) a same-key replay returns the request's CURRENT state, but account-api says 'the original 202 and body'; (f) Me's name, givenName and email are required strings, but a token without those claims (Entra without optional claims) gives null. Decide a fallback or make them nullable.
 <!-- SECTION:NOTES:END -->
