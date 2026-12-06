@@ -131,4 +131,6 @@ changed:
 - kind: wording · else: code review · seat: investigator · journal fix appended, not rewritten
 became: nothing
 counsel paid: <written at Done>
+
+2026-12-06 11:50 ET (UI, nisource-interview-1c): UI agrees that Data rewords the comment at apps/portal/src/format/quarantineReasons.test.ts:7-9 on this branch, a comment only with no assertion change. It should say that the texts live in payment-file.md and display.ts, and that PaymentReason.java holds codes only (since NIS-37). The counsel kept both texts unchanged, so UI's restatement above stands.
 <!-- SECTION:NOTES:END -->
