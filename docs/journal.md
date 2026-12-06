@@ -404,3 +404,9 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
 - Texts: "Duplicate payment ID" (an in-file repeat never posted, so "already posted" was false) and "Account ID is malformed or not in billing system". UI agreed and restated on the card; Data edited display.ts and the ops page test.
 - Counsel (five seats): the Investigator caught "nothing is read" (both job paths read the bytes first). The Architect added PaymentRunServiceFileNameTest, which ties the processor's FILE_NAME and the event schema to the contract, the rule's home. 7 of 7 deletion plants fail.
 - Correction to the NIS-37 entry above: its header says 01:47 ET; that work started at 10:06 ET (board commit d8ae31f). Appended here rather than rewritten (lanes.md: the journal is appended to, never rewritten).
+
+## 2026-12-06 11:40 ET · NIS-22 (observability: OTel agent, Jaeger, traceparent through events, JSON logs) · Platform, nisource-interview-4b
+- Taken on John's "you take it". Counsel (six seats): the plan's nginx trace-id rule worked locally only (Azure's gateway is APIM), the agent's default OTLP protocol missed Jaeger's gRPC port, and timer spans would bury the trace. John: "yes" to the re-plan: the trace id comes from the agent (Trace.java, Services agreed), ADR-010.
+- Relay (flagged): each send under its event's traceparent, Scope per row; guards proven by deletion. Driving found the relays' own SQL was a root trace per poll; re-planned to drain under an unsampled parent (Services agreed, with the fresh-root condition for rows without a traceparent).
+- Driven: one move = one trace of 35 spans across account-service, Kafka and mock-cis and back; no customer data in about 20k spans or the JSON logs. Memory limits raised for the agent.
+- Gaps routed: mock-cis AutoConfirm's root spans (Services), the payment run's per-row root spans (Data), the result event's derived span id (Services).

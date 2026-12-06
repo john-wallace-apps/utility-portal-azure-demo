@@ -59,6 +59,26 @@ during implementation; group by topic.
 - Homebrew's `temurin@21` cask needs sudo (a pkg installer), so an agent cannot install it; John runs
   it. Until then `docker run eclipse-temurin:21-jdk ./mvnw verify` proves the build.
 
+## Tracing and JSON logs (NIS-22)
+
+- The OTel Java agent 2.x defaults to OTLP **http/protobuf**; Jaeger's 4317 is gRPC. Set
+  `OTEL_EXPORTER_OTLP_PROTOCOL=grpc` or Jaeger stays empty with no error worth noticing.
+- Jaeger v2's query API: `/api/traces/<id>` works, `/api/services` is 404; search is
+  `/api/v3/traces?query.service_name=…&query.start_time_min=…&query.start_time_max=…` and
+  `/api/v3/services`.
+- Turning off `OTEL_INSTRUMENTATION_SPRING_SCHEDULING_ENABLED` is not enough: SQL run outside any span
+  becomes a root trace of its own (the relays made about 5 a second each). Run polling under a valid but
+  UNSAMPLED parent (`TraceFlags.getDefault()`): the default parent-based sampler drops its spans, and a
+  `Scope` on the event's own traceparent still traces the send (OutboxRelay.drain).
+- `Span.current()` with only `opentelemetry-api` on the classpath (no agent, as in tests) is a no-op, but
+  a remote `SpanContext` made current is still visible: tests can assert which trace a send ran under.
+- A Dockerfile `ADD <url>` writes the file 0600: add `--chmod=0644` for a non-root `USER`. Pin it with
+  `--checksum=sha256:…` from Maven Central's `.sha256`. Dependabot does not watch it.
+- The agent adds 60 to 100 MiB per JVM: account-service 168 -> 270 MiB under a move; the watcher 251 of
+  256 on a payment run. Limits now 384m (watcher 320m).
+- Spring Boot 3.5 JSON logs need no code: `LOGGING_STRUCTURED_FORMAT_CONSOLE=logstash`; the agent puts
+  `trace_id`/`span_id` into the MDC, which that format prints.
+
 ## Local gateway and Keycloak (NIS-21)
 
 - **Keycloak realm import resolves `${ENV}` placeholders** (26.8: client secrets, user passwords,
