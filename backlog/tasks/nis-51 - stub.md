@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-06 02:45'
-updated_date: '2026-12-06 02:51'
+updated_date: '2026-12-06 02:57'
 labels:
   - sat
 dependencies: []
@@ -56,4 +56,16 @@ Counsel: rules mode, core four (Operator not triggered: no Azure resource touche
 - To John with the "ready" message (User advocate): the exact first step for a Deploy session; the 6 PM call spans NIS-30 (Deploy) and NIS-24 (Platform, needs NIS-26's redirect URI).
 - Slope: flat. Mechanism: none. Review: one round.
 changed: + architecture 2 lines, CLAUDE.md 1 line, NIS-28 note. became: lane split with its cross-lane edges named. counsel paid: caught an unscanned-deploy-workflow gap and a stale gateway owner.
+
+## Review dispositions — round 1 (396f600..d0b0daf) — written 2026-12-05 21:57 ET
+Reviewer: `reviewer` agent type. One FIX NOW.
+- F1 /nis-pickup Deploy passes the lane check but §2b has no path with no doc and no history (FIX NOW): reproduced (no deploy handoff doc; `claude-lane --history Deploy` -> no history). FIXED — §2b step 4 "No doc and no history: a new lane": claim, read the lanes.md row, take ready.sh top with /nis-implement (1498813).
+- F2 six moved cards open with "Lane: Platform.": FIXED (cheap, files in the diff, round 2 needed anyway) — "Lane: Deploy (moved from Platform by NIS-51)" (1498813).
+- F3 NIS-17's "ask Platform" about infra/dev-servicebus.bicep: DEFER — Services' card; told to Services with the rule-change notice, asking them to note it on NIS-17. If we do nothing: one redirect message when NIS-17 is built.
+- F4 NIS-28 note told Deploy to edit lanes.md (Platform's rule file): FIXED — correcting note appended: Deploy tells Platform the workflow path; Platform adds it.
+- F5 review follow-up cards from Deploy land in Platform (dev-practices.json, synced): DEFER — GAP: if we do nothing, a routed finding sits in Platform's column with assignee deploy; the author moves it.
+- DROPPED: no Deploy port block (plan NOT DOING); implementation-handoff.md:56 "four lanes" (describes Saturday before the split); "demo script, final docs" in Platform typical cards (accurate); NIS-45 journal line (append to a shared file).
+- CodeQL: 0 open alerts on refs/pull/24/merge. CI at d0b0daf: java-kotlin and services pending at review time; read again at the merged head.
+- examined: card (worktree and main copies); code-review.md; card-review.md; reviewer.md; nis-implement §3; full diff ex-evidence; risk.md and pragmatist.md; nis-pickup §2b; lane-stack.sh head; bootstrap-worktree.sh; NIS-17, NIS-23, NIS-29 cards; grep for lane lists and "Lane:" lines; gh pr view/checks 24; git diff --stat/--numstat; ready.sh Deploy and Platform; tools/board unittest (6 OK); claude-lane --holder/--history Deploy; CodeQL API; /code-review high.
+Merge of main at 16d0793 resolved a docs/journal.md conflict (both sides appends; kept both, NIS-13's entry first).
 <!-- SECTION:NOTES:END -->
