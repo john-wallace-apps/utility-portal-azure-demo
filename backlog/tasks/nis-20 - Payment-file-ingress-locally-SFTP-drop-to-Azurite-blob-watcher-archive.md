@@ -186,7 +186,7 @@ changed: landing moves out of Java into rclone; the partial-file guard is added;
 Nothing of Platform's uses the sftp-inbox volume or chown-inbox.sh. Platform has put the NIS-25 lines (a)–(f) on NIS-25 (43dd61f).
 WAITING ON JOHN: plan v2 (rclone re-frame) and the class-3 partial-upload fix in this card (both recommended yes). No code until he answers.
 
-2026-12-05 22:33 (Data): built, PR #25 at 88ba8f0, review round 1 next.
+2026-12-05 22:35 (Data): built, PR #25 at 88ba8f0, review round 1 next.
 - Tests: 62 green after mvn clean (51 existing + 11 new). 4/4 guards PROVEN by deletion (docs/evidence/NIS-20/guards-proven.txt).
 - Driven on upd-data (docs/evidence/NIS-20/driven.md): archive; duplicate run; refusals; wrong password; an aborted upload leaves only `.part` (no run); CIS down gives LEFT IN INBOX, then ARCHIVED once it is back.
 - Fixed while driving: expect one-line blocks were literal patterns (60 s stalls, dead failure branches); the sftp healthcheck log noise.
