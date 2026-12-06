@@ -39,8 +39,8 @@ param cisTokenScope string
 param accountServiceExists bool
 param mockCisExists bool
 param notificationWorkerExists bool
-@description('True once the job exists (azure.yaml preprovision hook, from a real check): a re-provision keeps its image (NIS-28 sets the real one) instead of the placeholder, which would exit 0 and post nothing (review F4).')
-param paymentProcessorExists bool
+@description('The job\'s image; empty means the placeholder. One value written by NIS-28, never read back from Azure (review r3 F1: a lookup asked the wrong subscription and failed open).')
+param paymentProcessorImage string
 param minReplicas int
 
 // .NET 8 sample: listens on 8080, as the services do. The job placeholder exits 0.
@@ -183,10 +183,6 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = [for (a, i) in apps: {
 // Exit 0 = done, duplicate or no file; 1 = work left, a re-run finishes it (NIS-19 counsel 4). Container
 // Apps retries any non-zero exit; with only 0 and 1 in the contract that is "retry on 1". A retry never
 // posts twice: the run id comes from the file and the CIS answers DUPLICATE (Risk seat).
-resource deployedJob 'Microsoft.App/jobs@2024-03-01' existing = if (paymentProcessorExists) {
-  name: 'payment-processor'
-}
-
 resource paymentJob 'Microsoft.App/jobs@2024-03-01' = {
   name: 'payment-processor'
   location: location
@@ -226,7 +222,7 @@ resource paymentJob 'Microsoft.App/jobs@2024-03-01' = {
       containers: [
         {
           name: 'main'
-          image: paymentProcessorExists ? deployedJob!.properties.template.containers[0].image : placeholderJobImage
+          image: empty(paymentProcessorImage) ? placeholderJobImage : paymentProcessorImage
           resources: {
             cpu: json('0.5')
             memory: '1Gi'

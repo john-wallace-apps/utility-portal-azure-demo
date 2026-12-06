@@ -27,7 +27,7 @@ param cisTokenScope string
 param accountServiceExists bool
 param mockCisExists bool
 param notificationWorkerExists bool
-param paymentProcessorExists bool
+param paymentProcessorImage string
 param appMinReplicas int
 
 var token = uniqueString(subscription().id, environmentName, location)
@@ -254,7 +254,7 @@ module apps 'modules/apps.bicep' = {
     accountServiceExists: accountServiceExists
     mockCisExists: mockCisExists
     notificationWorkerExists: notificationWorkerExists
-    paymentProcessorExists: paymentProcessorExists
+    paymentProcessorImage: paymentProcessorImage
     minReplicas: appMinReplicas
   }
   // An app's first revision reads its secret and pulls its image with its identity: the grants come first.

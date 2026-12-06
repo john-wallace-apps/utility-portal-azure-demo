@@ -113,8 +113,8 @@ q "[.. | objects | select(.type? == \"Microsoft.Authorization/roleAssignments\")
 # --- 4. blast radius and cost
 q "$(res Microsoft.Resources/resourceGroups) | length == 1 and (.[0].name | test(\"^\\\\[format\\\\('rg-upd-app-\\\\{0\\\\}'\"))" \
   || bad "4: the resource group is not rg-upd-app-<env> (rg-upd-dev holds the fallback's Service Bus)"
-q "$(res Microsoft.App/jobs) | all(.properties.template.containers[0].image | contains(\"paymentProcessorExists\"))" \
-  || bad "4: the job's image is not kept on re-provision (a placeholder job exits 0 and posts nothing)"
+q "$(res Microsoft.App/jobs) | all(.properties.template.containers[0].image | contains(\"paymentProcessorImage\"))" \
+  || bad "4: the job's image is not the PAYMENT_PROCESSOR_IMAGE param (a placeholder job exits 0 and posts nothing)"
 q "$(res Microsoft.App/containerApps) | all(.properties.template.scale.maxReplicas == 1)" || bad "4: an app may scale past one replica"
 q '.parameters.appMinReplicas.maxValue == 1 and .parameters.appMinReplicas.defaultValue == 0' || bad "4: min replicas not 0 by default and capped at 1"
 q "$(res Microsoft.EventHub/namespaces) | all(.sku.capacity == 1 and .properties.isAutoInflateEnabled == false)" || bad "4: Event Hubs not capped at 1 TU"

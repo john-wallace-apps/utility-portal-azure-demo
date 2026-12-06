@@ -40,7 +40,7 @@ run blob-scope         infra/modules/storage.bicep "s/scope: containers\[i\]/sco
 run sb-scope           infra/resources.bicep "s/scope: sbQueue/scope: sbNamespace/" "not on the queue"
 run secret-with-value  infra/modules/apps.bicep "s/    secrets: \[\]\n/    secrets: [{ name: 'cis-client-secret', value: 'x' }]\n/" "container secret has a value"
 run env-multiline      infra/modules/apps.bicep "s/      \{ name: 'CIS_DB_USER', value: 'cis_svc' \}/      {\n        name: 'CIS_CLIENT_SECRET'\n        value: 'abc123'\n      }/" "not one line"
-run job-image-reset    infra/modules/apps.bicep "s/image: paymentProcessorExists \? deployedJob!.properties.template.containers\[0\].image : placeholderJobImage/image: placeholderJobImage/" "job's image"
+run job-image-reset    infra/modules/apps.bicep "s/image: empty\(paymentProcessorImage\) \? placeholderJobImage : paymentProcessorImage/image: placeholderJobImage/" "job's image"
 run sas-rules-no-auth  infra/dev-servicebus.bicep "s/\n    disableLocalAuth: false//" "queue rules does not pass"
 # Round 2 review: F2 (a value-first secret)
 run secret-value-first infra/modules/apps.bicep "s/    secrets: \[\]\n/    secrets: [{ value: 'hunter2', name: 'cis-client-secret' }]\n/" "secrets array is not a Key Vault"

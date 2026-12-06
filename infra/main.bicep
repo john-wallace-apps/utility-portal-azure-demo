@@ -51,7 +51,8 @@ param cisTokenScope string = ''
 param accountServiceExists bool = false
 param mockCisExists bool = false
 param notificationWorkerExists bool = false
-param paymentProcessorExists bool = false
+@description('The payment-processor job\'s image (azd env PAYMENT_PROCESSOR_IMAGE, written by NIS-28). Empty: the placeholder, which exits 0 and posts nothing, so set it before any provision once the real image exists.')
+param paymentProcessorImage string = ''
 
 @description('Replica bounds for the three apps. 0 until NIS-30 deploys the real images (cost; Operator seat), then 1: Kafka consumers must stay up.')
 @minValue(0)
@@ -92,7 +93,7 @@ module resources 'resources.bicep' = {
     accountServiceExists: accountServiceExists
     mockCisExists: mockCisExists
     notificationWorkerExists: notificationWorkerExists
-    paymentProcessorExists: paymentProcessorExists
+    paymentProcessorImage: paymentProcessorImage
     appMinReplicas: appMinReplicas
   }
 }

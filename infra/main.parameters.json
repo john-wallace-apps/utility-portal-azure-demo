@@ -18,7 +18,7 @@
     "accountServiceExists": { "value": "${SERVICE_ACCOUNT_SERVICE_RESOURCE_EXISTS=false}" },
     "mockCisExists": { "value": "${SERVICE_MOCK_CIS_RESOURCE_EXISTS=false}" },
     "notificationWorkerExists": { "value": "${SERVICE_NOTIFICATION_WORKER_RESOURCE_EXISTS=false}" },
-    "paymentProcessorExists": { "value": "${PAYMENT_PROCESSOR_JOB_EXISTS=false}" },
+    "paymentProcessorImage": { "value": "${PAYMENT_PROCESSOR_IMAGE=}" },
     "appMinReplicas": { "value": "${APP_MIN_REPLICAS=0}" }
   }
 }

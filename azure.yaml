@@ -1,7 +1,8 @@
 # azure.yaml (NIS-25): the azd project. `azd provision` builds infra/main.bicep; `azd deploy` builds each
 # service from services/Dockerfile (one image definition, MODULE picks the service) in ACR (remoteBuild:
 # no local Docker needed) and points its Container App at it. The payment processor is a Container Apps
-# JOB, which azd does not deploy: NIS-28's pipeline sets its image. Run azd from ONE checkout (its
+# JOB, which azd does not deploy: its image is the azd env value PAYMENT_PROCESSOR_IMAGE, which NIS-28's pipeline
+# writes (empty: a placeholder that exits 0). Run azd from ONE checkout (its
 # .azure/ holds the env): record which on NIS-25.
 name: utility-portal-demo
 metadata:
@@ -10,18 +11,6 @@ infra:
   provider: bicep
   path: infra
   module: main
-hooks:
-  # The job is not an azd service, so azd never sets its *_EXISTS flag. Set it from a real check before every
-  # provision: true keeps the job's deployed image (review r1 F4); false after azd down or in a fresh env, so
-  # the template never looks up a job that is gone (review r2 F1).
-  preprovision:
-    shell: sh
-    run: |
-      if [ -n "$AZURE_RESOURCE_GROUP" ] && az containerapp job show -g "$AZURE_RESOURCE_GROUP" -n payment-processor -o none 2>/dev/null; then
-        azd env set PAYMENT_PROCESSOR_JOB_EXISTS true
-      else
-        azd env set PAYMENT_PROCESSOR_JOB_EXISTS false
-      fi
 services:
   account-service:
     project: ./services
