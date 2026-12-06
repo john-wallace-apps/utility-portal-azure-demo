@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05 17:39'
-updated_date: '2026-12-06 05:09'
+updated_date: '2026-12-06 05:10'
 labels:
   - sat
 dependencies:
@@ -33,6 +33,46 @@ Three deferred findings from NIS-8's review (round 1). Each is small, and none i
 - [ ] #2 Parallel 401s trigger one renew (test)
 - [ ] #3 vite build output has no mockServiceWorker.js; dev mocks still work
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+**Still wanted?** Yes. F5 closes an open CodeQL alert (#5) before John's milestone look. F3 and F4 stop a stray sign-in redirect mid-demo, and the rest are cheap test gaps on flagged auth code.
+
+**Scope.** Smallest version: (1) F3, the expired reload: `currentUser()` renews when the stored user is expired but holds a refresh token, and returns the renewed user. (2) F4, single-flight: concurrent `renew()` calls share one in-flight `signinSilent()`, so parallel 401s and F3's reload renewal cause one token request. (3) F5: `mockServiceWorker.js` moves out of `public/` into a dev-only public dir, and `vite build` copies no public dir. (4) The card's notes: an R2-1 navigation test; the `<StrictMode>` wrap in signInLanding.test; `safeReturnTo` maps `/auth/callback` and `/sign-in` to `/`; gen-api throws on a duplicate example key within an operation. Done = the three ACs checked, these tests green, and dist has no worker file.
+
+**Approach.**
+- `src/auth/oidcClient.ts`: one private `inFlight: Promise<User|null> | null`. `renewUser()` starts `manager.signinSilent()` only when none is in flight and clears the promise on settle; it catches errors to null. `renew()` returns `(await renewUser()) !== null`. `currentUser()`: when the user is not expired, as today; when expired and holding `refresh_token`, `await renewUser()` and map the result; otherwise null. Single-flight sits in the oidc adapter, not `api/client.ts`, because both callers (the API client's 401 path and `currentUser`) go through it. The adapter is the one place that knows the library.
+- `api/client.ts`: unchanged in logic. The test adds parallel requests against a fake whose renew is single-flight. AC #2's test proper is in oidcClient.test: two concurrent `renew()` give one `signinSilent` call.
+- Pre-existing note (a stale "signed in" reading across navigation): no code change. With F3 the effect's re-read now renews instead of returning null. A request in the window gets a 401, then the shared renew, then a retry. Recorded under NOT DOING with its consequence.
+- `vite.config.ts`: `defineConfig(({ command }) => ({ publicDir: command === 'build' ? false : 'public-dev', ... }))`. `git mv public public-dev`. The `msw.workerDirectory` in package.json (if present) points at `public-dev`.
+- `src/auth/returnTo.ts`: after the origin check, a pathname of `/auth/callback` or `/sign-in` returns `/` (2 lines, table test).
+- `scripts/gen-api.mjs`: `if (key in examples) throw` with the operation and key named (2 lines, test in gen-api.test.mjs).
+
+**Reversibility.** Everything is a plain revert. No persisted format changes: tokens stay in sessionStorage as before, and no contract is touched.
+
+**What already knows this.** Renewal: oidc-client-ts (the `automaticSilentRenew` timer, which runs its own `signinSilent` outside our wrapper) and our adapter (`renew`, now also `currentUser`). One adapter decides when to renew on demand; the library's timer stays the proactive path. Return-path rules: only `returnTo.ts`. Public assets: only `vite.config.ts`.
+
+**Forest signals and grade.** `tools/forest` is not adopted here, so there is no measured half. Inventory: renew-on-demand has one holder (the adapter) after this card; the library timer is a separate proactive concern. Grade CLEAN.
+
+**Debt.** Removes: parallel renewals, the inert worker in prod, an untested condition (R2-1). Adds: a second public dir (dev-only), with a comment in vite.config saying why.
+
+**NOT DOING.**
+- Deduping the library's own auto-renew timer against our on-demand renew. The timer fires about 60 s before expiry, and ours only after a 401 or an expired reload, so they rarely overlap. If we do nothing: on a provider that rotates refresh tokens, a coincident pair could fail one renewal and cost one extra sign-in.
+- Clearing the stale "signed in" reading across navigation. If we do nothing: after expiry, one page shell can show before its calls renew; no data is shown without a valid token, since the server refuses.
+- Single-flight on `signIn()` after a failed renew. If we do nothing: parallel failures call `signinRedirect` twice. The last navigation wins, and the user sees one sign-in page.
+- **Assumption (Entra, NIS-26):** Entra issues the portal a refresh token (an SPA registration with `offline_access`), so F3 and F4 work there as on Keycloak. If not, `signinSilent` needs a `silent_redirect_uri` (an iframe) and F3 falls back to the sign-in page as today. I'm leaving Deploy a one-line note on NIS-26 to confirm.
+
+**The way out.** If renewal fails, the user goes to sign-in, as today, with the return path kept (tested).
+
+**Other handlers.** None: no input handling changes.
+
+**For the implementer.** Flagged (auth): tests first. Prove the guards by deletion: the expired-and-refreshable branch, the single-flight reuse, and the return-path map. Never log tokens or profile claims. Library logging stays off. The access token only, never the id token. Stay in `apps/portal/` (UI lane). The vite config change must leave dev mocks working: drive it with `VITE_API_MOCKS=true` and check the worker registers.
+
+**Size band.** S (about 30-60 code lines). Counsel: not convened. The plan bands S, and counsel.md convenes on M and up, contracts, seams and rule changes; none applies. (At pickup I told the outgoing holder I'd convene it, expecting M. The plan says S.)
+
+**Re-plan trigger.** Past about 120 code lines, a design choice not named here, or review round 3.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
