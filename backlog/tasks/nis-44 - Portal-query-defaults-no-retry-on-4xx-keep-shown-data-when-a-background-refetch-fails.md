@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05 20:36'
-updated_date: '2026-12-06 00:29'
+updated_date: '2026-12-06 00:36'
 labels:
   - sat
 dependencies: []
@@ -72,3 +72,12 @@ Plan (UI / nisource-interview-77, 2026-12-05 19:29)
 
 **Counsel.** No: an S card with no contract, seam or rule change (counsel.md).
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 19:36 (UI / nisource-interview-77): built and driven; PR #18 at 7978be3.
+- Driven at ui.localhost:5184 on MSW, signed in as jordan (NIS-21's realm in a throwaway Keycloak, container nis44-keycloak-throwaway, still running for NIS-11's drive). window.fetch was patched in the page: summary returned 404, activity failed on the network; then Billing → Overview. Calls: summary +0 and +267 ms (no retry); activity +267 and +1269 ms (one retry). Both panels kept their data under "Couldn't refresh your …". Try again on activity cleared its notice. Screenshot: docs/evidence/NIS-44/refresh-failed.png.
+- The first drive found an off-by-one: `failureCount < 2` retried twice (+0, +1 s, +3 s), because TanStack passes 0 on the first failure. Fixed to `< 1`; the test now counts real calls through the client (4 of 12 fail on the old line).
+- Next: independent review.
+<!-- SECTION:NOTES:END -->
