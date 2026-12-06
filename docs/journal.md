@@ -322,6 +322,20 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
 - Found: the worktrees share ~/.m2, so another branch's `install` replaced this branch's contracts-java and test-support snapshots mid-session. Always test with `-am`.
 - The card's "GET list" is not in the ratified contract, so it was not built. The seed row fixes are NIS-37's (Data); this card adds only the SEED switch.
 
+## 2026-12-06 00:11 ET · NIS-52 (payment-processor: Azure SDK off mixed Netty; blob error codes in logs) · Data, nisource-interview-ad
+- A follow-on from NIS-20's review F1 (John: "1. yes"). Excluded azure-core-http-netty from azure-storage-blob and azure-identity, and added azure-core-http-jdk-httpclient 1.3.0. The dependency tree now has no io.netty at all.
+- Blob failures log status and error code (BlobInbox.describe), never the message (a URL that can hold a SAS). The new test was proven by planting class-name-only logging.
+
+## 2026-12-06 00:14 ET · NIS-48 (payment processor is a job: drop its gateway health route, direct port, README lines) · Platform, nisource-interview-03
+- Picked up Platform from nisource-interview-7a (live handoff). NIS-20 and NIS-14 had both merged, so no compose rebase was needed; compose's job service had already lost its ports line.
+- Dropped payment-processor from the gateway health route, with a test that it is now 404. Against the old template that test gets 502, so it bites. Offset 13 in ports.sh is now reserved, never reused (the file's never-renumber rule).
+- Found: test-gateway's GATEWAY_TEMPLATES needs every file of the templates dir (api-cors.inc too); missing one, nginx exits and the script shows only "No public port '80/tcp'".
+- Gap found at pickup: no card holds "compose creates the Kafka topics" (NIS-19 and NIS-14 both routed it to Platform); asked John.
+
+## 2026-12-06 00:50 ET · NIS-61 (payment-processor: identity and transport failures in a blob fetch) · Data, nisource-interview-ad
+- A follow-on from NIS-52's review (John: "1 yes"). fetch now catches every RuntimeException, so transport and identity failures become an IOException and the pass still drains and logs its summary. describe walks the cause chain and gives the status of any HttpResponseException.
+- Found with no-network fakes (a failing HttpClient or TokenCredential): the SDK wraps both in a plain RuntimeException, and its own logger prints a credential failure's message. Plant 2 confirmed the exception message is the service's `RequestId` error body, not a URL.
+
 ## 2026-12-06 00:08 ET · NIS-25 (Azure infrastructure as code: Bicep and azd, managed identities, budgets) · Deploy, nisource-interview-a4
 - First Deploy holder: a new lane, split off Platform by NIS-51. Counsel (all seven seats) caught four problems before any code:
   - The subscription is Pay-As-You-Go with no spending limit, not free trial credit, so I re-asked John on cost.

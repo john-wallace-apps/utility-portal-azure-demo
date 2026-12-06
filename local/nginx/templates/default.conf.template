@@ -3,6 +3,7 @@
 # the container's environment; nginx's own $variables are left alone).
 #
 # NIS-2: health only (/<service>/actuator/health); never other actuator endpoints.
+# NIS-48: not payment-processor: it is a run-once job (and payment-watcher a worker), no web server.
 # NIS-21: /api/ops/** to the Mock CIS, /api/** to the Account Service, CORS for the stack's portal,
 #         and /internal/** never routed. The services validate the token themselves (defence in depth).
 #
@@ -38,7 +39,7 @@ server {
         return 200 "ok\n";
     }
 
-    location ~ ^/(account-service|mock-cis|notification-worker|payment-processor)/actuator/health(/liveness|/readiness)?$ {
+    location ~ ^/(account-service|mock-cis|notification-worker)/actuator/health(/liveness|/readiness)?$ {
         set $svc $1;
         set $probe $2;
         proxy_pass http://$svc:8080/actuator/health$probe;

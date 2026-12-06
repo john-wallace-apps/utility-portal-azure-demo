@@ -37,7 +37,7 @@ public class InboxRun {
                 return fetched[0].file();
             });
         } catch (RuntimeException e) {
-            log.warn("pass failed for {} ({}); left in the inbox", loggable(name), e.getClass().getSimpleName());
+            log.warn("pass failed for {} ({}); left in the inbox", loggable(name), BlobInbox.describe(e));
             return 1;
         }
         if (code != 0) {
@@ -48,7 +48,7 @@ public class InboxRun {
             return 0;
         } catch (RuntimeException e) {
             log.warn("archive failed for {} ({}); left in the inbox, the next pass is a duplicate run", loggable(name),
-                    e.getClass().getSimpleName());
+                    BlobInbox.describe(e));
             return 1;
         }
     }

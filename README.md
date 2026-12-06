@@ -34,8 +34,8 @@ npm --prefix apps/portal test          # the portal's tests
 ```
 
 Health through the gateway: `curl http://localhost:17000/account-service/actuator/health` (also
-`mock-cis`, `notification-worker`, `payment-processor`). The gateway exposes health only; the API
-routes come with NIS-21. Stop with `docker compose down` (`-v` also deletes the data).
+`mock-cis`, `notification-worker`; the payment processor is a job with no web server). Stop with
+`docker compose down` (`-v` also deletes the data).
 Run bare `docker compose` only in the root checkout: a worktree's `.env` also names `upd-main`, so
 in a worktree use `tools/dev/lane-stack.sh` instead.
 
@@ -100,7 +100,7 @@ platform 4.
 |---|---|
 | portal | 5183 + N (main 5183) |
 | gateway, keycloak, mailpit UI, jaeger UI | 17N00, 17N01, 17N02, 17N03 |
-| account-service, mock-cis, notification-worker, payment-processor (direct) | 17N10 to 17N13 |
+| account-service, mock-cis, notification-worker (direct) | 17N10 to 17N12 (17N13 reserved) |
 | postgres, kafka, azurite blob, sftp, mailpit SMTP | 17N20 to 17N24 |
 | Service Bus emulator, OTLP gRPC, OTLP HTTP | 17N25 to 17N27 |
 

@@ -66,6 +66,10 @@ during implementation; group by topic.
 - **nginx image templates**: `/etc/nginx/templates/*.template` is rendered to `conf.d/` by envsubst at
   start, replacing only variables set in the container's env. Mount templates, not `conf.d`, which
   must stay writable.
+- **Proving a gateway route change against the old template** (NIS-48): `GATEWAY_TEMPLATES=<dir>
+  tools/dev/test-gateway.sh`, where `<dir>` holds EVERY file of `local/nginx/templates` (the default
+  template includes `api-cors.inc`, or nginx fails to start and the script dies at `docker port`
+  with only "No public port '80/tcp'", never showing nginx's error).
 - **A guard-deletion test that mutates state** (here: a user's attribute) must restore it, or one
   failed run taints every later one.
 
@@ -340,6 +344,17 @@ during implementation; group by topic.
 - Azure SDK: pin `azure-storage-blob`/`azure-identity` at the azure-sdk-bom's versions rather than importing
   the BOM, so Boot keeps managing Jackson, Netty and Reactor. `BlobServiceClientBuilder` logs "Invalid
   connection string." at ERROR (without the value) before throwing.
+  *Corrected (NIS-52): Boot does NOT keep Netty consistent. azure-core-http-netty 1.17.0 is built on Netty
+  4.2 and pulls 4.2 jars (netty-codec-base, http3, QUIC) beside Boot's 4.1 pins; the SDK warns
+  "azure-netty-version … mismatch" at startup. Exclude azure-core-http-netty and use
+  azure-core-http-jdk-httpclient (java.net.http): no Netty in the image.*
+- Log a storage failure as `BlobStorageException status=<n> code=<ErrorCode>` (BlobInbox.describe), never
+  the exception's message: it quotes the request URL, which can carry a SAS token (NIS-52).
+  *Corrected (NIS-61): the message carries the service's raw error response (`RequestId:…`, time,
+  detail), not the URL; still never logged. The SDK wraps transport and identity failures in a plain
+  RuntimeException (`RuntimeException <- IOException`, `<- ClientAuthenticationException`), so describe
+  walks the cause chain. On a token failure the SDK's own logger (com.azure.*) prints the credential's
+  message itself; that is outside our code.*
 
 
 ## Services: service requests, outbox and consumers (NIS-14)

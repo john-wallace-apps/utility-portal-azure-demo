@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - deploy
 created_date: '2026-12-05T05:34:59Z'
-updated_date: '2026-12-06 05:36'
+updated_date: '2026-12-06 05:54'
 labels:
   - mon
 dependencies:
@@ -287,4 +287,9 @@ Waiting on John: cost go-ahead on PAYG, ingress, Postgres auth, the Kafka seam c
 (3) Postgres passwords in Key Vault (ADR-009); NIS-34 resets each role's password from Key Vault on every run.
 (4) Created NIS-60 (Kafka to Event Hubs with managed identity, once in services/messaging; Services; due Mon noon); NIS-30 now depends on NIS-60 and NIS-34.
 Next: build per the plan plus counsel items 1-12. Waiting on John for the budget email only, before the first provision.
+
+2026-12-06 00:53 ET (Deploy, a4). Built and opened PR #31 at 0cd3d9a. test-arm.sh all pass; guards 23/23 proven by deletion (docs/evidence/NIS-25/guard-proofs.out); test-servicebus.sh pass; lint clean; az deployment sub what-if Succeeded, 64 creates, 13 Event Hubs grants each on one hub matching topics.json. Size: 983 code (Bicep comments count as code), L. Reviewer round 1 running. Next: azd provision (gated, John said yes), which waits on John's budget email; then the azd down --purge rehearsal and re-provision. azd runs from the worktree ../wt/NIS-25 (its .azure/ holds env demo).
+
+2026-12-06 00:54 ET (Deploy, a4). Platform's agreement (nisource-interview-03), copied as asked: "yes to the CI step for NIS-25. Please add it in PR #31 yourself, with Platform's agreement (copy this onto NIS-25's card). Conditions: 1. in the tools job next to test-servicebus.sh, run as bash infra/tests/test-arm.sh (macOS bash 3.2: test with /bin/bash locally). 2. If Bicep isn't on the runner, az bicep install in a separate named step before it. 3. Keep it sign-in free: no azure/login and no secrets in ci.yml. 4. If ci.yml conflicts with main at merge, rebase onto it; don't drop anyone's step."
+Done in 0408208: an 'Install Bicep' step, then bash infra/tests/test-arm.sh; /bin/bash 3.2 run locally: all pass. This commit is after round 1's head (0cd3d9a), so it goes to the next round.
 <!-- SECTION:NOTES:END -->

@@ -86,5 +86,7 @@ grep -qi '^Access-Control-Allow-Methods:.*PUT' <<<"$h" && ok "preflight allows P
 
 # NIS-2's health routes still work
 expect "/account-service/actuator/health is proxied" 200 "account-service /actuator/health" /account-service/actuator/health
+# NIS-48: the payment processor is a job with no web server; no health route to it
+expect "/payment-processor/actuator/health is 404" 404 - /payment-processor/actuator/health
 
 [ "$fail" = 0 ] && echo "test-gateway: all passed" || { echo "test-gateway: FAILED"; exit 1; }
