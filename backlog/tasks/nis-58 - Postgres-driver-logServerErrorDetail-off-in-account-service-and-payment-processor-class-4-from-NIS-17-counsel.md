@@ -7,7 +7,7 @@ status: Services
 assignee:
   - '@services'
 created_date: '2026-12-06 05:28'
-updated_date: '2026-12-06 16:04'
+updated_date: '2026-12-06 16:12'
 labels:
   - mon
 dependencies: []
@@ -41,4 +41,6 @@ If we do nothing: a constraint failure in account-service or payment-processor c
 (4) From NIS-17 review round 3 (R3-F1): RequestConsumer should refuse a requestId that is not ^SR-[0-9]{5,}$ BEFORE the lookup (Refused → DLT), with a test. An empty id otherwise gets a bare 404, which retries forever and stalls the consumer.
 
 (5) From NIS-17 review round 5 (R5-F1): mock-cis now runs in the data compose profile (NIS-59), where account-service (its lookup target) does not. Add a comment line saying the work-queue lookup has no target on the data stack, or agree with Data to add account-service to that profile.
+
+(6) From Data after NIS-37 merged (82cc5aa): mock-cis PaymentRunsTest.paymentOps() applies only payment_ops V1__ and inserts quarantined_row.reason_text. Since NIS-37's V2 that column is gone and started_at is NOT NULL, so the test passes against a schema that no longer exists. Apply every payment-processor migration file in version order, and drop reason_text from the inserts.
 <!-- SECTION:NOTES:END -->
