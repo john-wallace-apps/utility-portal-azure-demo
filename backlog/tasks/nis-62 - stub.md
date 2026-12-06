@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-06 06:23'
-updated_date: '2026-12-06 16:29'
+updated_date: '2026-12-06 16:36'
 labels:
   - mon
 dependencies: []
@@ -97,4 +97,12 @@ Seam: mock-cis gains Kafka in Services' NIS-17 (PR #32). Whichever of PR #32 and
 - Drive note: a stale pre-NIS-48 payment-processor image (`run` does not rebuild) started as a server; stopped after 10 min, it posted nothing (log has no file lines). Rebuilt with `--profile job build` first.
 - CodeQL: no analysis on refs/pull/37/merge at round 1 (F3).
 - examined: the card (worktree and main), code-review.md, card-review.md, reviewer.md, nis-implement §3, the full diff, docker-compose.yml in full and merged with main, topics.json, events.md topics, lane-stack.sh header and profile logic, mock-cis application.yml on main, a grep of services/ for DLT and missing-topics settings, ci.yml and codeql.yml triggers; commands: gh pr view 37, gh pr checks 37, code-scanning alerts and analyses, gh pr view 32, git diff/log on the range, git merge-tree origin/main 11edd1b, docker compose config --services with --profile job on the PR and main, two scratch compose files (--dry-run, required: false), /code-review high on the range.
+
+## Review dispositions — round 2 (11edd1b..91e3d62)
+- F1 `required: false` also skips a kafka-init that exited 1 when kafka-init's profile is active for the job: GAP — if we do nothing: a job started beside a failed kafka-init runs anyway; its sends stay pending in the outbox (no row lost or posted twice), and account-service and mock-cis are already down so the operator sees the failure.
+- F2 journal bullet omits mock-cis and the optional job wait; the cross-profile depends_on gotcha is not in the knowledge base: GAP — if we do nothing: the gotcha lives only in round 1's dispositions on this card.
+- F3 `missing-topics-fatal` comment "compose creates none" stale in mock-cis and account-service application.yml: DROPPED — the reviewer's reason: the setting is still right and the files are Services'.
+- Inner 4 mock-cis's work-queue lookup cannot work in the data profile (account-service not in it; no keycloak wait): ROUTED Services — pre-existing from NIS-17, told by message.
+- CodeQL: no open alerts on refs/pull/37/merge; javascript-typescript done (0), java-kotlin pending at review; re-read at the merge gate.
+- examined: the card, reviewer.md, code-review.md, card-review.md, docker-compose.yml, topics.json, DeadLetters.java, mock-cis and account-service application.yml, payment-processor README, notification-worker block, ci.yml stack job; commands: gh pr view/checks 37, CodeQL alerts and analyses, git log --graph, diff --stat, show --cc 91e3d62, diff 461d621 91e3d62, compose config --services for job, job+platform, data, services, platform, all; compose --dry-run of the job; a scratch-clone drive of kafka-init (fresh and second up, describe); a busybox required:false vs true test; /code-review high on the range.
 <!-- SECTION:NOTES:END -->
