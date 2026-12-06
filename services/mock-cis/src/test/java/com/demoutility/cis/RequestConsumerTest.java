@@ -133,6 +133,22 @@ class RequestConsumerTest extends WorkQueueTestBase {
         assertThat(item(id, "status")).isNull();
     }
 
+    /**
+     * A record that turns from "dependency down" to "unknown" gets its 3 attempts and reaches the DLT, instead of
+     * keeping the transient back-off forever and stalling the partition (resetStateOnExceptionChange).
+     */
+    @Test
+    void aLookupThatComesBackAndSaysUnknownIsDeadLettered() {
+        String id = newRequestId();
+        stubLookup(id, json(503, "{}"));
+        publish(A, requested(id, A));
+        await("two lookups", Duration.ofSeconds(15), () -> lookups(id) >= 2);
+        assertNoDeadLetter(id);
+        stubLookup(id, ownNotFound());
+        await("the dead letter", Duration.ofSeconds(15), () -> !records(DLT, id).isEmpty());
+        assertThat(item(id, "status")).isNull();
+    }
+
     /** AC #5: the lookup's account must be the event's; another account's request is never queued. */
     @Test
     void anAccountMismatchIsDeadLettered() {
@@ -154,7 +170,7 @@ class RequestConsumerTest extends WorkQueueTestBase {
         assertThat(item(id, "status")).isNull();
     }
 
-    /** Class 4: the dead-letter record carries the exception's class, never its message, cause or stack. */
+    /** Class 4: the dead-letter record names the cause's class (why it failed), never a message or a stack. */
     @Test
     void deadLettersCarryNoExceptionText() {
         String id = newRequestId();
@@ -165,6 +181,7 @@ class RequestConsumerTest extends WorkQueueTestBase {
         assertThat(dead.headers().lastHeader("kafka_dlt-exception-fqcn")).isNotNull();
         assertThat(dead.headers().lastHeader("kafka_dlt-exception-message")).isNull();
         assertThat(dead.headers().lastHeader("kafka_dlt-exception-stacktrace")).isNull();
-        assertThat(dead.headers().lastHeader("kafka_dlt-exception-cause-fqcn")).isNull();
+        assertThat(new String(dead.headers().lastHeader("kafka_dlt-exception-cause-fqcn").value(),
+                java.nio.charset.StandardCharsets.UTF_8)).isEqualTo("com.demoutility.cis.requests.Refused");
     }
 }

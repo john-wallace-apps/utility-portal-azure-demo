@@ -15,10 +15,12 @@ import org.springframework.util.backoff.FixedBackOff;
  * (Topics.deadLetter; Spring's own default suffix is ".DLT", which no topic is created for) on the same
  * partition, and moves on. The ops console's dead-letter tile counts it.
  *
- * <p>Class 4: the dead-letter record carries NO exception message, cause or stack-trace header (NIS-17
- * counsel, Risk F1). A message can quote customer data whatever the consumer throws: the Postgres driver's
- * "Failing row contains (...)", a parser quoting its input, a client quoting a response body. The record
- * keeps the exception's class name and the original topic, partition and offset, enough to find it.
+ * <p>Class 4: the dead-letter record carries NO exception message or stack-trace header (NIS-17 counsel,
+ * Risk F1). A message can quote customer data whatever the consumer throws: the Postgres driver's "Failing
+ * row contains (...)", a parser quoting its input, a client quoting a response body. The record keeps the
+ * class names only: {@code kafka_dlt-exception-fqcn} (Spring's listener wrapper) and
+ * {@code kafka_dlt-exception-cause-fqcn} (the root cause, e.g. Refused: the header that says why), plus the
+ * original topic, partition and offset.
  */
 public final class DeadLetters {
 
@@ -31,7 +33,7 @@ public final class DeadLetters {
     public static DefaultErrorHandler errorHandler(KafkaOperations<?, ?> template) {
         DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(template,
                 (record, e) -> new TopicPartition(Topics.deadLetter(record.topic()), record.partition()));
-        recoverer.excludeHeader(HeadersToAdd.EX_MSG, HeadersToAdd.EX_CAUSE, HeadersToAdd.EX_STACKTRACE);
+        recoverer.excludeHeader(HeadersToAdd.EX_MSG, HeadersToAdd.EX_STACKTRACE);
         return new DefaultErrorHandler(recoverer, new FixedBackOff(1000L, ATTEMPTS - 1));
     }
 

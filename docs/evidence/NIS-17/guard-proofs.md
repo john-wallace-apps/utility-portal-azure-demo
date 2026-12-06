@@ -37,3 +37,13 @@ FAILED (guard proven) | auto-confirm off: the switch check deleted | -Dtest=Deci
 FAILED (guard proven) | decide once (reject): AND status = 'PENDING' deleted from reject | -Dtest=DecisionTest#confirmThenRejectIsOneEvent
     [ERROR] com.demoutility.cis.DecisionTest.confirmThenRejectIsOneEvent -- <<< FAILURE!
 ```
+
+## Round 1 additions (review F2)
+
+```
+FAILED (guard proven) | reset on exception change: setResetStateOnExceptionChange(true) -> false | -Dtest=RequestConsumerTest#aLookupThatComesBackAndSaysUnknownIsDeadLettered
+    [ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0 <<< FAILURE! -- in com.demoutility.cis.RequestConsumerTest
+    java.lang.AssertionError: timed out waiting for the dead letter
+```
+Deleting the line instead does NOT fail the test: spring-kafka 3.3.16 already defaults the flag to true. The
+explicit line pins that default, and flipping it to false is the mutation that proves the test sees it.
