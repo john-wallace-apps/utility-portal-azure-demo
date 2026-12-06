@@ -1,0 +1,17 @@
+# NIS-19 guard proofs (prove-guards.py: each plant runs its named test method alone)
+# Run 1, 2026-12-05 ~16:30: these 5 PROVEN; the other 6 hit a setup error (shared Docker, 4 GB, other lanes' stacks).
+PROVEN       same-run DUPLICATE counts as POSTED  (PaymentRunTest.aLostResponseIsResentAndCountedPostedOnce fails)
+PROVEN       run ids compared as UUIDs, not strings  (PaymentRunTest.aLostResponseIsResentAndCountedPostedOnce fails)
+PROVEN       in-file repeats compare with the first row SENT  (PaymentFileParserTest.inFileRepeatsCompareOnlyWithTheFirstRowSent fails)
+PROVEN       the file-name check refuses before a run exists  (PaymentRunTest.aBadFileNameIsRefusedBeforeARunExists fails)
+PROVEN       logs never carry the token (class 1)  (RelayAndLogsTest.logsNeverCarryTheSecretTheTokenOrARawRow fails)
+# Run 2, the 6 re-run with ONLY=..., all PROVEN:
+PROVEN       outbox insert ON CONFLICT (id) DO NOTHING  (PaymentRunTest.twoInstancesAtOnceStillPostEachPaymentOnce throws: java.util.concurrent.ExecutionException: )
+PROVEN       rows already quarantined are final on resume  (PaymentRunTest.rowsAlreadyQuarantinedAreFinalOnResume throws: org.springframework.dao.DataIntegrityViolationException: )
+PROVEN       business date pinned to the run's start  (PaymentRunTest.aResumeAfterMidnightKeepsTheRunsBusinessDate fails)
+PROVEN       run id hashes the file's bytes  (PaymentRunTest.aChangedFileUnderARunningRunsNameIsRefused fails)
+PROVEN       a 4xx leaves the run RUNNING (never quarantines the chunk)  (PaymentRunTest.a422LeavesTheRunRunningAndQuarantinesNothingFromTheChunk throws: java.lang.NullPointerException: Cannot invoke "com.demoutility.payments.cis.CisPayments$Result.outcome()" because "res" is null)
+PROVEN       the header check rejects the whole file  (PaymentRunTest.aBadHeaderRejectsTheWholeFileAndPostsNothing fails)
+# Where a plant makes the test THROW, the exception is the guard's absence: a duplicate outbox key (ExecutionException wrapping it), the payment_run_counts CHECK (DataIntegrityViolationException), a missing result (NullPointerException).
+# After the switch to ServiceTokens (commit after 6d57ca8) the token-log plant became 'a logging interceptor added to the CIS RestClient'; re-run: PROVEN (RelayAndLogsTest.logsNeverCarryTheSecretTheTokenOrARawRow fails).
+# Review round 1 fixes, proven alone: PROVEN dates go to the CIS as ISO strings (review F2) (PaymentRunTest.theDemoFilePosts1842AndQuarantinesThree fails); PROVEN a NUL byte is replaced before the quarantine insert (review F6) (aNulByteInARowIsQuarantinedAndTheRunFinishes throws DataIntegrityViolationException).
