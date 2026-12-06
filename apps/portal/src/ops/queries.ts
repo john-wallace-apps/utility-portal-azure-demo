@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useApi } from '../api/ApiProvider';
 import type { components } from '../api/generated/schema';
 import { REJECT_REASON_TEXT } from '../api/generated/rejectReasons';
-import { POLL_MS } from '../requests/queries';
+import { isPermanent, POLL_MS } from '../requests/queries';
 
 // The Mock CIS work queue and its settings (NIS-12), all ops-admin only: the route guard decides who
 // sees the screen, the server's 403 decides who gets the data (NIS-17 AC #1, NIS-16).
@@ -14,13 +14,18 @@ export type RejectReasonCode = components['schemas']['RejectReasonCode'];
 const QUEUE_KEY = ['ops', 'work-queue'] as const;
 const SETTINGS_KEY = ['ops', 'settings'] as const;
 
+/** Every 3 s like the status page; stops on a permanent error (401, 403, 404), never on a blip (NIS-49 P3). */
+export function queuePollInterval(error: unknown): number | false {
+  return isPermanent(error) ? false : POLL_MS;
+}
+
 /** The PENDING items, oldest first, refreshed every 3 s like the status page. */
 export function useWorkQueue() {
   const api = useApi();
   return useQuery({
     queryKey: QUEUE_KEY,
     queryFn: () => api.request<WorkItem[]>('GET', '/ops/work-queue'),
-    refetchInterval: POLL_MS,
+    refetchInterval: (query) => queuePollInterval(query.state.error),
   });
 }
 

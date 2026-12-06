@@ -32,7 +32,7 @@ export function PaymentRunsPage() {
         loading={<StatGrid>{[0, 1, 2, 3].map((i) => <Card key={i} sx={{ p: 3 }}><Skeleton height={90} /></Card>)}</StatGrid>}>
         {(rows) => (
           <Stack spacing={3}>
-            <Tiles newest={rows[0]} />
+            <Tiles newest={rows[0]} review={review} />
             <Panel title="Recent files"><RunsTable rows={rows} /></Panel>
             <QuarantinePanel run={review} />
           </Stack>
@@ -42,13 +42,17 @@ export function PaymentRunsPage() {
   );
 }
 
-function Tiles({ newest }: { newest: PaymentRun }) {
+function Tiles({ newest, review }: { newest: PaymentRun; review: PaymentRun | undefined }) {
   const running = newest.status === 'RUNNING';
+  const rejected = newest.status === 'REJECTED'; // a bad header: nothing ran, so no time or count to show (NIS-49 F2)
   const quarantined = newest.rowsQuarantined;
+  const olderBelow = review !== undefined && review.runId !== newest.runId; // the panel below names an older file (F1)
   return (
     <StatGrid>
       <StatCard label="Last run">
-        {running || !newest.finishedAt ? (
+        {rejected ? (
+          <><StatValue>—</StatValue><StatNote>{paymentRunChip(newest.status).label}</StatNote></>
+        ) : running || !newest.finishedAt ? (
           <><StatValue>Running</StatValue><StatNote>Started {formatInstant(newest.startedAt)}</StatNote></>
         ) : (
           <><StatValue>{formatClock(newest.finishedAt)}</StatValue>
@@ -56,12 +60,14 @@ function Tiles({ newest }: { newest: PaymentRun }) {
         )}
       </StatCard>
       <StatCard label="Rows posted">
-        <StatValue>{running ? '—' : countOrDash(newest.rowsPosted)}</StatValue>
-        {!running && <StatNote>{formatMoney(newest.postedAmount)} total</StatNote>}
+        <StatValue>{running || rejected ? '—' : countOrDash(newest.rowsPosted)}</StatValue>
+        {!running && !rejected && <StatNote>{formatMoney(newest.postedAmount)} total</StatNote>}
       </StatCard>
       <StatCard label="Quarantined" warn={(quarantined ?? 0) > 0}>
-        <StatValue>{quarantined === null ? '—' : `${quarantined} ${quarantined === 1 ? 'row' : 'rows'}`}</StatValue>
-        {(quarantined ?? 0) > 0 ? <StatNote warn>Need review below</StatNote> : quarantined === 0 && <StatNote>Nothing to review</StatNote>}
+        <StatValue>{quarantined == null ? '—' : `${quarantined} ${quarantined === 1 ? 'row' : 'rows'}`}</StatValue>
+        {(quarantined ?? 0) > 0 ? <StatNote warn>Need review below</StatNote>
+          : olderBelow ? <StatNote warn>Older file below</StatNote>
+          : quarantined === 0 && <StatNote>Nothing to review</StatNote>}
       </StatCard>
       <DeadLetterTile />
     </StatGrid>

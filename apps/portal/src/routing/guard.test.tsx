@@ -1,4 +1,5 @@
-import { screen, within } from '@testing-library/react';
+import type { QueryClient } from '@tanstack/react-query';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { PAYMENT_RUNS_HEADING } from '../pages/ops/PaymentRunsPage';
@@ -35,7 +36,13 @@ const requested: string[] = [];
 const record = ({ request }: { request: Request }) => { requested.push(new URL(request.url).pathname); };
 beforeEach(() => { requested.length = 0; server.events.on('request:start', record); });
 afterEach(() => { server.events.removeListener('request:start', record); });
-const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+// A positive settle, not a fixed delay (NIS-49 O3): flush React's effects (where a screen's queries
+// start), then wait until no query is fetching. A request a wrongly shown ops screen sent has then
+// reached the recorder, however slow the machine; the control below proves it does.
+async function settle(queryClient: QueryClient) {
+  await act(async () => {});
+  await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+}
 const opsRequests = () => requested.filter((p) => /\/ops\//.test(p));
 
 describe('ops routes', () => {
@@ -44,34 +51,34 @@ describe('ops routes', () => {
   });
 
   it.each(opsRoutes)('a customer opening %s by URL gets not-authorised, no ops screen and no ops request', async (path) => {
-    renderApp(path, ready(customer));
+    const { queryClient } = renderApp(path, ready(customer));
     expect(screen.getByRole('heading', { name: "You don't have access to this page" })).toBeInTheDocument();
     expectNoOpsScreen();
-    await settle();
+    await settle(queryClient);
     expect(opsRequests()).toEqual([]);
   });
 
   it.each(opsRoutes)('a signed-in user with no roles opening %s gets not-authorised and no ops request', async (path) => {
-    renderApp(path, ready(noRoles));
+    const { queryClient } = renderApp(path, ready(noRoles));
     expect(screen.getByRole('heading', { name: "You don't have access to this page" })).toBeInTheDocument();
     expectNoOpsScreen();
-    await settle();
+    await settle(queryClient);
     expect(opsRequests()).toEqual([]);
   });
 
   it.each(opsRoutes)('while the session loads, %s shows a spinner, no ops screen and no ops request', async (path) => {
-    renderApp(path, { status: 'loading' });
+    const { queryClient } = renderApp(path, { status: 'loading' });
     expect(screen.getByRole('progressbar', { name: 'Loading' })).toBeInTheDocument();
     expectNoOpsScreen();
-    await settle();
+    await settle(queryClient);
     expect(opsRequests()).toEqual([]);
   });
 
   it.each(opsRoutes)('when the session fails to load, %s shows the error page, no ops screen and no ops request', async (path) => {
-    renderApp(path, { status: 'error' });
+    const { queryClient } = renderApp(path, { status: 'error' });
     expect(screen.getByRole('heading', { name: "We couldn't load your account" })).toBeInTheDocument();
     expectNoOpsScreen();
-    await settle();
+    await settle(queryClient);
     expect(opsRequests()).toEqual([]);
   });
 
@@ -84,13 +91,13 @@ describe('ops routes', () => {
   });
 
   it.each(opsRoutes)('an ops-admin opening %s sees the ops screen', async (path) => {
-    renderApp(path, ready(opsAdmin));
+    const { queryClient } = renderApp(path, ready(opsAdmin));
     expect(screen.getByText('Demo Utility Co. · Operations')).toBeInTheDocument();
     const screenOf = OPS_SCREENS.find((o) => o.path === path);
     expect(screenOf, `add ${path} to OPS_SCREENS`).toBeDefined();
     expect(screen.getByRole('heading', { level: 1, name: screenOf!.heading })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: "You don't have access to this page" })).not.toBeInTheDocument();
-    await settle(); // let this screen's requests start here, not in the next test's recorder
+    await settle(queryClient); // let this screen's requests start here, not in the next test's recorder
   });
 
   it('a customer is never shown ops nav items', () => {
@@ -111,13 +118,19 @@ describe.each(OPS_SCREENS)('$path (class 2, independent of the route table)', ({
   it.each([['a customer', customer], ['a user with no roles', noRoles]])(
     '%s gets not-authorised, no ops screen and no ops request',
     async (_, session) => {
-      renderApp(path, ready(session));
+      const { queryClient } = renderApp(path, ready(session));
       expect(screen.getByRole('heading', { name: "You don't have access to this page" })).toBeInTheDocument();
       expect(screen.queryByRole('heading', { name: heading })).not.toBeInTheDocument();
-      await settle();
+      await settle(queryClient);
       expect(opsRequests()).toEqual([]);
     },
   );
+
+  it('settle() waits for an ops screen\'s request, so "no ops request" cannot pass early (the settle control)', async () => {
+    const { queryClient } = renderApp(path, ready(opsAdmin));
+    await settle(queryClient);
+    expect(opsRequests()).toContain(request);
+  });
 
   it('an ops-admin gets the screen, and the recorder sees its request (the control)', async () => {
     renderApp(path, ready(opsAdmin));

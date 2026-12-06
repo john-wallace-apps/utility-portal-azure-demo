@@ -7,7 +7,7 @@ const manager = {
   settings: undefined as unknown,
   signinRedirect: vi.fn(async () => { calls.push('signinRedirect'); }),
   signinRedirectCallback: vi.fn(async () => ({ state: { returnTo: '//evil.example' } })),
-  getUser: vi.fn(async (): Promise<{ id_token: string; access_token: string; expired: boolean; refresh_token?: string; profile: { sub: string } }> =>
+  getUser: vi.fn(async (): Promise<{ id_token: string; access_token: string; expired: boolean; refresh_token?: string; profile: { sub: string } } | null> =>
     ({ id_token: 'id-token-1', access_token: 'access-1', expired: false, profile: { sub: 'sub-1' } })),
   signinSilent: vi.fn(async () => ({}) as unknown),
   removeUser: vi.fn(async () => { calls.push('removeUser'); }),
@@ -24,6 +24,7 @@ const { createOidcClient } = await import('./oidcClient');
 const origin = 'https://portal.example.test';
 
 const signedIn = { id_token: 'id-token-1', access_token: 'access-1', expired: false, profile: { sub: 'sub-1' } };
+const refreshable = { ...signedIn, refresh_token: 'rt' };
 beforeEach(() => {
   calls.length = 0;
   manager.expiring.length = 0;
@@ -97,9 +98,11 @@ describe('createOidcClient', () => {
 
   it('concurrent renewals share one token request, and the next renewal starts a new one (F4)', async () => {
     const client = createOidcClient(testConfig, origin);
+    manager.getUser.mockResolvedValue(refreshable);
     let finish!: (u: unknown) => void;
     manager.signinSilent.mockImplementationOnce(() => new Promise((r) => { finish = r; }));
     const both = Promise.all([client.renew(), client.renew()]);
+    await vi.waitFor(() => expect(manager.signinSilent).toHaveBeenCalled());
     finish({ access_token: 'access-2', expired: false, profile: { sub: 'sub-1' } });
     expect(await both).toEqual([true, true]);
     expect(manager.signinSilent).toHaveBeenCalledTimes(1);
@@ -109,6 +112,7 @@ describe('createOidcClient', () => {
 
   it('a failed shared renewal fails every waiter and does not stick', async () => {
     const client = createOidcClient(testConfig, origin);
+    manager.getUser.mockResolvedValue(refreshable);
     manager.signinSilent.mockRejectedValueOnce(new Error('invalid_grant'));
     expect(await Promise.all([client.renew(), client.renew()])).toEqual([false, false]);
     expect(manager.signinSilent).toHaveBeenCalledTimes(1);
@@ -122,7 +126,9 @@ describe('createOidcClient', () => {
     manager.signinSilent.mockImplementationOnce(() => new Promise((r) => {
       finish = () => { calls.push('storeUser'); r({ access_token: 'access-2', expired: false, profile: { sub: 'sub-1' } }); };
     }));
+    manager.getUser.mockResolvedValue(refreshable);
     const renewal = client.renew();
+    await vi.waitFor(() => expect(manager.signinSilent).toHaveBeenCalled()); // in flight
     const signOut = client.signOut();
     await Promise.resolve();
     finish();
@@ -165,8 +171,47 @@ describe('createOidcClient', () => {
     expect(manager.signinSilent).not.toHaveBeenCalled();
   });
 
+  it('bounds every renewal with a timeout, so sign-out cannot wait forever on it (NIS-49 A1)', async () => {
+    const client = createOidcClient(testConfig, origin);
+    manager.getUser.mockResolvedValue(refreshable);
+    await client.renew();
+    expect(manager.signinSilent).toHaveBeenCalledWith({ silentRequestTimeoutInSeconds: 10 });
+  });
+
+  it('renew without a stored refresh token is false at once, with no iframe fallback (NIS-49 A2)', async () => {
+    const client = createOidcClient(testConfig, origin);
+    expect(await client.renew()).toBe(false); // signedIn holds no refresh token
+    manager.getUser.mockResolvedValueOnce(null);
+    expect(await client.renew()).toBe(false);
+    expect(manager.signinSilent).not.toHaveBeenCalled();
+  });
+
+  it('a failing pre-expiry renewal is tried once per access token, not on every re-armed event (NIS-49 A3)', async () => {
+    createOidcClient(testConfig, origin);
+    manager.getUser.mockResolvedValue(refreshable);
+    manager.signinSilent.mockRejectedValue(new Error('invalid_grant'));
+    for (let i = 0; i < 5; i++) {
+      manager.expiring[0]();
+      await new Promise((r) => setTimeout(r, 0));
+    }
+    expect(manager.signinSilent).toHaveBeenCalledTimes(1);
+    manager.getUser.mockResolvedValue({ ...refreshable, access_token: 'access-2' }); // a new token: one new try
+    manager.expiring[0]();
+    await vi.waitFor(() => expect(manager.signinSilent).toHaveBeenCalledTimes(2));
+  });
+
+  it('sign-in does nothing once sign-out has begun, so a late 401 cannot undo it (NIS-49 A4)', async () => {
+    const client = createOidcClient(testConfig, origin);
+    const signOut = client.signOut();
+    await client.signIn('/billing');
+    await signOut;
+    expect(manager.signinRedirect).not.toHaveBeenCalled();
+    expect(calls).toEqual(['removeUser', 'signoutRedirect']);
+  });
+
   it('renew reports whether a silent renewal worked', async () => {
     const client = createOidcClient(testConfig, origin);
+    manager.getUser.mockResolvedValue(refreshable);
     expect(await client.renew()).toBe(true);
     manager.signinSilent.mockRejectedValueOnce(new Error('no refresh token'));
     expect(await client.renew()).toBe(false);

@@ -17,7 +17,12 @@ import { safeReturnTo } from './returnTo';
 // so an idle tab keeps its session (review round 3, F3).
 //
 // Sign-out closes the path first: once it begins, no renewal starts, and it waits for any already
-// in flight, so nothing can store a user after removeUser (review round 3, F2).
+// in flight, so nothing can store a user after removeUser (review round 3, F2), and no sign-in starts
+// while it runs (NIS-49 A4). Renewal is refresh-token only and bounded: with no refresh token there is
+// no hidden-iframe fallback (A2), every token request times out (A1), and the pre-expiry renewal is
+// tried once per access token, since reading the user re-arms the library's event every second (A3).
+
+const RENEW_TIMEOUT_S = 10;
 
 export function createOidcClient(config: PortalConfig, origin: string = window.location.origin): AuthClient {
   const manager = new UserManager({
@@ -34,18 +39,23 @@ export function createOidcClient(config: PortalConfig, origin: string = window.l
   let signingOut = false;
   function renewUser(): Promise<User | null> {
     if (signingOut) return Promise.resolve(null);
-    inFlight ??= manager.signinSilent().catch(() => null).finally(() => { inFlight = null; });
+    inFlight ??= manager.signinSilent({ silentRequestTimeoutInSeconds: RENEW_TIMEOUT_S }).catch(() => null).finally(() => { inFlight = null; });
     return inFlight;
   }
   const toCurrent = (user: User) => ({ accessToken: user.access_token, subject: user.profile.sub });
 
+  let triedBeforeExpiry: string | null = null; // the access token the pre-expiry renewal last tried
   manager.events.addAccessTokenExpiring(() => {
-    // Refresh token only: without one, signinSilent would fall back to a hidden iframe.
-    void manager.getUser().then((user) => { if (user?.refresh_token) void renewUser(); });
+    void manager.getUser().then((user) => {
+      if (!user?.refresh_token || user.access_token === triedBeforeExpiry) return;
+      triedBeforeExpiry = user.access_token;
+      void renewUser();
+    });
   });
 
   return {
     async signIn(returnTo) {
+      if (signingOut) return;
       await manager.signinRedirect({ state: { returnTo: safeReturnTo(returnTo, origin) } });
     },
     async completeSignIn() {
@@ -72,6 +82,8 @@ export function createOidcClient(config: PortalConfig, origin: string = window.l
       return renewed && !renewed.expired ? toCurrent(renewed) : null;
     },
     async renew() {
+      const user = await manager.getUser();
+      if (!user?.refresh_token) return false;
       return (await renewUser()) !== null;
     },
   };
