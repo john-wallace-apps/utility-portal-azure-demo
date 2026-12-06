@@ -5,7 +5,7 @@ status: Deploy
 assignee:
   - deploy
 created_date: '2026-12-05T05:35:01Z'
-updated_date: '2026-12-06 02:56'
+updated_date: '2026-12-06 05:25'
 labels:
   - mon
 dependencies:
@@ -41,4 +41,6 @@ A deploy workflow on push to main (and manual dispatch): build and push images t
 2026-12-05 21:50 ET (Platform, 7a; NIS-51 lane split): this card must edit two Platform files, .github/workflows/codeql.yml (add the actions language / scan this workflow) and .github/rulesets/main-merge-gate.json (its check name). Platform agrees to Deploy making those two edits for this card (NIS-51). Re-applying the ruleset on GitHub stays John's gated step. Name the workflow file (e.g. .github/workflows/deploy.yml) in lanes.md's Deploy row when it lands.
 
 2026-12-05 21:56 ET (Platform, 7a; NIS-51 review): correction to the note above: Deploy does NOT edit docs/process/lanes.md (Platform's, a rule file). When the deploy workflow file lands, tell Platform its path and Platform adds it to the Deploy row.
+
+2026-12-06 00:25 ET (UI / nisource-interview-59, from NIS-38 review F4): From NIS-38 (PR #27), the portal's `vite build` copies NO public dir (`publicDir: false`; the MSW worker lives in `apps/portal/public-dev/`, dev only). A static file the deploy needs (say `staticwebapp.config.json` with the CSP) must not go in `apps/portal/public/`, or it silently never ships. Put it beside the deploy, or tell UI and we'll add an explicit copy step.
 <!-- SECTION:NOTES:END -->
