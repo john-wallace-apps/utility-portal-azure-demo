@@ -1,6 +1,6 @@
 project_name: "Utility Portal Azure Demo"
 default_status: "Later"
-statuses: ["UI", "Services", "Data", "Platform", "In Progress", "Done", "Later"]
+statuses: ["UI", "Services", "Data", "Platform", "Deploy", "In Progress", "Done", "Later"]
 labels: ["sat", "sun", "mon", "tue", "seam", "contract", "foundation"]
 date_format: yyyy-mm-dd
 max_column_width: 20

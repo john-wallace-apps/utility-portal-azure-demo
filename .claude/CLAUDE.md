@@ -52,9 +52,9 @@ re-reads the changed file before its next plan or build step.
 
 Lanes, seams, the roster and handoff: `docs/process/lanes.md` (the one home). In short:
 
-- **Four lanes: UI, Services, Data, Platform.** One agent session per lane. Board columns are the
+- **Five lanes: UI, Services, Data, Platform, Deploy.** One agent session per lane. Board columns are the
   lanes, then `In Progress`, `Done`, `Later`; a card's `assignee` is its lane (`ui`, `services`,
-  `data`, `platform`) and stays when the card moves.
+  `data`, `platform`, `deploy`) and stays when the card moves.
 - **Queue = ordinal within the lane, top is next.** `tools/board/ready.sh <Lane>` lists the lane's
   cards whose dependencies are all Done, in queue order.
 - **Dependencies are written backwards** (Shoebox's rule): a card's `dependencies:` lists only the
@@ -114,7 +114,7 @@ The rule is `docs/process/shared/code-review.md` "When it runs"; this project's 
   verified by driving the real app.
 - Java: JUnit 5, Mockito, **Testcontainers** for Postgres and Kafka (no H2, no embedded broker).
   Portal: Vitest + React Testing Library, MSW. End to end: one Playwright test of the move flow,
-  recorded as a video for the PR (NIS card in the Platform lane).
+  recorded as a video for the PR (NIS-23, in the UI lane).
 - Never weaken or delete a test to make it pass. The coverage target is relaxed for this sprint (see
   the README); do not chase a number.
 

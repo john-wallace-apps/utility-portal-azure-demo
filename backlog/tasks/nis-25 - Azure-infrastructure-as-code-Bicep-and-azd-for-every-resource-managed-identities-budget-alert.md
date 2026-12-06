@@ -3,11 +3,11 @@ id: NIS-25
 title: >-
   Azure infrastructure as code: Bicep and azd for every resource, managed
   identities, budget alert
-status: Platform
+status: Deploy
 assignee:
-  - platform
+  - deploy
 created_date: '2026-12-05T05:34:59Z'
-updated_date: '2026-12-06 02:41'
+updated_date: '2026-12-06 02:46'
 labels:
   - mon
 dependencies:
@@ -20,7 +20,7 @@ ordinal: 4200
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
 Blocks: NIS-26, NIS-27, NIS-28, NIS-29.
-Lane: Platform. Risk flag: flagged. Counsel: yes. Plan on this card before code.
+Lane: Deploy (moved from Platform by NIS-51). Risk flag: flagged. Counsel: yes. Plan on this card before code.
 
 Gated: creating resources needs John's word. One `azd up` builds: resource group, Log Analytics + Application Insights, ACR, Container Apps environment with the three services and the processor job, Static Web Apps, PostgreSQL Flexible (Burstable), Event Hubs Standard with the three hubs, Service Bus Standard with `email-outbound`, Storage with the payment containers, Key Vault, user-assigned managed identities with least-privilege role assignments, and a budget alert. `azd down` removes it all.
 <!-- SECTION:DESCRIPTION:END -->

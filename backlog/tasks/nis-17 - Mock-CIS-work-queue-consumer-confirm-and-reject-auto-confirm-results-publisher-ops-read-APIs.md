@@ -7,7 +7,7 @@ status: Services
 assignee:
   - services
 created_date: '2026-12-05T05:34:54Z'
-updated_date: '2026-12-06 02:33'
+updated_date: '2026-12-06 03:06'
 labels:
   - sun
 dependencies:
@@ -50,4 +50,6 @@ ADR-007. Consume `service-request.requested.v1` into `cis.work_item` (idempotent
 2026-12-05 16:28 ET, seam note from NIS-33 (dev Service Bus namespace; Platform, nisource-interview-6a). For /ops/dead-letters/summary emails.count: the email-outbound queue has queue-scoped SAS rules send and listen (the Notification Worker's), and its guard forbids Manage rights and the namespace root key. Reading the count through the admin API needs Manage, so count by PEEKING the $DeadLetterQueue sub-queue (peek-only, never receive) with your OWN Listen rule. Adding it is one entry in infra/dev-servicebus.bicep's queueRules (and the same in NIS-25): ask Platform. Never borrow the Worker's listen string: it can consume live email commands, which carry email addresses.
 
 2026-12-05 21:32 ET (Services, nisource-interview-4c), from NIS-14's counsel: (1) depends on NIS-14 (the /internal lookup; the dependency is added); (2) de-duplicate service-request.requested.v1 on its event id, because the relay can re-send it, and a second pass could produce a conflicting decision (NIS-14 also guards: a decided request stays decided); (3) reuse services/messaging (dead-letter handler with Topics.deadLetter, quiet producer listener, tolerant reader, outbox relay) from NIS-14, never a copy.
+
+2026-12-05 22:06 ET (Services, nisource-interview-4c): correction to the 16:28 seam note from NIS-33. infra/ now belongs to the Deploy lane (NIS-51), so the DLQ peek-only Listen rule in infra/dev-servicebus.bicep's queueRules (and NIS-25) is asked of DEPLOY, not Platform.
 <!-- SECTION:NOTES:END -->

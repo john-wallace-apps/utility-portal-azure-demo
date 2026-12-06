@@ -293,6 +293,21 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
 ## 2026-12-05 21:29 ET · NIS-45 (lanes.md: Services row gets service-security and test-support)
 - Platform (nisource-interview-7a, picked up from 6a). Added services/service-security/ and services/test-support/ to the Services row; also services/db-schema-tests/ (NIS-6, Data) to the Data row, found unowned while planning; and the Maven wrapper and .dockerignore to the Services shared clause (counsel: Architect).
 
+## 2026-12-05 21:48 ET · NIS-13 (ops console: payment file runs, quarantined rows, dead-letter tiles) · UI, nisource-interview-e2
+- Follow-on to NIS-12. Planned M, so counsel was convened. Seats read the design from a scratch copy, because the Investigator had no artifact tool.
+- Counsel's corrections:
+  - the contract examples give 2:06 AM, not the design's 2:07;
+  - the portal map is the third copy of the six quarantine texts (PaymentReason.java is the second);
+  - RUNNING, REJECTED, null and empty states are now named and tested;
+  - file fields render as plain text.
+- AC #2 test parses payment-file.md with the Java test's row pattern and ties the doc, the API enum and the map together. Swapping in the design's "Amount isn't a number" fails it.
+- Driven: an ops sign-in through a throwaway Keycloak, with /me patched, landed on /ops/payment-files (HomeRedirect). The tiles, table and quarantine rows matched the design except for the deviations listed in the PR.
+- Slip: an unquoted heredoc ran a backticked word in a card note; fixed, and memory updated.
+
+## 2026-12-05 21:47 ET · NIS-51 (split a Deploy lane off Platform) · Platform, nisource-interview-7a
+- John's "yes" (relayed by the Coordinator): Deploy owns infra/, azure.yaml and the deploy workflow; status Deploy after Platform; NIS-25, 26, 28, 34, 27, 30 moved to Deploy in this PR, order kept. Also the nis-pickup lane list (it refused unknown lanes) and ready.sh usage text.
+- NIS-45 follow-up (its review round 2 gap): NIS-45 also gave services/messaging/ (NIS-14) to Services and pointed architecture.md §8 at lanes.md.
+
 ## 2026-12-05 21:27 ET · NIS-20 (payment-file ingress: SFTP → blob inbox → watcher → archive, and the Azure job's blob source) · Data, nisource-interview-ad
 - Picked up Data from nisource-interview-3a. Re-rated the card to counsel yes and flagged, because the scope note added the Azure job's blob read and archive.
 - Counsel (all seven): the Investigator found the watcher could not delete files from atmoz's inbox, which is owned by another uid. Risk found the class-3 partial-upload path. Security found a symlink-to-secrets path in a Java landing loop. The Architect proposed rclone serving SFTP onto Azurite. My spike: rclone works, but an aborted put still commits a partial blob. Plan v2 (John: "1. yes 2. yes"): rclone, plus `.part`-then-rename and the FILE_NAME filter.

@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { PAYMENT_RUNS_HEADING } from '../pages/ops/PaymentRunsPage';
 import { WORK_QUEUE_HEADING } from '../pages/ops/WorkQueuePage';
 import { both, customer, fakeAuth, noAccount, noRoles, opsAdmin, ready, renderApp } from '../test/renderApp';
 import { server } from '../test/server';
@@ -14,11 +15,18 @@ const routesOf = (name: string) => sections.find((s) => s.name === name)!.routes
 const opsRoutes = routesOf('ops');
 const customerRoutes = routesOf('customer');
 
-// What only an ops screen shows: the ops app bar, the NIS-13 placeholder, the work queue (NIS-12).
+// Every ops screen, by its LITERAL path: its heading, the request it sends first, and a value from that
+// request's default example. Written out, not taken from the route table, so the pinned tests below
+// cannot follow a route that moves out of the ops section (NIS-12 counsel, risk).
+const OPS_SCREENS = [
+  { path: '/ops/payment-files', heading: PAYMENT_RUNS_HEADING, request: '/api/ops/payment-runs', shows: 'PAY-20261204.csv' },
+  { path: '/ops/work-queue', heading: WORK_QUEUE_HEADING, request: '/api/ops/work-queue', shows: 'SR-10482' },
+];
+
+// What only an ops screen shows: the ops app bar and each ops screen's heading.
 function expectNoOpsScreen() {
   expect(screen.queryByText(/Operations/)).not.toBeInTheDocument();
-  expect(screen.queryByText(/arrives with NIS-13/)).not.toBeInTheDocument();
-  expect(screen.queryByRole('heading', { name: WORK_QUEUE_HEADING })).not.toBeInTheDocument();
+  for (const { heading } of OPS_SCREENS) expect(screen.queryByRole('heading', { name: heading })).not.toBeInTheDocument();
 }
 
 // Every request the app sends, so a test can prove no ops data (work items carry service addresses)
@@ -78,7 +86,9 @@ describe('ops routes', () => {
   it.each(opsRoutes)('an ops-admin opening %s sees the ops screen', async (path) => {
     renderApp(path, ready(opsAdmin));
     expect(screen.getByText('Demo Utility Co. · Operations')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
+    const screenOf = OPS_SCREENS.find((o) => o.path === path);
+    expect(screenOf, `add ${path} to OPS_SCREENS`).toBeDefined();
+    expect(screen.getByRole('heading', { level: 1, name: screenOf!.heading })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: "You don't have access to this page" })).not.toBeInTheDocument();
     await settle(); // let this screen's requests start here, not in the next test's recorder
   });
@@ -95,25 +105,25 @@ describe('ops routes', () => {
   });
 });
 
-// Pinned to the literal path, NOT taken from the route table (NIS-12 counsel, risk): if the work queue
-// moved out of the ops section, the table-driven tests above would follow it and stay green.
-describe('the work queue at /ops/work-queue (class 2, independent of the route table)', () => {
+// Pinned to the literal paths in OPS_SCREENS, NOT taken from the route table (NIS-12 counsel, risk): if
+// an ops screen moved out of the ops section, the table-driven tests above would follow it and stay green.
+describe.each(OPS_SCREENS)('$path (class 2, independent of the route table)', ({ path, heading, request, shows }) => {
   it.each([['a customer', customer], ['a user with no roles', noRoles]])(
-    '%s gets not-authorised, no work queue and no ops request',
+    '%s gets not-authorised, no ops screen and no ops request',
     async (_, session) => {
-      renderApp('/ops/work-queue', ready(session));
+      renderApp(path, ready(session));
       expect(screen.getByRole('heading', { name: "You don't have access to this page" })).toBeInTheDocument();
-      expect(screen.queryByRole('heading', { name: WORK_QUEUE_HEADING })).not.toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: heading })).not.toBeInTheDocument();
       await settle();
       expect(opsRequests()).toEqual([]);
     },
   );
 
-  it('an ops-admin gets the work queue, and the recorder sees its request (the control)', async () => {
-    renderApp('/ops/work-queue', ready(opsAdmin));
-    expect(await screen.findByRole('heading', { name: WORK_QUEUE_HEADING })).toBeInTheDocument();
-    await screen.findByText('SR-10482');
-    expect(opsRequests()).toContain('/api/ops/work-queue');
+  it('an ops-admin gets the screen, and the recorder sees its request (the control)', async () => {
+    renderApp(path, ready(opsAdmin));
+    expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument();
+    await screen.findByText(shows);
+    expect(opsRequests()).toContain(request);
   });
 });
 
@@ -144,7 +154,7 @@ describe('home ("/")', () => {
 
   it('sends an ops-only user to the ops console', () => {
     renderApp('/', ready(opsAdmin));
-    expect(screen.getByRole('heading', { name: 'Payment file runs' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: PAYMENT_RUNS_HEADING })).toBeInTheDocument();
   });
 
   it('sends a user with both roles to their account', () => {

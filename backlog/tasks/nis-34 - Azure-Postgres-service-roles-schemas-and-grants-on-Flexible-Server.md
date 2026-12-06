@@ -1,11 +1,11 @@
 ---
 id: NIS-34
 title: 'Azure Postgres: service roles, schemas and grants on Flexible Server'
-status: Platform
+status: Deploy
 assignee:
-  - platform
+  - deploy
 created_date: '2026-12-05 16:42'
-updated_date: '2026-12-06 02:33'
+updated_date: '2026-12-06 02:46'
 labels:
   - mon
   - seam
@@ -20,7 +20,7 @@ ordinal: 4800
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
 Blocks: NIS-30 (Azure end to end), and every service's first boot on Azure.
-Lane: Platform. Risk flag: flagged (infra identity, secrets). Counsel: per docs/process/counsel.md (Operator, Security).
+Lane: Deploy (moved from Platform by NIS-51). Risk flag: flagged (infra identity, secrets). Counsel: per docs/process/counsel.md (Operator, Security).
 
 Created by Data from NIS-6's counsel, on John's word (2026-12-05: "2. yes", to "card the Azure role step in Platform at high").
 

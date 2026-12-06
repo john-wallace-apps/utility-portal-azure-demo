@@ -11,6 +11,8 @@ export type PaymentMethod = Schemas['PaymentMethod'];
 export type RejectReasonCode = Schemas['RejectReasonCode'];
 type Address = Schemas['Address'];
 type ServiceRequestDetails = Schemas['ServiceRequestDetails'];
+export type PaymentRunStatus = Schemas['PaymentRun']['status'];
+export type QuarantineReasonCode = Schemas['QuarantinedRow']['reasonCode'];
 
 // Times are shown in America/New_York, not the viewer's zone: John, 2026-12-05 ("1. fixed Eastern
 // time"), a deliberate change to NIS-4's "browser's time zone". Payment.postedOn is already a New
@@ -88,6 +90,16 @@ export function formatInstant(instant: string): string {
   return new Date(instant).toLocaleString('en-US', {
     month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: DISPLAY_TIME_ZONE,
   });
+}
+
+/** An instant as its Eastern time of day: "2:06 AM". */
+export function formatClock(instant: string): string {
+  return new Date(instant).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: DISPLAY_TIME_ZONE });
+}
+
+/** Whole seconds between two instants: "41 s". */
+export function formatDuration(start: string, end: string): string {
+  return `${Math.round((Date.parse(end) - Date.parse(start)) / 1000)} s`;
 }
 
 /** An instant as a sentence's Eastern day and time: "December 4 at 9:14 AM". */
@@ -183,4 +195,34 @@ export function detailLines(d: ServiceRequestDetails): string[] {
   if (d.type === 'MOVE') return [`From ${placeLine(d.stop.address, d.stop.date)}`, `To ${placeLine(d.start.address, d.start.date)}`];
   if (d.type === 'STOP') return [`Stop at ${placeLine(d.stop.address, d.stop.date)}`];
   return [`Start at ${placeLine(d.start.address, d.start.date)}`];
+}
+
+/** The ops text for each quarantine reason, VERBATIM from docs/contracts/payment-file.md "Row outcomes
+ * and reason codes" (the contract: "the portal maps them to its texts"). display.test.ts parses that
+ * table and fails if this map, the doc or the API's enum disagree (NIS-13). */
+export const QUARANTINE_REASON_TEXT: Record<QuarantineReasonCode, string> = {
+  DUPLICATE_PAYMENT_ID: 'Duplicate payment ID (already posted)',
+  ACCOUNT_NOT_FOUND: 'Account not found in billing system',
+  BAD_AMOUNT: "Amount is missing or isn't a valid positive amount",
+  BAD_DATE: 'Payment date is missing, malformed or in the future',
+  BAD_METHOD: 'Unknown payment method',
+  BAD_ROW: 'Row is malformed (wrong number of columns or a bad payment ID)',
+};
+
+/** A code the portal does not know yet shows as itself, never a blank (NIS-7). */
+export function quarantineReasonText(code: string): string {
+  return (QUARANTINE_REASON_TEXT as Record<string, string>)[code] ?? code;
+}
+
+/** A payment run's status chip. "bad header": payment-file.md "Run status" (REJECTED: bad header). */
+export function paymentRunChip(status: PaymentRunStatus): { label: string; tone: ChipTone } {
+  if (status === 'POSTED') return { label: 'Posted', tone: 'success' };
+  if (status === 'NEEDS_REVIEW') return { label: 'Needs review', tone: 'pending' };
+  if (status === 'REJECTED') return { label: 'Rejected · bad header', tone: 'error' };
+  return { label: 'Processing', tone: 'neutral' };
+}
+
+/** A count, or an em dash when the API has none (a rejected or running file). */
+export function countOrDash(n: number | null | undefined): string {
+  return n === null || n === undefined ? '—' : n.toLocaleString('en-US');
 }

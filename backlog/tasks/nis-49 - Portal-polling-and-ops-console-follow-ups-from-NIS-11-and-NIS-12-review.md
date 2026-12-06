@@ -5,10 +5,11 @@ status: UI
 assignee:
   - ui
 created_date: '2026-12-06 02:33'
-updated_date: '2026-12-06 02:33'
+updated_date: '2026-12-06 02:56'
 labels:
   - sun
-dependencies: []
+dependencies:
+  - NIS-14
 ordinal: 20000
 ---
 
@@ -38,4 +39,20 @@ Wording:
 <!-- AC:BEGIN -->
 - [ ] #1 Each item above is fixed or explicitly dropped with a reason on the card
 - [ ] #2 Tests cover the polling stops and the in-flight dialog guard
+- [ ] #3 Live ops landing check: Avery (ops) signs in through Keycloak against the real /me and lands on /ops/payment-files; app-viewport screenshots and a written note only (no HAR, trace or devtools capture)
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Added from NIS-13 (ops payment file runs) review round 1, all GAPs:
+- F1: the tiles and the quarantine panel can name different files; add a tile note such as "older file below".
+- F2: a REJECTED newest run should show dashes in LAST RUN and ROWS POSTED (the NIS-13 plan said so). Add a test.
+- F3: change `quarantined === null` to `== null` in the QUARANTINED tile.
+- F4: add a trailing settle to the pinned ops-admin control (moot once settle() is replaced).
+- F5: display.ts's comment should point at quarantineReasons.test.ts.
+- F6: click Download in the snackbar test.
+- F7: fix the knowledge-base code span for the row pattern (double backticks).
+
+2026-12-05 21:56 ET (UI / nisource-interview-e2): John, "1. yes": the live ops landing check moves here from NIS-13, with a dependency on NIS-14 (/me). Carried from NIS-9 (John "2. yes"): Avery signs in through Keycloak and lands on the ops console. NIS-13 evidence so far: the unit redirect test, and a Keycloak sign-in with only /me patched that landed on /ops/payment-files.
+<!-- SECTION:NOTES:END -->
