@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05 17:16'
-updated_date: '2026-12-06 16:05'
+updated_date: '2026-12-06 16:11'
 labels:
   - later-ok
 dependencies:
@@ -176,4 +176,15 @@ Running: 15 deletion plants (scratchpad nis37/plants.py). Waiting on John: item 
 - Driven on upd-data (docs/evidence/NIS-37/driven.md): main's account-service first, then the branch. V2 shows success=t in all 3 schemas. SR-10311 is served to Jordan's real token with correlationId a0d0ccba… and meterAccess. A quarantining file ends NEEDS_REVIEW (1 posted, 2 quarantined) and is archived. Stack down.
 - PR #36 at 897d390 (rebased on main; the journal conflict resolved by keeping both). Reviewer round 1 is running.
 - Promised at merge: the roster note to every live lane holder (rebuild; never run a pre-NIS-37 payment-watcher on a V2 volume). Services is told in the PR about the one BillingReadsTest line.
+
+## Review dispositions — round 1 (67dc5cc..897d390), PR #36. Reviewer: the `reviewer` agent type.
+- F1 An old processor image on a V2 volume leaves a run RUNNING (the reason_text drop): GAP. This is John's chosen drop ("yes"). If we do nothing: one stuck run, recovered by re-running the file on the current image; no double post. The roster note goes out at merge.
+- F2 The md5 rewrite touches every non-conforming correlation_id, not only SR-10311: DROPPED. It matches plan item 7, and Trace.idFrom only produces 32 hex.
+- F3 The enum drift test is one-way (an API value removed without a migration stays accepted): GAP. If we do nothing: a code the API dropped can still be stored. database.md's clause already says "a value the API adds". Plan v2 item 14 said compare sets; the build checks acceptance only. Recorded here as the deviation.
+- F4 The journal header's "01:47 ET" is a guess (In Progress was 10:06): DROPPED as a blocker. I'll correct it in NIS-43's PR (next card) rather than spend a review round on one word.
+- F5 NIS-17's PaymentRunsTest applies only payment_ops V1 and inserts reason_text: DROPPED here (outside the range, not broken by this diff). Told to Services for its rebase.
+- CodeQL: java-kotlin and javascript-typescript pass; 0 open alerts on refs/pull/36/merge.
+- CI: success at 897d390 (CI, CodeQL).
+- Reviewer reproduced: the 4 suites green (99/40/66/86).
+- Examined (reviewer's list): the range (26 files) in full; Trace.java, Activity.java, PaymentRunService, ServiceRequestStore and EventConsumers' rejection path, PR #32's work_item writes and PaymentRunsTest fixture; gh pr view/checks, code-scanning alerts, gh pr diff 32, git diff/log/grep, md5 of the old seed value, the four-suite run, /code-review high; the card.
 <!-- SECTION:NOTES:END -->
