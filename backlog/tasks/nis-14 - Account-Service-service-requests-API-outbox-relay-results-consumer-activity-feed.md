@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:53Z'
-updated_date: '2026-12-06 01:37'
+updated_date: '2026-12-06 01:40'
 labels:
   - sat
 dependencies:
@@ -43,6 +43,139 @@ The heart of the customer flow (architecture §3.1).
 - [ ] #7 Publishes service-request.requested.v1 thin (no address, phone or notes) through the outbox, keyed by account id, using contracts-java records and topics.json (NIS-5)
 - [ ] #8 Consumers read events with FAIL_ON_UNKNOWN_PROPERTIES off (tolerant reader; NIS-5 review)
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+**Still wanted?** Yes. If we do nothing: no move request can be submitted, so the demo has no flow (architecture §3.1). NIS-23 (the Playwright move video) and NIS-17's lookup both wait on it.
+
+**Scope.** The Account Service half of the move flow, to the ratified contracts (account-api, account-internal, events), inside NIS-15's code:
+1. `POST /api/service-requests`: Idempotency-Key, validation, the address and date checks (422), then request + SUBMITTED and CHECKED steps + activity + outbox row in ONE transaction. Answers 202 with the ServiceRequest.
+2. `GET /api/service-requests/{id}`: four timeline steps; the stop address resolved; another account's id or a malformed id is 404.
+3. `GET /internal/service-requests/{requestId}` for the Mock CIS (AC #6).
+4. The outbox relay (lifted, below), publishing `service-request.requested.v1` thin, keyed by account id. On publish it records SENT_TO_BILLING (status, step, activity) in the same transaction as `published_at`.
+5. Two consumers, `service-request-results` and `payments`. Each is idempotent on the event id (processed_event in the same transaction as the effect) and a tolerant reader. Results set CONFIRMED or REJECTED (with canned reason), the step and the activity row. A payment upserts a PAYMENT activity row.
+6. `GET /api/account/activity?limit=` and `GET /api/me`.
+7. The seed switch (`SEED`, as mock-cis's FlywaySeedConfig) and the seed fixes below.
+
+Done = AC #1-#8 checked; driven on the lane stack with a real Keycloak token (POST, poll, relay, a results event, a payment event, activity, /me, the internal call).
+
+**Goal.** The demo is the product: this card is the demo's spine (submit → SENT_TO_BILLING → CONFIRMED on the Status page).
+
+**Approach** (all under `services/account-service`, package `com.demoutility.account`, unless named):
+- `config/SecurityConfig`: TWO matchers are added, not one (a correction to NIS-15's note, which said only /internal):
+  - `/api/me` comes before `/api/**`. It needs audience account-api AND role customer OR ops-admin, and no account claim (the contract's "any user token"; a service token is 403). A user with neither role is 403: an accepted narrowing, since every real user has one.
+  - `/internal/**` needs AudienceAndRole(account-internal, account.internal). The deny-all stays last.
+- `requests/`, one package for the status machine, beside OpenRequests:
+  - `NewRequestValidator`: the typed body and the 422 errors[] with pointers. Messages never echo values.
+  - `ServiceRequestService` (submit, read, the transitions) and `ServiceRequestRepository` (JdbcTemplate SQL; every query binds account_id).
+  - `ServiceRequestController` (/api) and `InternalRequestController` (/internal).
+- Checks before acceptance (422, never REJECTED):
+  - schema shape;
+  - `serviceAddressId` through `ServiceAddresses.owned()`: unknown and foreign give ONE fixed 422 error, `{pointer: /stop/serviceAddressId}`, byte-identical (HTTP test);
+  - the start address through the CIS address check (not serviceable gives 422 on /start/address);
+  - every date after today in the service zone (`DEMO_ZONE`, default America/New_York);
+  - MAIL final bill needs an address.
+- **Idempotency** (flagged):
+  - Lookup is by (account_id from the token, key) only, so one account's key never finds another's row.
+  - Bodies are compared as a CANONICAL form, not bytes: the validated body re-serialised from the typed record (unknown fields dropped, defaults NOT applied), compared as a Jackson tree. So whitespace or key order never 409s, and any real field change does. UI is told this (the NIS-10 note asked).
+  - A concurrent duplicate: the UNIQUE (account_id, idempotency_key) violation is caught, then the row is re-read and compared. The same body gets 202 with the original; a different body gets 409.
+  - A same-key replay returns the CURRENT state of the original request: the original id and body fields, the status as it is now. This is noted for UI.
+- **Payload stored:** the canonical submitted body plus the resolved `stop.address` (the details form both GETs return). That needs no schema change. The idempotency comparison removes `/stop/address` before comparing.
+- **correlationId:** the trace id of an incoming valid `traceparent`; otherwise 32 random hex. It also goes in the event's `traceparent` attribute. The response `traceparent` header and the OTel agent are NIS-22's.
+- **Outbox relay, lifted.** NIS-19's reviewed `OutboxRelay` moves into a new shared module `services/outbox` (beside service-security) with one generic addition: an optional `onPublished(topic, key, id)` hook, run in the same transaction as `published_at`.
+  - Account-service drains it on a `@Scheduled` fixed delay (`OUTBOX_POLL`, default 500 ms).
+  - Its hook sets SENT_TO_BILLING only `WHERE status = 'CHECKED'` and inserts the step `ON CONFLICT DO NOTHING`, so a re-send or a late relay never regresses a decided request.
+  - Timing with Data, since NIS-19 (PR #17) is open, waiting on John's CodeQL decision. Whichever merges second switches payment-processor to the shared module and deletes its copy. If NIS-14 is second, it edits Data's files under the agreement already on this card. Data is told today.
+- **Consumers:** spring-kafka `@KafkaListener`, group `account-service`, String values parsed with FAIL_ON_UNKNOWN_PROPERTIES off. Each event goes through:
+  - `EventGuards.requireAccountMatch`;
+  - the result's account must equal the stored request's account (a mismatch or an unknown request goes to the DLT, never applied);
+  - processed_event `ON CONFLICT DO NOTHING`; zero rows means already applied, so skip;
+  - then the effect, all in one transaction.
+
+  A decision also inserts a missing SENT_TO_BILLING step (at = the decision time) so the timeline is always four steps, even if the result beats the relay's commit. Failures: `DefaultErrorHandler`, 3 attempts, then `DeadLetterPublishingRecoverer` to `<topic>.dlt` (events.md). This is the first consumer in the repo; NIS-17 can copy it.
+- **Activity:** GET reads `activity` for the token's account, newest first, `limit` 1-50 (default 20). Every request change upserts its REQUEST row (one per object, the table's UNIQUE).
+- **/me:** name, given_name and email from the token; roles normalised from `realm_access.roles` or `roles` and filtered to customer and ops-admin; accountId via CurrentAccount (null when absent).
+- **Seed** (`db/seed/R__seed.sql`, Services' file):
+  - SR-10311's `correlation_id` `corr-2b81d0e4-5c1a` breaks the contract's `^[0-9a-f]{32}$`, so `GET /service-requests/SR-10311` would serve a contract violation. It becomes a 32-hex value.
+  - SR-10311's payload gets the details form.
+  - `SEED` is added to compose's account-service env (one line in Platform's file, as NIS-15 did; Platform is told).
+- **Compose and config:** `KAFKA_BOOTSTRAP_SERVERS`, `SEED`, `DEMO_ZONE` and `OUTBOX_POLL` come from env.
+- **Docs:** account-service README; architecture §3.1 says "the relay publishes with the request id as the key", but events.md and topics.json say the account id, so the architecture line is fixed. Journal and knowledge base too.
+
+**Options considered.**
+- (a) **One card, as written** (chosen pending counsel). The whole flow is one reviewable story and one drive. Its cost is an L card on flagged paths, so review is heavier.
+- (b) **Split.** NIS-14 keeps submit, read, internal, the outbox and /me (it unblocks NIS-17's lookup and the Status page), and a new card takes the two consumers and the activity feed. The two halves are smaller, and each converges sooner. Against it: a second plan and review cycle, and the timeline would stop at SENT_TO_BILLING until both land. Counsel to weigh it, then John.
+- (c) **Copy the relay** instead of lifting it: no cross-lane timing, but two copies of a class-3 mechanism. Rejected (the agreement with Data).
+- For idempotency, byte comparison (simplest) was rejected: a client re-serialising the same body would get a false 409.
+
+**Reversibility.** No schema change (V1 already holds every table). What is hard to undo:
+- the stored payload shape (details form): rows written now are read by both GETs and by the Mock CIS;
+- the event on the wire (ratified, built from contracts-java);
+- processed_event consumer names (`account-service.service-request-results`, `account-service.payments`): renaming one re-applies old events. They are fixed as constants.
+
+**What already knows this.**
+- The account: CurrentAccount (reused).
+- Address ownership: ServiceAddresses (reused).
+- "Open": OpenRequests.CLOSED_STATUSES (the new status machine lives beside it and uses it).
+- Topics and types: contracts-java Topics and EventTypes (used, never re-typed).
+- Event ids: EventIds; the requested event uses its outbox row id (events.md).
+- Reject text: contracts-java RejectReasonCode, from the event; never re-derived.
+- The relay: NIS-19's OutboxRelay (lifted, not copied).
+- Enums: the DB checks and contracts-java (no third copy; the Java enums are reused).
+
+**Forest signals and grade.** Two signals:
+- The status names exist as SQL strings in OpenRequests and the DB check. This card adds Java transitions that use contracts-java's RequestStatus enum. Grade MINOR (the DB check is the backstop).
+- The relay would be MAJOR if copied, so it is lifted.
+
+**Debt.**
+- Removes: two relays (lifted).
+- Adds: the hand-written 422 validator. It duplicates the OpenAPI schema's rules (lengths, patterns). If we do nothing, a contract change to a field rule needs a code change too, caught only by a contract test. A test validates the 202 and 422 bodies against the yaml (ContractOracle, as NIS-15).
+
+**NOT DOING.**
+- The `GET /service-requests` list in the card's description. The ratified contract has NO list endpoint ("There is no request-list endpoint", account-api.md). If we do nothing: nothing, since no screen calls it.
+- BILL activity from events. No bill event exists; BILL rows come from the seed only. If we do nothing: a new statement never reaches the feed, which is not a demo path.
+- The response `traceparent` header, and trace propagation through Kafka headers: NIS-22. If we do nothing until then: correlationId is still a valid trace id, but not a joined trace.
+- Kafka topic creation in compose from topics.json: Platform's (already routed by NIS-19). Tests create the topics in Testcontainers. My drive creates them by hand in the lane stack and says so. If we do nothing: account-service's consumers wait for topics on a fresh stack.
+- Postgres down gives 500, not 503 (NIS-15's GAP, unchanged).
+- Lookup retry with backoff for the Mock CIS calling /internal: NIS-17's.
+
+**The way out.** A 422 lists each field to fix; a 409 means the body changed under a used key, and the portal mints a new key per reviewed body; a 503 (CIS down at submit) says try again, and the same key is then safe. Each path is tested.
+
+**Other handlers on the same event.** None: no input handling changes.
+
+**Conflicts with principles.**
+- NIS-15's handoff said "add only the /internal/** matcher", but /me's contract (no role, no account) cannot pass the existing /api/** rule, so /me needs its own matcher. It is narrower than "any", by role.
+- The card's "GET list" conflicts with the ratified contract; the contract wins.
+- The architecture's "keyed by request id" line conflicts with events.md; events.md wins and the architecture line is fixed.
+
+**For the implementer.**
+- Class 2: the account comes only from the token (CurrentAccount). Every SQL binds account_id. A foreign id gives 404 (GET) or the identical 422 (serviceAddressId). The /internal and /me matchers are proven by deletion on paths with no endpoint (403 vs 404, KB NIS-15).
+- Class 3 analogue (events lost or applied twice):
+  - outbox in the same transaction as the request;
+  - published_at only after the broker ack;
+  - processed_event in the effect's transaction;
+  - the kill-between-commit-and-publish test (AC #3);
+  - the duplicate-delivery test (AC #4).
+- Class 4: the payload holds addresses, a phone and notes. It is never logged, never in an event (the thin event built from contracts-java; PrivacyAllowlistTest), never in a 422 message, and never in a log of the internal response. LogSafetyTest is extended to the new paths.
+- Never log request bodies; ids only. Same image: every switch from env.
+
+**Tests** (flagged: written with the code; each guard deleted and watched fail, recorded on the card). Testcontainers Postgres + Kafka; WireMock CIS; TestIdp tokens:
+- AC #1: cross-account read 404; create acts on the token's account only.
+- AC #2: same key and body → the original; same key, different body → 409; a different account with the same key → its own request; a concurrent duplicate.
+- AC #3: a relay crash after commit, before send → restart publishes exactly once (the crash simulated by not draining, then a fresh relay; plus a send failure leaves published_at null).
+- AC #4: the same results event twice → one status change, one step.
+- AC #6: four internal-access tests.
+- AC #7: event shape and key.
+- AC #8: an unknown field tolerated.
+- Also: the identical 422; the DLT on an account mismatch; the timeline is always four steps; activity order and limit; /me roles filtered.
+
+**Size band.** L (301-1,000 code lines; estimate about 750-900: validation about 150, service, repo and controllers about 300, consumers about 180, relay lift and hook about 60, /me and activity about 80, config about 60). Tests are reported beside the band. Close to the top of L, hence option (b).
+
+**Re-plan trigger.** About 2,000 code lines, or review not converging by round 3.
+
+**Counsel.** Yes (L, flagged, seams with Data and NIS-17). Situational seat: Compliance and security (auth, roles, tokens, customer data). No Operator: nothing in Azure.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
