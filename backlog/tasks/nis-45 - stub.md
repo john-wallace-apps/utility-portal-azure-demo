@@ -41,3 +41,9 @@ For the implementer: stay in Platform's paths (docs/process/ is ours); the db-sc
 Size band: S (0 code lines; ~2 prose lines). Re-plan trigger: any change beyond lanes.md, or review round 3.
 Counsel: rules mode (counsel.md: every docs/process/** change), core four on the diff at a commit; no situational seat (no Azure, no auth).
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 21:30 ET (7a): change committed on NIS-45-lanes-services-modules at cc7ad31 (lanes.md Services row + db-schema-tests in Data row; journal). Counsel (rules mode) running: Investigator first, then the core four. Next: synthesis, PR, review.
+<!-- SECTION:NOTES:END -->
