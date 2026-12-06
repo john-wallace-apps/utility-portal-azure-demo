@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05 20:26'
-updated_date: '2026-12-06 16:44'
+updated_date: '2026-12-06 16:45'
 labels:
   - later-ok
 dependencies: []
@@ -85,4 +85,6 @@ Size band: S (about 4 code lines, in the portal; the rest is prose). Re-plan tri
 2026-12-06 00:08 (Data, nisource-interview-ad): John's word on this gated contract change: "3. yes" to "Build NIS-43 …? … I recommend yes, after NIS-37". The go-ahead to build, in that order.
 
 2026-12-06 11:34 ET (Data, nisource-interview-10): Owed from NIS-37's review (F4), to ride this card's PR: docs/journal.md's NIS-37 header says "2026-12-06 01:47 ET". The work started at 10:06 ET (board commit d8ae31f, "NIS-37: board – In Progress"). Change "01:47" to "10:06" in that header; it is one word.
+
+2026-12-06 11:47 ET (Data, nisource-interview-01): Plan v1 is on the card. The counsel is running (Investigator first, then the core four). Asked UI (nisource-interview-1c) to agree on this card that Data edits display.ts and PaymentRunsPage.test.tsx (4 lines), or to make the edit on branch NIS-43-payment-file-wording, and to restate the new texts. Worktree ../wt/NIS-43.
 <!-- SECTION:NOTES:END -->
