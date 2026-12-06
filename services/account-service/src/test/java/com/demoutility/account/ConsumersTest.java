@@ -128,6 +128,20 @@ class ConsumersTest extends AccountServiceTest {
         assertThat(status()).isEqualTo("CONFIRMED");
     }
 
+    /**
+     * processed_event alone (the effects are also idempotent, so a plain duplicate cannot prove it): an
+     * event already recorded for this consumer is skipped, even though applying it would change the request.
+     */
+    @Test
+    void anEventAlreadyRecordedAsProcessedIsSkipped() throws Exception {
+        String id = EventIds.requestConfirmed(REQUEST);
+        exec("INSERT INTO account.processed_event (consumer, event_id) VALUES ('account-service.service-request-results', '" + id + "')");
+        send(Topics.SERVICE_REQUEST_RESULTS, A, confirmed(id, REQUEST, A, A));
+        send(Topics.SERVICE_REQUEST_RESULTS, A, rejected(EventIds.requestRejected(REQUEST), REQUEST)); // a marker behind it
+        await().atMost(Duration.ofSeconds(20)).until(() -> processed() == 2);
+        assertThat(status()).isEqualTo("REJECTED"); // the marker applied; the recorded confirmation never did
+    }
+
     /** Decided stays decided (counsel R1): a REJECTED with another id after CONFIRMED changes nothing. */
     @Test
     void aLaterRejectionNeverFlipsAConfirmedRequest() throws Exception {
