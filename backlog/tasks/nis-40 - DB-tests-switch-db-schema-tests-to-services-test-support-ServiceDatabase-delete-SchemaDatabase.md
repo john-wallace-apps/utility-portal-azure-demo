@@ -73,4 +73,6 @@ Built and checked locally on branch NIS-40-db-tests-service-database:
 - Harness not weaker (planted guard): deleted the "REVOKE ALL ON DATABASE ... FROM PUBLIC" line in local/postgres/bootstrap.sql, then ran `tools/dev/mvn -f services/pom.xml -pl db-schema-tests -am test -Dtest=GrantsTest -Dsurefire.failIfNoSpecifiedTests=false`. Result: "GrantsTest.anyOtherLoginCannotConnect:152 Expecting code to raise a throwable", 26 run, 1 failure. Restored the line; git status is clean.
 - (a) driven: appended "SELEC broken_on_purpose;" to bootstrap.sql. All 4 classes report "bootstrap.sql as azure_admin failed: ... syntax error at or near "SELEC"" (4 of 4). None reports "role azure_admin already exists". Restored.
 - Next: the account-service, mock-cis and payment-processor suites (running), then the PR.
+
+2026-12-06 01:31 ET (Data, nisource-interview-10): correction to two times I guessed instead of reading the clock. The note above stamped "01:41" was written at 01:30. Plan v1's "01:35" was committed at 01:26 (commit 6adc76b).
 <!-- SECTION:NOTES:END -->
