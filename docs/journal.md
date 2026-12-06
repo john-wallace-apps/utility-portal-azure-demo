@@ -289,3 +289,6 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
 - Risk caught that the planned guard proof could not fail: the guard test is built from the route table, so moving the route moves its test with it. A test pinned to `/ops/work-queue` with a request recorder now proves it. Deleted, it fails 3 tests while the table-driven ones stay green.
 - Driven with a throwaway Keycloak (ops user) and a patched fetch for `/me` and a stateful queue. Confirm and reject leave the list; reject sent `{ADDRESS_NOT_SERVICEABLE, "We don't provide gas service at that address."}`; auto-confirm off → Saved.
 - Issues: my plan's time stamp was guessed (corrected on the card); the double-click ref proved redundant by deletion and was removed.
+
+## 2026-12-05 21:29 ET · NIS-45 (lanes.md: Services row gets service-security and test-support)
+- Platform (nisource-interview-7a, picked up from 6a). Added services/service-security/ and services/test-support/ to the Services row; also services/db-schema-tests/ (NIS-6, Data) to the Data row, found unowned while planning.
