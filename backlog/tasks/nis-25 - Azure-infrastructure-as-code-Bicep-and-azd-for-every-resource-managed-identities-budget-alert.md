@@ -3,11 +3,11 @@ id: NIS-25
 title: >-
   Azure infrastructure as code: Bicep and azd for every resource, managed
   identities, budget alert
-status: Deploy
+status: In Progress
 assignee:
   - deploy
 created_date: '2026-12-05T05:34:59Z'
-updated_date: '2026-12-06 02:46'
+updated_date: '2026-12-06 05:10'
 labels:
   - mon
 dependencies:
