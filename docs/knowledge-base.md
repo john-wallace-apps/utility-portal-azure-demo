@@ -377,3 +377,13 @@ during implementation; group by topic.
   the account.
 - Proving a guard on `/internal/**` by deleting its matcher proves nothing: the request falls through to
   `denyAll` and is still 403. Weaken the matcher to `authenticated()` instead.
+- **`vi.clearAllMocks()` keeps `mockResolvedValueOnce` queues**: a once-value the code under test never consumed
+  is served to the NEXT test. To prove a guard by deletion cleanly, `mockReset().mockImplementation(<default>)`
+  in beforeEach (NIS-38).
+- **oidc-client-ts does not dedupe `signinSilent()`**: two concurrent calls make two refresh-token requests,
+  which a provider with refresh-token rotation can punish. The portal's adapter shares one in-flight promise
+  (`renewUser()` in `oidcClient.ts`); the library's own `automaticSilentRenew` timer still runs outside it (NIS-38).
+- **Dev-only static files in Vite**: `publicDir: command === 'build' ? false : 'public-dev'` serves them in
+  dev and copies nothing into dist. The MSW worker lives there (NIS-38).
+- **chrome-devtools MCP screenshots** save only under the root checkout (its workspace root); write there,
+  then `mv` into the worktree's `docs/evidence/` (NIS-38).

@@ -1,4 +1,4 @@
-import { UserManager, WebStorageStateStore } from 'oidc-client-ts';
+import { UserManager, WebStorageStateStore, type User } from 'oidc-client-ts';
 import type { PortalConfig } from '../config';
 import type { AuthClient } from './auth';
 import { safeReturnTo } from './returnTo';
@@ -7,6 +7,11 @@ import { safeReturnTo } from './returnTo';
 // sessionStorage (the default; counsel 2026-12-05): a reload keeps the session for a live demo.
 // Renewal relies on refresh tokens (automaticSilentRenew is the default), so there is no
 // silent-renew page. Library logging stays off: at debug level it can print profile claims.
+//
+// On-demand renewal (NIS-38) is single-flight: a reload with an expired access token and parallel
+// 401s all share one refresh-token request, so a provider that rotates refresh tokens never sees
+// the same one spent twice. (The library's own automaticSilentRenew timer, about 60 s before
+// expiry, runs outside this; see the card's NOT DOING.)
 
 export function createOidcClient(config: PortalConfig, origin: string = window.location.origin): AuthClient {
   const manager = new UserManager({
@@ -17,6 +22,13 @@ export function createOidcClient(config: PortalConfig, origin: string = window.l
     post_logout_redirect_uri: `${origin}/`,
     userStore: new WebStorageStateStore({ store: window.sessionStorage }),
   });
+
+  let inFlight: Promise<User | null> | null = null;
+  function renewUser(): Promise<User | null> {
+    inFlight ??= manager.signinSilent().catch(() => null).finally(() => { inFlight = null; });
+    return inFlight;
+  }
+  const toCurrent = (user: User) => ({ accessToken: user.access_token, subject: user.profile.sub });
 
   return {
     async signIn(returnTo) {
@@ -34,14 +46,15 @@ export function createOidcClient(config: PortalConfig, origin: string = window.l
     },
     async currentUser() {
       const user = await manager.getUser();
-      return user && !user.expired ? { accessToken: user.access_token, subject: user.profile.sub } : null;
+      if (!user) return null;
+      if (!user.expired) return toCurrent(user);
+      // Expired but refreshable (a reload late in the session): renew before reporting signed out.
+      if (!user.refresh_token) return null;
+      const renewed = await renewUser();
+      return renewed && !renewed.expired ? toCurrent(renewed) : null;
     },
     async renew() {
-      try {
-        return (await manager.signinSilent()) !== null;
-      } catch {
-        return false;
-      }
+      return (await renewUser()) !== null;
     },
   };
 }

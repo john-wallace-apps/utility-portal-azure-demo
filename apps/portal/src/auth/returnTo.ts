@@ -15,5 +15,7 @@ export function safeReturnTo(raw: unknown, origin: string): string {
     return '/';
   }
   if (url.origin !== origin) return '/';
+  // Never land back inside the sign-in flow itself.
+  if (url.pathname === '/auth/callback' || url.pathname === '/sign-in') return '/';
   return url.pathname + url.search + url.hash;
 }

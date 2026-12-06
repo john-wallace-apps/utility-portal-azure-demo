@@ -72,6 +72,37 @@ describe('useSession', () => {
   });
 });
 
+describe('a signed-in user across a client-side navigation (NIS-8 review R2-1)', () => {
+  it('stays ready while the user is re-read, never flashing the loading screen', async () => {
+    const jordan: CurrentUser = { accessToken: 'token-jordan', subject: 'sub-jordan' };
+    let held = false; // from the navigation on, every read waits until released
+    let reads = 0;
+    const waiting: (() => void)[] = [];
+    const auth = fakeAuth({
+      currentUser: () => {
+        if (!held) return Promise.resolve(jordan);
+        reads += 1;
+        return new Promise((resolve) => { waiting.push(() => resolve(jordan)); });
+      },
+    });
+    let go!: (path: string) => void;
+    function Navigator() {
+      const navigate = useNavigate();
+      go = navigate;
+      return null;
+    }
+    const { states } = harness(auth, new QueryClient(), <Navigator />);
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent(/^ready:/));
+    const firstReady = states.length;
+    held = true;
+    act(() => go('/billing'));
+    await waitFor(() => expect(reads).toBeGreaterThan(0)); // the re-read for the new path is in flight
+    expect(screen.getByTestId('status')).toHaveTextContent(/^ready:/);
+    await act(async () => waiting.forEach((release) => release()));
+    expect(states.slice(firstReady).map((s) => s.status)).not.toContain('loading');
+  });
+});
+
 describe('cached data never crosses users (class 4 in the UI)', () => {
   // A screen that caches account data under a key with no user in it, as NIS-9's screens will.
   function SummaryProbe() {
