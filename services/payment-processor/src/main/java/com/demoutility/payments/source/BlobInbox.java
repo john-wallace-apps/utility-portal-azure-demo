@@ -100,7 +100,7 @@ public final class BlobInbox {
             Instant receivedAt = props.getCreationTime().toInstant();
             return new Fetched(new PaymentFile(baseName(name), receivedAt, bytes), props.getETag());
         } catch (RuntimeException e) {
-            // Storage, transport (UncheckedIOException) and identity (ClientAuthenticationException) failures
+            // Storage, transport (RuntimeException <- IOException) and identity (<- ClientAuthenticationException) failures
             // all become an IOException, so PaymentPass still drains the outbox and logs its summary (exit 1).
             // PaymentPass logs only an IOException's class, so the reason is logged here.
             log.warn("blob read failed for {} ({})", InboxRun.loggable(name), describe(e));
@@ -127,7 +127,7 @@ public final class BlobInbox {
      * detail text), which has no place in our logs.
      */
     public static String describe(Throwable e) {
-        // The SDK wraps some failures (a transport error arrives as RuntimeException <- UncheckedIOException):
+        // The SDK wraps some failures (a transport error arrives as RuntimeException <- IOException):
         // describe the first HTTP failure in the cause chain, else name the chain's classes.
         StringBuilder chain = new StringBuilder();
         for (Throwable t = e; t != null && chain.length() < 200; t = t.getCause() == t ? null : t.getCause()) {

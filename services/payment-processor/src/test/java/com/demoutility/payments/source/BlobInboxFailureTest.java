@@ -91,6 +91,9 @@ class BlobInboxFailureTest {
 
         assertThat(BlobInbox.describe(new ClientAuthenticationException("AADSTS700016 detail text", unauthorized)))
                 .isEqualTo("ClientAuthenticationException status=401");
+        // The form a real identity failure takes: the SDK wraps it in a plain RuntimeException.
+        assertThat(BlobInbox.describe(new RuntimeException(new ClientAuthenticationException("AADSTS700016 detail text", unauthorized))))
+                .isEqualTo("ClientAuthenticationException status=401");
         assertThat(BlobInbox.describe(new HttpResponseException("x", null))).isEqualTo("HttpResponseException");
     }
 }
