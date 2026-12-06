@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05 17:39'
-updated_date: '2026-12-06 05:10'
+updated_date: '2026-12-06 05:17'
 labels:
   - sat
 dependencies:
@@ -85,4 +85,6 @@ Three deferred findings from NIS-8's review (round 1). Each is small, and none i
 
 ## Added (2026-12-05), from the NIS-6 reviewer via Data
 - **gen-api.mjs:64:** `collectOperations` keys 2xx examples by name alone, so two 2xx statuses or media types sharing an example name (say `default`) would overwrite each other silently in `examples[op]`. Today's spec has no such clash, and a spec change is a gated card of its own. Fix: make the generator throw on a duplicate name within an operation (about 3 lines, plus a test). If we do nothing: a future spec edit could make a mock silently serve the wrong example.
+
+2026-12-06 00:17 ET (UI / nisource-interview-59): Built and pushed. PR #27 at 62bfc90. 240/240 Vitest, tsc clean. Guards proven by deletion: the F3 branch, F4 single-flight (`??=` → `=`), the return-path map, the gen-api throw, and R2-1's `read.user !== null ||`. Each fails its own test (log: PR body). Dist has no mockServiceWorker.js. Dev mocks are driven on :5184: the worker is registered and MSW enabled. Entra refresh-token question left on NIS-26. Next: reviewer round 1 (running) and CI.
 <!-- SECTION:NOTES:END -->
