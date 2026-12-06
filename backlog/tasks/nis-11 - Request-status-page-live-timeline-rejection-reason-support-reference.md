@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05T05:34:51Z'
-updated_date: '2026-12-06 00:48'
+updated_date: '2026-12-06 00:54'
 labels:
   - sun
 dependencies:
@@ -185,4 +185,12 @@ Driven at ui.localhost:5184 on MSW, signed in as jordan (NIS-21's realm, throwaw
 - SR-00000 (404) shows the not-found notice at once.
 Screenshots are in docs/evidence/NIS-11/. Guards checked: removing the poll stop fails AC2's test, and removing refetchInterval fails two tests.
 Next: independent review.
+
+## Review dispositions — round 1 (b002f4b..881d2a8)
+Reviewer: the `reviewer` agent type. It found no FIX NOW and re-ran both poll guards by deletion in a scratch clone.
+- F1 A 404 on a later poll keeps polling every 3 s under "Couldn't refresh" (pollInterval looks only at data once it exists): GAP. Confirmed by the reviewer's probe. Low likelihood: nothing in the demo removes a request mid-view. If we do nothing: a request that vanishes mid-view polls every 3 s under "Couldn't refresh" until the tab closes.
+- Inner /code-review items 2-8 (MAIL with no address, "email sent" copy, a SUBMITTED current row, the reason in the Alert only, Try again flickering while fetching, the journal time, `URL` shadowing): DROPPED, per the reviewer. They are contract-impossible, the design's copy, unreachable (SUBMITTED → CHECKED in one transaction), plan revision 2, NIS-44's pre-existing code, or style.
+- CodeQL: configured; 0 open alerts on refs/pull/19/merge.
+- Checks: CI green at 881d2a8.
+- examined: "reviewer.md, code-review.md, card-review.md, nis-implement §3, the card (plan revisions 1-2, counsel, drive note), the full apps/ diff plus journal and knowledge-base hunks, generated schema.ts (ServiceRequest, Rejection, FinalBill, details), api/client.ts, docs/contracts/*, architecture.md §3.1, two screenshots. Commands: gh pr view 19, git diff, code-scanning alerts, gh pr checks 19; in a scratch clone npm test (192 passed), tsc -b, two guard mutations and one pollInterval probe; /code-review high; secret, log and localhost greps. Range origin/main...881d2a8, 21 files, +688/-11. The artboard was not readable from the repo, so it relied on the screenshots."
 <!-- SECTION:NOTES:END -->
