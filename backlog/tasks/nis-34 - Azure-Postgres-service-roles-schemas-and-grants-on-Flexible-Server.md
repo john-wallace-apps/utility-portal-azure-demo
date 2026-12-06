@@ -5,7 +5,7 @@ status: Deploy
 assignee:
   - deploy
 created_date: '2026-12-05 16:42'
-updated_date: '2026-12-06 02:46'
+updated_date: '2026-12-06 05:36'
 labels:
   - mon
   - seam
@@ -57,4 +57,6 @@ Notes for the plan, from NIS-6 counsel (Operator, unverified there):
 2026-12-05 15:32 ET, from NIS-19 counsel (Data), recorded by Platform: the payment processor job runs Flyway for payment_ops at start and needs a direct 5432 connection to Flexible Server, not PgBouncer in transaction mode.
 
 2026-12-05 21:33 ET (Platform, 7a), from Services' NIS-14 counsel: the shared outbox relay's SQL names outbox with no schema and relies on each role's search_path (locally bootstrap.sql:32-34). Set search_path per service role on Flexible Server (ALTER ROLE ... SET search_path).
+
+2026-12-06 00:36 ET (Deploy, a4; John: "3. yes" to Postgres passwords in Key Vault, recorded in ADR-009). NIS-25 writes the admin and the three service passwords (azd-generated) to Key Vault. The bootstrap should SET each role's password from its Key Vault secret on every run (idempotent), so a re-provision that regenerates the secrets never strands the services. No deployer-IP firewall rule in NIS-25: add it here if the bootstrap runs from John's machine, defaulting to empty, removed after.
 <!-- SECTION:NOTES:END -->
