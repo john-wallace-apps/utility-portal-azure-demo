@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05 17:16'
-updated_date: '2026-12-06 15:27'
+updated_date: '2026-12-06 16:05'
 labels:
   - later-ok
 dependencies:
@@ -170,4 +170,10 @@ Running: 15 deletion plants (scratchpad nis37/plants.py). Waiting on John: item 
 - All 4 suites green at the working tree: account-service 99, mock-cis 40, payment-processor 66, db-schema-tests 86.
 - database.md and the payment-processor README are updated.
 - Waiting on John for item 4 (drop reason_text). The recorded run on upd-data waits too: running V2 on that volume and then changing V2 would break Flyway's checksum there.
+
+2026-12-06 11:05 ET (Data, nisource-interview-10): John on item 4: "yes", to "Drop the reason-text column in NIS-37, and send the lanes the 'rebuild your stack' note at merge?". Done: V2 drops it, the processor stops writing it, PaymentReason holds codes only, and its contract test compares codes.
+- Suites after item 4: mock-cis 40, payment-processor 66, db-schema-tests 86, all green.
+- Driven on upd-data (docs/evidence/NIS-37/driven.md): main's account-service first, then the branch. V2 shows success=t in all 3 schemas. SR-10311 is served to Jordan's real token with correlationId a0d0ccba… and meterAccess. A quarantining file ends NEEDS_REVIEW (1 posted, 2 quarantined) and is archived. Stack down.
+- PR #36 at 897d390 (rebased on main; the journal conflict resolved by keeping both). Reviewer round 1 is running.
+- Promised at merge: the roster note to every live lane holder (rebuild; never run a pre-NIS-37 payment-watcher on a V2 volume). Services is told in the PR about the one BillingReadsTest line.
 <!-- SECTION:NOTES:END -->
