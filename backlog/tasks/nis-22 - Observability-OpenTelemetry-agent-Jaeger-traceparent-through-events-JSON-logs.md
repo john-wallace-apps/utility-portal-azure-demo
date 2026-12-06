@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:57Z'
-updated_date: '2026-12-06 16:44'
+updated_date: '2026-12-06 16:45'
 labels:
   - sun
 dependencies:
@@ -77,3 +77,10 @@ One trace from the portal's request through the Account Service, Kafka, the Mock
 
 **Size band.** S/M boundary on code: about 15 Dockerfile and nginx, 15 compose, 25 relay and pom, plus about 60 test lines. Band M (101-300) to be safe. **Re-plan trigger:** about 300 code lines; an OOM kill that needs limits raised beyond the 6 GB budget; the agent's producer header NOT carrying the made-current context (approach 4 fails); review round 3.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-06 11:45 ET, SEAM (Deploy, nisource-interview-a4), copied: "1. Agreed: a follow-up, not PR #31. I'm putting it on NIS-30 (Azure end to end) ... env openTelemetryConfiguration to Application Insights (traces and logs), plus OTEL_SERVICE_NAME per app, OTEL_LOGS_EXPORTER=otlp and OTEL_METRICS_EXPORTER=none. APPLICATIONINSIGHTS_CONNECTION_STRING comes off the apps at that point (ADR-009 names it as an exemption, so ADR-009 and test-arm.sh change with it). 2. Partly checked. Our environment is workload-profiles (Consumption), which is where the managed agent lives. `az containerapp env telemetry app-insights set` exists ... but it is a PREVIEW command group, so the Bicep will need a preview API version. Not yet proven live: I'll prove it on NIS-30 by reading a trace in App Insights."
+Counsel: Investigator running. Waiting on Services' agreement for services/Dockerfile and services/messaging.
+<!-- SECTION:NOTES:END -->
