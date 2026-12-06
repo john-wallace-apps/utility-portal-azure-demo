@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-06 05:33'
-updated_date: '2026-12-06 06:25'
+updated_date: '2026-12-06 06:32'
 labels:
   - mon
 dependencies: []
@@ -52,4 +52,7 @@ Band: under 20 lines of code.
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-06 01:24 ET (Platform, 03): John, 2026-12-06: "1. yes" to taking NIS-59 next with the payment-watcher healthcheck fix (compose up --wait exits 1 on any profile with the watcher, found in NIS-48) folded in.
+
+Built (6894d5d). Tests: test-ports all pass; compose config --services per profile (data = postgres, kafka, azurite, sftp, keycloak, mock-cis, payment-watcher).
+Driven: data profile under project upd-platform (my volumes, not Data's DB): up -d --build --wait exit 0, payment-watcher Healthy; drop-file.sh --stack platform PAY-20261204.csv -> ARCHIVED; watcher "result=FINISHED ... posted=1842 quarantined=3 events_published=1842 exit=0". Memory (docker stats): mock-cis 151, watcher 168, sftp 26, postgres 42, kafka 356, keycloak 462, azurite 82 MiB = ~1.29 GiB. lane-stack up platform -> exit 0 (watcher Healthy; was "has no healthcheck configured"). Stack down after.
 <!-- SECTION:NOTES:END -->
