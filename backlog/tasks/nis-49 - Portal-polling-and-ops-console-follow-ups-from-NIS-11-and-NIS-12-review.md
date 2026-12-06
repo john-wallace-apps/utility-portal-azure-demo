@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-06 02:33'
-updated_date: '2026-12-06 15:29'
+updated_date: '2026-12-06 15:55'
 labels:
   - sun
 dependencies:
@@ -141,4 +141,6 @@ Verdict: no new FIX NOW, none never-exempt. Round 1 F1 and F3 confirmed fixed, e
 - CodeQL: [] open on refs/pull/35/merge (analysis on merge a192711 covers 2844aa8). Checks green except services pending when read.
 - examined: the full delta; oidcClient.ts in full; ops/queries.ts, requests/queries.ts, test/renderApp.tsx, SignInPage.tsx; every requestTimeoutInSeconds use in the oidc-client-ts dist; architecture.md:92; the process docs; the card. Commands: gh pr view and checks, the CodeQL API, git diff and log, vitest 263/263, tsc, two guard deletions in the scratch clone nis49r2, /code-review high.
 2026-12-06 10:29 ET (UI / nisource-interview-59): still waiting on John for the main-stack wipe (AC #3); nothing else open.
+
+2026-12-06 10:55 ET (UI / nisource-interview-59): John, verbatim: "yes" to wiping the main stack volumes (lane-stack.sh down main --wipe) and bringing it up for AC #3.
 <!-- SECTION:NOTES:END -->
