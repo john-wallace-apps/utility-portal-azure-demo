@@ -3,11 +3,11 @@ id: NIS-40
 title: >-
   DB tests: switch db-schema-tests to services/test-support ServiceDatabase;
   delete SchemaDatabase
-status: Data
+status: In Progress
 assignee:
   - data
 created_date: '2026-12-05 18:40'
-updated_date: '2026-12-05 19:24'
+updated_date: '2026-12-06 06:26'
 labels: []
 dependencies:
   - NIS-16
