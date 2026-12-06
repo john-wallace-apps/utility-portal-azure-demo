@@ -23,7 +23,7 @@ dependencies:
   - NIS-18
   - NIS-22
 priority: medium
-ordinal: 12000
+ordinal: 5000
 ---
 
 ## Description
