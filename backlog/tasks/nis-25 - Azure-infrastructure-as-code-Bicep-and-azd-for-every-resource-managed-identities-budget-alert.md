@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - deploy
 created_date: '2026-12-05T05:34:59Z'
-updated_date: '2026-12-06 05:25'
+updated_date: '2026-12-06 05:36'
 labels:
   - mon
 dependencies:
@@ -280,4 +280,11 @@ Waiting on John: cost go-ahead on PAYG, ingress, Postgres auth, the Kafka seam c
 (1) New env (KAFKA_BOOTSTRAP_SERVERS, ACCOUNT_SERVICE_INTERNAL_URL, ACCOUNT_INTERNAL_TOKEN_URI/CLIENT_ID/CLIENT_SECRET/SCOPE, optional AUTO_CONFIRM_POLL_MS ~5000 and OUTBOX_POLL_MS). Each is wired once it is in mock-cis's yml on main (counsel item 6). CLIENT_SECRET waits on NIS-26's token decision, then comes in as a Key Vault reference. ACCOUNT_SERVICE_INTERNAL_URL is account-service's environment-internal FQDN, never APIM.
 (2) minReplicas 1 for the Mock CIS: set by NIS-30 when the real images go in. Placeholders stay at 0 (Operator cost cap).
 (3) mock-cis Receiver on service-requests, Sender on service-request-results and service-requests.dlt: already what the topics.json derivation produces.
+
+2026-12-06 00:36 ET (Deploy, a4). John's words, to the four counsel questions: "1. yes. Do you need me to setup anything on Azure? 2. yes 3. yes 4. yes".
+(1) Provision on Pay-As-You-Go: about $2/day with placeholders, about $6/day with real images, a $25 budget on the subscription (kept after down) and on the RG, the seven providers registered. Torn down after the demo (Tue night/Wed, his word then).
+(2) External ingress on account-service and mock-cis; the guard is each service's token audience check.
+(3) Postgres passwords in Key Vault (ADR-009); NIS-34 resets each role's password from Key Vault on every run.
+(4) Created NIS-60 (Kafka to Event Hubs with managed identity, once in services/messaging; Services; due Mon noon); NIS-30 now depends on NIS-60 and NIS-34.
+Next: build per the plan plus counsel items 1-12. Waiting on John for the budget email only, before the first provision.
 <!-- SECTION:NOTES:END -->
