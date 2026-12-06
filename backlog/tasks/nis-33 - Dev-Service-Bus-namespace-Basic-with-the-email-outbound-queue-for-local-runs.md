@@ -3,11 +3,11 @@ id: NIS-33
 title: >-
   Dev Service Bus namespace (Basic) with the email-outbound queue, for local
   runs
-status: In Progress
+status: Done
 assignee:
   - platform
 created_date: '2026-12-05T06:20:06Z'
-updated_date: '2026-12-06 01:58'
+updated_date: '2026-12-06 01:59'
 labels:
   - sat
 dependencies: []
@@ -31,11 +31,11 @@ Replaces the Service Bus emulator for local runs (John, 2026-12-05: Docker Deskt
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 infra/modules/servicebus.bicep deploys a Basic namespace with the email-outbound queue (max delivery 5, dead-lettering on)
-- [ ] #2 Only queue-scoped send and listen policies are used; no namespace root key in any config or doc
-- [ ] #3 Connection strings live only in .env; .env.example has placeholders; secret scanning shows nothing
-- [ ] #4 README documents create, configure and delete
-- [ ] #5 John gave his word before the first create (on the card)
+- [x] #1 infra/modules/servicebus.bicep deploys a Basic namespace with the email-outbound queue (max delivery 5, dead-lettering on)
+- [x] #2 Only queue-scoped send and listen policies are used; no namespace root key in any config or doc
+- [x] #3 Connection strings live only in .env; .env.example has placeholders; secret scanning shows nothing
+- [x] #4 README documents create, configure and delete
+- [x] #5 John gave his word before the first create (on the card)
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -115,7 +115,7 @@ changed:
 - kind: scope-cut · else: nobody · seat: counsel-pragmatist · live abandon-5 left to NIS-18; read-back with az plus one SDK send/receive
 - kind: wording · else: user · seat: counsel-user-advocate · tag and README say delete after 2026-12-09; no "nis" in Azure names
 became: knowledge-base line (CI tools job is macOS)
-counsel paid: <written at Done>
+counsel paid: yes — the env guard (refuse non-ignored target, no echo) and the stub-az test shaped the build; the Listen-peek DLQ question became a checked fact for NIS-17 at drive; the macOS-CI fact avoided a gated ruleset change.
 
 2026-12-05 16:28 ET (Platform, nisource-interview-6a): built in wt/NIS-33 at 55719f2 (branch NIS-33-dev-servicebus, not pushed): module, dev entry, servicebus-dev.sh, test-servicebus.sh (CI tools step), README, journal, KB. test-servicebus and test-ports pass under /bin/bash 3.2; every guard proven by deletion (docs/evidence/NIS-33/guard-proofs.md). Size so far M: 137 code / 15 comment / 63 test (the plan re-banded to M by counsel).
 WAITING ON JOHN: (1) brew install azure-cli + az login + AZURE_SUBSCRIPTION_ID in the worktree's .env; (2) his word for the GATED first 'up' (rg-upd-dev + one Basic namespace in eastus2, about $0.05 per million operations, no hourly charge). Then: az bicep build evidence, up, show read-back, env, one SDK send/receive, PR, review.
@@ -144,4 +144,14 @@ WAITING ON JOHN: (1) brew install azure-cli + az login + AZURE_SUBSCRIPTION_ID i
 - CodeQL: java-kotlin 0, javascript-typescript 0 on merge ref; 0 open alerts. Secret scanning: 0 open.
 - Checks: CI green on 312ef7d (tools incl. test-servicebus.sh on macos-26-arm64, portal, services, stack, CodeQL).
 - examined: reviewer.md, code-review.md, card-review.md, the card (and main's copy at 590e52e), the merge's journal diff, main's docker-compose.yml/.env.example/ci.yml changes, servicebus-dev.sh 1-8 and 40-56, README env lines; git log --graph, diff --stat both ranges, merge-base, patch-identity compare, merge-tree vs 590e52e, ls-remote, key-shape grep, both tests under both bash versions, gh pr view/checks, gh run view, tools job log, code-scanning and secret-scanning APIs, /code-review high. .env never read; worktree unchanged.
+
+Closing (2026-12-05, Platform, nisource-interview-6a). Shipped in PR #20 (squash 7952cd8):
+- infra/modules/servicebus.bicep: the one home of the email-outbound queue settings; queue rules as a parameter (Send or Listen only); empty rules turn SAS off for NIS-25; outputs names and host only.
+- infra/dev-servicebus.bicep: rg-upd-dev, eastus2, rules send and listen, tag purpose=upd-dev-delete-after-2026-12-09.
+- tools/dev/servicebus-dev.sh (up, env, show, down), pinned to AZURE_SUBSCRIPTION_ID.
+- tools/dev/test-servicebus.sh, in the CI tools job; every guard proven by deletion.
+- README, .env.example, journal, KB, evidence.
+LIVE: sb-upd-dev-xouse22rctjw4 in rg-upd-dev (Azure subscription 1). Delete after 2026-12-09 with `servicebus-dev.sh down` (gated: John's word).
+Review: 2 rounds, converged; F1 (merge conflict) FIXED; the rest GAP, DROPPED, or carded as a note on NIS-25. CI green, CodeQL 0, secret scanning 0.
+Size: planned M (130-170) -> actual 137 code / 15 comment / 63 test / 23 prose.
 <!-- SECTION:NOTES:END -->
