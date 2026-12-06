@@ -326,3 +326,7 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
 - A follow-on from NIS-20's review F1 (John: "1. yes"). Excluded azure-core-http-netty from azure-storage-blob and azure-identity, and added azure-core-http-jdk-httpclient 1.3.0. The dependency tree now has no io.netty at all.
 - Blob failures log status and error code (BlobInbox.describe), never the message (a URL that can hold a SAS). The new test was proven by planting class-name-only logging.
 
+## 2026-12-06 00:50 ET · NIS-61 (payment-processor: identity and transport failures in a blob fetch) · Data, nisource-interview-ad
+- A follow-on from NIS-52's review (John: "1 yes"). fetch now catches every RuntimeException, so transport and identity failures become an IOException and the pass still drains and logs its summary. describe walks the cause chain and gives the status of any HttpResponseException.
+- Found with no-network fakes (a failing HttpClient or TokenCredential): the SDK wraps both in a plain RuntimeException, and its own logger prints a credential failure's message. Plant 2 confirmed the exception message is the service's `RequestId` error body, not a URL.
+

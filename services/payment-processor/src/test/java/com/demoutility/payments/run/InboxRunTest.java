@@ -222,7 +222,8 @@ class InboxRunTest {
         assertThat(archiveLog).contains("archive failed for PAY-20261206.csv (BlobStorageException status=404 code=ContainerNotFound)");
         assertThat(fetchLog).contains("blob read failed for PAY-20261231.csv (BlobStorageException status=404 code=BlobNotFound)");
         String key = AZURITE.getConnectionString().replaceAll(".*AccountKey=([^;]+).*", "$1");
-        assertThat(archiveLog + fetchLog).doesNotContain("http://").doesNotContain("https://").doesNotContain(key);
+        assertThat(archiveLog + fetchLog).doesNotContain("http://").doesNotContain("https://").doesNotContain(key)
+                .doesNotContain("RequestId"); // the service's raw error response (the exception's message) never reaches the log
     }
 
     @Test

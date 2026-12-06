@@ -1,5 +1,6 @@
 package com.demoutility.payments.source;
 
+import com.azure.core.exception.HttpResponseException;
 import com.azure.core.util.BinaryData;
 import com.azure.core.util.Context;
 import com.azure.identity.DefaultAzureCredentialBuilder;
@@ -36,6 +37,11 @@ public final class BlobInbox {
     private final BlobContainerClient inbox;
     private final BlobContainerClient archive;
     private final boolean local;
+
+    /** For tests: a client built elsewhere (e.g. with a failing HttpClient or credential). */
+    static BlobInbox using(BlobServiceClient service, String inbox, String archive) {
+        return new BlobInbox(service, inbox, archive, false);
+    }
 
     BlobInbox(BlobServiceClient service, String inbox, String archive, boolean local) {
         this.inbox = service.getBlobContainerClient(inbox);
@@ -93,10 +99,12 @@ public final class BlobInbox {
                     new BlobRequestConditions().setIfMatch(props.getETag()), null, Context.NONE).getValue().toBytes();
             Instant receivedAt = props.getCreationTime().toInstant();
             return new Fetched(new PaymentFile(baseName(name), receivedAt, bytes), props.getETag());
-        } catch (BlobStorageException e) {
+        } catch (RuntimeException e) {
+            // Storage, transport (UncheckedIOException) and identity (ClientAuthenticationException) failures
+            // all become an IOException, so PaymentPass still drains the outbox and logs its summary (exit 1).
             // PaymentPass logs only an IOException's class, so the reason is logged here.
             log.warn("blob read failed for {} ({})", InboxRun.loggable(name), describe(e));
-            throw new IOException("blob read failed: " + e.getErrorCode());
+            throw new IOException("blob read failed: " + e.getClass().getSimpleName());
         }
     }
 
@@ -114,14 +122,24 @@ public final class BlobInbox {
 
     /**
      * An exception for a log line: for a storage failure, its HTTP status and error code (so a missing role,
-     * a changed ETag and a missing container read differently). Never the message: it carries the request
-     * URL, which can hold a SAS token.
+     * a changed ETag and a missing container read differently); for any other HTTP failure (an identity 401,
+     * say), its status. Never the message: it carries the service's raw error response (request id, time,
+     * detail text), which has no place in our logs.
      */
     public static String describe(Throwable e) {
-        if (e instanceof BlobStorageException b) {
-            return "BlobStorageException status=" + b.getStatusCode() + " code=" + b.getErrorCode();
+        // The SDK wraps some failures (a transport error arrives as RuntimeException <- UncheckedIOException):
+        // describe the first HTTP failure in the cause chain, else name the chain's classes.
+        StringBuilder chain = new StringBuilder();
+        for (Throwable t = e; t != null && chain.length() < 200; t = t.getCause() == t ? null : t.getCause()) {
+            if (t instanceof BlobStorageException b) {
+                return "BlobStorageException status=" + b.getStatusCode() + " code=" + b.getErrorCode();
+            }
+            if (t instanceof HttpResponseException h && h.getResponse() != null) {
+                return t.getClass().getSimpleName() + " status=" + h.getResponse().getStatusCode();
+            }
+            chain.append(chain.length() == 0 ? "" : " <- ").append(t.getClass().getSimpleName());
         }
-        return e.getClass().getSimpleName();
+        return chain.toString();
     }
 
     /** payment-file.md: the file name is the base name; a blob path's container and folders are stripped. */
