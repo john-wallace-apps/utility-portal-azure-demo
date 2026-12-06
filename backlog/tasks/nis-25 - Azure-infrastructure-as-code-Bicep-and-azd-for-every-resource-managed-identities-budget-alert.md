@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - deploy
 created_date: '2026-12-05T05:34:59Z'
-updated_date: '2026-12-06 16:44'
+updated_date: '2026-12-06 17:05'
 labels:
   - mon
 dependencies:
@@ -334,4 +334,15 @@ Next: review round 2 (delta); the azd down --purge rehearsal and re-provision wa
 2026-12-06 11:44 ET (Deploy, a4). SUBSCRIPTION CHANGE. The provision above landed on the CLI's existing sign-in: 'Azure subscription 1' under john@skymill.com (tenant johnskymill.onmicrosoft.com). I had not checked whose account that was. John set up a Free Trial for this project: 'Azure subscription' under nisource@appsincorporated.com (tenant nisourceappsincorporated.onmicrosoft.com), quotaId FreeTrial_2014-09-01, spending limit ON.
 John's words, to the questions (free account; delete the Skymill copy after the new provision; rg-upd-dev stays on Skymill until Wed; provision into the new subscription; then delete): "you should use the nisource@appsincorporated.com as the account to send email to rather than john@appsincorporated.com 1. ok 2. ok 3. ok 4. yes 5. yes".
 Done: providers registered in the new sub. The old azd env was renamed locally to demo-skymill. A fresh env demo targets the new sub, with BUDGET_EMAIL set to the nisource address. Provision 3 is running. Next: read back; then delete rg-upd-app-demo and the upd-demo-budget-subscription budget from the Skymill subscription only (rg-upd-dev and the AccountSystem VM stay).
+
+2026-12-06 12:05 ET (Deploy, a4). Provision 3, into John's Free Trial ('Azure subscription', nisource@appsincorporated.com; spending limit On), at b1eac4a, fresh azd env demo: SUCCESS in 9 min 18 s. Read back:
+- 18 resources: 3 apps, job, environment, ACR, Postgres, Event Hubs, App Insights, Key Vault, 4 identities, Log Analytics, Service Bus, Storage, SWA. The Skymill copy had 2 more, auto-created by App Insights (smart detection rule and action group).
+- Live Event Hubs grants: diff against topics.json EMPTY (13).
+- Event Hubs capacity 1, local auth off, autoInflate off. Service Bus local auth off. Storage HNS on, shared key off.
+- Postgres centralus B1ms Ready (centralus kept: it is proven, and an eastus2 retry would cost a probe and a template change for 20-30 ms).
+- Key Vault: the four secrets.
+- Budgets upd-demo-budget-subscription and upd-demo-budget-rg-demo at 25, alerting the nisource address.
+- Apps: provisioning Succeeded, Running, min 0 / max 1, a keyVaultUrl secret on the two DB apps. account-service answered 200 on its FQDN; its revision is Healthy with 1 replica. Job: Manual, retry 1, placeholder.
+- The preprovision hook ran (JOB_EXISTS set from a real check: false in the fresh env).
+Skymill teardown (John: \"yes\"): checked the target first, rg-upd-app-demo held only this card's 20 resources. Deleting the subscription budget and the group, with --subscription named. rg-upd-dev, AccountSystem and NetworkWatcherRG untouched.
 <!-- SECTION:NOTES:END -->
