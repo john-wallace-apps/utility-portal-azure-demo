@@ -321,3 +321,9 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
 - Found by test: a nested query inside an open result set takes a second pooled connection outside a transaction. Six concurrent same-key replays exhausted the pool of 5, so each waited 30 s and got a 500. The row is now read first.
 - Found: the worktrees share ~/.m2, so another branch's `install` replaced this branch's contracts-java and test-support snapshots mid-session. Always test with `-am`.
 - The card's "GET list" is not in the ratified contract, so it was not built. The seed row fixes are NIS-37's (Data); this card adds only the SEED switch.
+
+## 2026-12-06 00:14 ET · NIS-48 (payment processor is a job: drop its gateway health route, direct port, README lines) · Platform, nisource-interview-03
+- Picked up Platform from nisource-interview-7a (live handoff). NIS-20 and NIS-14 had both merged, so no compose rebase was needed; compose's job service had already lost its ports line.
+- Dropped payment-processor from the gateway health route, with a test that it is now 404. Against the old template that test gets 502, so it bites. Offset 13 in ports.sh is now reserved, never reused (the file's never-renumber rule).
+- Found: test-gateway's GATEWAY_TEMPLATES needs every file of the templates dir (api-cors.inc too), and a path Docker Desktop can mount (the session scratchpad under /private/tmp is not).
+- Gap found at pickup: no card holds "compose creates the Kafka topics" (NIS-19 and NIS-14 both routed it to Platform); asked John.
