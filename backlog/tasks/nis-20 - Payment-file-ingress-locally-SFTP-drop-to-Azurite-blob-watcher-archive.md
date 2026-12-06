@@ -186,7 +186,7 @@ changed: landing moves out of Java into rclone; the partial-file guard is added;
 Nothing of Platform's uses the sftp-inbox volume or chown-inbox.sh. Platform has put the NIS-25 lines (a)–(f) on NIS-25 (43dd61f).
 WAITING ON JOHN: plan v2 (rclone re-frame) and the class-3 partial-upload fix in this card (both recommended yes). No code until he answers.
 
-2026-12-05 22:40 (Data): built, PR #25 at 88ba8f0, review round 1 next.
+2026-12-05 22:33 (Data): built, PR #25 at 88ba8f0, review round 1 next.
 - Tests: 62 green after mvn clean (51 existing + 11 new). 4/4 guards PROVEN by deletion (docs/evidence/NIS-20/guards-proven.txt).
 - Driven on upd-data (docs/evidence/NIS-20/driven.md): archive; duplicate run; refusals; wrong password; an aborted upload leaves only `.part` (no run); CIS down gives LEFT IN INBOX, then ARCHIVED once it is back.
 - Fixed while driving: expect one-line blocks were literal patterns (60 s stalls, dead failure branches); the sftp healthcheck log noise.
@@ -209,7 +209,7 @@ Reviewer: the reviewer agent type (tools Read, Bash, Skill, SendMessage). No FIX
 - CodeQL: 0 open alerts on refs/pull/25/merge (after analyze java-kotlin passed). Dependabot: 0.
 - examined: range origin/main...88ba8f0, 29 files (+1502/−59). Read in full: every Java main/test file in the diff, pom.xml, application.yml, docker-compose.yml, .env.example, tools/dev/drop-file.sh, both READMEs, knowledge-base, journal, evidence (driven.md, guards-proven.txt, prove-guards.py, rclone-spike.md). Also: RunResult, PaymentRunService, FlywaySeedConfig, PaymentProcessorApplication, lane-stack.sh, payment-file.md. Ran: mvn -pl payment-processor -am test (62/0/0), /code-review high, gh pr checks 25, the CodeQL and Dependabot APIs, and a throwaway docker run listing the Netty jars in app.jar. Not done: drove the stack; checked rclone's rename overwrite.
 
-## Closing (2026-12-05 22:52, Data: nisource-interview-ad) — PR #25, squash ede3bb9
+## Closing (2026-12-05 22:45, Data: nisource-interview-ad) — PR #25, squash ede3bb9
 Shipped:
 - payment-processor: PaymentPass (the job's pass, unchanged); InboxRun (fetch pinned to the ETag, run, archive ONLY on a final 0); BlobInbox (exactly one credential: connection string locally, endpoint + managed identity in Azure; the archive never overwrites; the delete is ETag-conditional); PaymentWatcher (PAYMENT_WATCH=true, takes only PAY-YYYYMMDD.csv names); PaymentFileJob routes PAYMENT_SOURCE=local|blob.
 - compose: sftp is rclone/rclone:1.69 serving SFTP onto Azurite (atmoz, its volume and chown script removed); payment-watcher (profile all).
