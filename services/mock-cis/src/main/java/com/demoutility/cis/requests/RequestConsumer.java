@@ -42,6 +42,8 @@ public class RequestConsumer {
 
     private static final Logger log = LoggerFactory.getLogger(RequestConsumer.class);
     private static final ObjectMapper READER = TolerantReader.mapper();
+    /** The contract's request-id pattern (account-api.openapi.yaml): anything else never reaches the lookup. */
+    private static final java.util.regex.Pattern REQUEST_ID = java.util.regex.Pattern.compile("^SR-[0-9]{5,}$");
 
     private final JdbcTemplate jdbc;
     private final TransactionTemplate tx;
@@ -72,6 +74,10 @@ public class RequestConsumer {
             return; // spares the lookup; the insert below is the guard
         }
         ServiceRequestRequested r = e.data();
+        if (!REQUEST_ID.matcher(r.requestId()).matches()) {
+            // An empty or malformed id would reach another route, get a bare 404 and retry forever (NIS-17 R3-F1).
+            throw refused(new Refused(e.id(), "requestId does not match the contract's pattern"));
+        }
         AccountLookup.Found found;
         try {
             found = lookup.find(r.requestId());
@@ -98,10 +104,13 @@ public class RequestConsumer {
         log.info("requests: event {} for request {} {}", e.id(), r.requestId(), created ? "queued" : "already queued");
     }
 
-    /** Spring logs nothing about a record it dead-letters, so say why here (ids and a fixed reason only). */
+    /**
+     * Spring logs nothing about a record it dead-letters, so say why here (ids and a fixed reason only). Logged
+     * on each attempt, before the error handler decides: the record reaches the DLT once all attempts fail.
+     */
     private static Refused refused(Refused x) {
-        log.warn("requests: refused, dead-lettered after {} attempts: {}", com.demoutility.messaging.DeadLetters.ATTEMPTS,
-                x.getMessage());
+        log.warn("requests: attempt refused ({}); the record is dead-lettered once {} attempts fail", x.getMessage(),
+                com.demoutility.messaging.DeadLetters.ATTEMPTS);
         return x;
     }
 

@@ -9,6 +9,10 @@ spring:
     password: ${PAYMENT_DB_PASSWORD}
     hikari:
       maximum-pool-size: 4
+      data-source-properties:
+        # Class 4 (NIS-58): the driver otherwise puts the server's Detail ("Failing row contains (...)",
+        # which can hold customer data) in every SQLException message.
+        logServerErrorDetail: false
   flyway:
     schemas: payment_ops
     default-schema: payment_ops

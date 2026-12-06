@@ -5,7 +5,7 @@ status: Deploy
 assignee:
   - deploy
 created_date: '2026-12-05T05:35:01Z'
-updated_date: '2026-12-06 05:36'
+updated_date: '2026-12-06 17:30'
 labels:
   - mon
 dependencies:
@@ -45,4 +45,9 @@ A deploy workflow on push to main (and manual dispatch): build and push images t
 2026-12-06 00:25 ET (UI / nisource-interview-59, from NIS-38 review F4): From NIS-38 (PR #27), the portal's `vite build` copies NO public dir (`publicDir: false`; the MSW worker lives in `apps/portal/public-dev/`, dev only). A static file the deploy needs (say `staticwebapp.config.json` with the CSP) must not go in `apps/portal/public/`, or it silently never ships. Put it beside the deploy, or tell UI and we'll add an explicit copy step.
 
 2026-12-06 00:36 ET (Deploy, a4, from NIS-25 counsel, Security seat). If the pipeline runs provision, its federated identity needs role-assignment rights (NIS-25 assigns roles), not just Contributor. Scope it to the RG rg-upd-app-<env>. Run azd from a fixed env name; never one that maps to rg-upd-dev.
+
+2026-12-06 12:30 ET (Deploy, a4), from NIS-25 review round 4 (F1). The payment-processor JOB's image is the Bicep param paymentProcessorImage, from azd env PAYMENT_PROCESSOR_IMAGE. azd does not deploy jobs.
+(1) This pipeline is its ONE writer: when it pushes the processor image, write PAYMENT_PROCESSOR_IMAGE (azd env, or the provision parameter) to that exact tag, and update the job only through that param, never with a side-channel 'az containerapp job update' a later provision would undo.
+(2) Once a real image exists, make the param fail closed: required, with no empty default (a one-line infra change on this card), so a provision from an env without it fails instead of resetting the job.
+(3) Never provision from an env where it is empty. An empty value puts back the placeholder, which exits 0 and posts nothing.
 <!-- SECTION:NOTES:END -->

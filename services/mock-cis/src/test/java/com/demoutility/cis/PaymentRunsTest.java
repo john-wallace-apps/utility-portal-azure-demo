@@ -25,8 +25,15 @@ class PaymentRunsTest extends MockCisTest {
     @BeforeAll
     static void paymentOps() throws Exception {
         ServiceDatabase.ensurePrepared();
-        Path v1 = Path.of("..", "payment-processor", "src", "main", "resources", "db", "migration",
-                "V1__payment_ops_schema.sql");
+        // Every payment-processor migration, in version order: the schema the processor really has (NIS-58).
+        Path dir = Path.of("..", "payment-processor", "src", "main", "resources", "db", "migration");
+        java.util.List<Path> migrations;
+        try (var files = Files.list(dir)) {
+            migrations = files.filter(p -> p.getFileName().toString().matches("V[0-9]+__.*\\.sql"))
+                    .sorted(java.util.Comparator.comparingInt(p -> Integer.parseInt(
+                            p.getFileName().toString().substring(1, p.getFileName().toString().indexOf("__")))))
+                    .toList();
+        }
         try (Connection c = ServiceDatabase.connect("payment_svc"); Statement st = c.createStatement()) {
             boolean exists;
             try (var rs = st.executeQuery("SELECT to_regclass('payment_ops.payment_run') IS NOT NULL")) {
@@ -35,7 +42,9 @@ class PaymentRunsTest extends MockCisTest {
             }
             if (!exists) {
                 st.execute("SET search_path = payment_ops");
-                st.execute(Files.readString(v1));
+                for (Path m : migrations) {
+                    st.execute(Files.readString(m));
+                }
             }
             st.execute("DELETE FROM payment_ops.quarantined_row WHERE run_id IN ('" + OLD + "', '" + NEW + "')");
             st.execute("DELETE FROM payment_ops.payment_run WHERE run_id IN ('" + OLD + "', '" + NEW + "')");
@@ -48,8 +57,8 @@ class PaymentRunsTest extends MockCisTest {
                         null, 0, null, 0)""".formatted(OLD, NEW));
             st.execute("""
                     INSERT INTO payment_ops.quarantined_row (run_id, row_number, raw, account_id, amount_raw, reason_code,
-                        reason_text, detail)
-                    VALUES ('%s', 2, 'raw', '0000-9981-02', '54.10', 'ACCOUNT_NOT_FOUND', 'No such account.', null)"""
+                        detail)
+                    VALUES ('%s', 2, 'raw', '0000-9981-02', '54.10', 'ACCOUNT_NOT_FOUND', null)"""
                     .formatted(OLD));
         }
     }

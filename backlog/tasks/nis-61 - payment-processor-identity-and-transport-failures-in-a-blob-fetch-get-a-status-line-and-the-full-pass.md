@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@data'
 created_date: '2026-12-06 05:38'
-updated_date: '2026-12-06 06:05'
+updated_date: '2026-12-06 17:14'
 labels:
   - mon
 dependencies:
@@ -76,4 +76,6 @@ Shipped: BlobInbox.fetch catches every RuntimeException and rethrows it as an IO
 Checks: CI green at edc3a57; CodeQL 0. Local 66/0 after clean. Guards proven: the wide catch (2 of 3 fail without it); the RequestId positive control; the wrapped-status assertion (the mutation fails it). docs/evidence/NIS-61/proof.md.
 Review: 2 rounds. R1: F1 and F2 FIXED, 2 GAPs (an end-to-end test; SDK loggers print error detail, for NIS-29 to check), 2 dropped. R2: clean.
 Size: planned S -> actual 21 code / 10 comment / 89 test.
+
+2026-12-06 12:14 ET (Data, nisource-interview-01): NIS-25 round-2 review nit (Deploy, relayed by the former Data holder): BlobInbox.fetch turns every RuntimeException into an IOException without its cause. Decided: NOT CARDED. Reasons: (1) describe(e), logged at BlobInbox:106 before the rethrow, already names the cause chain's classes or the HTTP status, so a programming error shows as e.g. "blob read failed for PAY-… (NullPointerException)"; only the line number is lost. (2) Nothing in payment-processor logs a stack trace (PaymentPass:47 logs the class only), so attaching the cause would change no log. (3) Logging the trace would be a leak risk: Azure SDK messages can quote the request URL (a SAS) and response text, which is why NIS-52 logs status and code only. If we do nothing: a bug inside fetch is located by its class name, not its line; reproduce it locally to find the line.
 <!-- SECTION:NOTES:END -->

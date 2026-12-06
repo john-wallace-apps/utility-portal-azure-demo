@@ -4,9 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { schemas } from '../api/generated/schemas';
 import { QUARANTINE_REASON_TEXT, quarantineReasonText } from './display';
 
-// AC #2 (NIS-13): the portal's quarantine texts are payment-file.md's, exactly. Three places hold the six
-// texts (payment-file.md, PaymentReason.java, this map); this test ties the portal's copy to the doc and
-// the API's enum, as PaymentReasonContractTest does for Java, with the same row pattern.
+// AC #2 (NIS-13): the portal's quarantine texts are payment-file.md's, exactly. Two places hold the six
+// texts (payment-file.md, the source, and this map; the processor and the database hold codes only since
+// NIS-37). This test ties the portal's copy to the doc and the API's enum; PaymentReasonContractTest ties
+// Java's codes to the doc with the same row pattern.
 
 const doc = readFileSync(resolve(__dirname, '../../../../docs/contracts/payment-file.md'), 'utf8');
 const ROW = /^\| QUARANTINED \| `([A-Z_]+)` \| (.+?) \|$/gm;

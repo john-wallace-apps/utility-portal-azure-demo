@@ -388,6 +388,23 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
 - Re-plan mid-build: the Kafka image's JRE cannot run a .java source file (no jdk.compiler), so local/kafka/Dockerfile compiles it in a temurin JDK stage.
 - Driven on the platform lane stack: fresh wipe + lane-stack up exit 0 (13 containers, kafka-init Exited 0); second up a no-op; a hand-made 1-partition payments raised to 3; a 4-partition topic fails with the wipe line; a producer to an unknown topic times out and nothing is created.
 
+## 2026-12-06 11:34 ET · NIS-58 (Postgres driver detail off in account-service and payment-processor, plus NIS-17's review follow-ups) · Services, nisource-interview-60
+- Taken as a follow-on to NIS-17. `logServerErrorDetail: false` is now set in all three services that have a datasource. Each is proven through the app's own datasource: a test-only CHECK plus a marker; the message names the constraint, never the row. Data agreed to the payment-processor lines.
+- NIS-17's review gaps are closed here:
+  - the KB now says EX_CAUSE is KEPT. This reverses counsel Risk F1's "exclude EX_CAUSE": the cause class is the only "why" and holds no data;
+  - resetStateOnExceptionChange is spring-kafka's default, pinned;
+  - the "refused" log line reads per attempt;
+  - a requestId outside `^SR-[0-9]{5,}$` is refused before the lookup;
+  - the compose comment says the data profile has no lookup target;
+  - PaymentRunsTest applies every payment-processor migration (NIS-37's V2 dropped reason_text).
+
+## 2026-12-06 11:44 ET · NIS-43 (payment-file contract wording: the run's business date, the file-name rule, two ops texts) · Data, nisource-interview-01
+- Picked up Data from nisource-interview-10 (live handoff); took NIS-43 on John's "yes" to "Wrap up now? The fresh agent takes NIS-43".
+- No behaviour change: the processor already pinned the date to started_at and refused bad names before a run. The contract now says so, as outcomes only (exit codes and logs stay in the processor README, which now says a bad name is fixed by renaming, not re-running).
+- Texts: "Duplicate payment ID" (an in-file repeat never posted, so "already posted" was false) and "Account ID is malformed or not in billing system". UI agreed and restated on the card; Data edited display.ts and the ops page test.
+- Counsel (five seats): the Investigator caught "nothing is read" (both job paths read the bytes first). The Architect added PaymentRunServiceFileNameTest, which ties the processor's FILE_NAME and the event schema to the contract, the rule's home. 7 of 7 deletion plants fail.
+- Correction to the NIS-37 entry above: its header says 01:47 ET; that work started at 10:06 ET (board commit d8ae31f). Appended here rather than rewritten (lanes.md: the journal is appended to, never rewritten).
+
 ## 2026-12-06 11:40 ET · NIS-22 (observability: OTel agent, Jaeger, traceparent through events, JSON logs) · Platform, nisource-interview-4b
 - Taken on John's "you take it". Counsel (six seats): the plan's nginx trace-id rule worked locally only (Azure's gateway is APIM), the agent's default OTLP protocol missed Jaeger's gRPC port, and timer spans would bury the trace. John: "yes" to the re-plan: the trace id comes from the agent (Trace.java, Services agreed), ADR-010.
 - Relay (flagged): each send under its event's traceparent, Scope per row; guards proven by deletion. Driving found the relays' own SQL was a root trace per poll; re-planned to drain under an unsampled parent (Services agreed, with the fresh-root condition for rows without a traceparent).

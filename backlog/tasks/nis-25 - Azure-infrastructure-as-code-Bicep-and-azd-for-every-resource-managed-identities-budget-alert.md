@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - deploy
 created_date: '2026-12-05T05:34:59Z'
-updated_date: '2026-12-06 06:20'
+updated_date: '2026-12-06 17:29'
 labels:
   - mon
 dependencies:
@@ -330,4 +330,50 @@ Region note: Postgres runs in centralus, everything else in eastus2. Told John.
   - https://<account-service fqdn>/ answered 200 (the placeholder).
 - Not proven here (NIS-30): ACR pull, Event Hubs, Service Bus, Blob, JWT.
 Next: review round 2 (delta); the azd down --purge rehearsal and re-provision wait on John's word (deleting the group is gated).
+
+2026-12-06 11:44 ET (Deploy, a4). SUBSCRIPTION CHANGE. The provision above landed on the CLI's existing sign-in: 'Azure subscription 1' under john@skymill.com (tenant johnskymill.onmicrosoft.com). I had not checked whose account that was. John set up a Free Trial for this project: 'Azure subscription' under nisource@appsincorporated.com (tenant nisourceappsincorporated.onmicrosoft.com), quotaId FreeTrial_2014-09-01, spending limit ON.
+John's words, to the questions (free account; delete the Skymill copy after the new provision; rg-upd-dev stays on Skymill until Wed; provision into the new subscription; then delete): "you should use the nisource@appsincorporated.com as the account to send email to rather than john@appsincorporated.com 1. ok 2. ok 3. ok 4. yes 5. yes".
+Done: providers registered in the new sub. The old azd env was renamed locally to demo-skymill. A fresh env demo targets the new sub, with BUDGET_EMAIL set to the nisource address. Provision 3 is running. Next: read back; then delete rg-upd-app-demo and the upd-demo-budget-subscription budget from the Skymill subscription only (rg-upd-dev and the AccountSystem VM stay).
+
+2026-12-06 12:05 ET (Deploy, a4). Provision 3, into John's Free Trial ('Azure subscription', nisource@appsincorporated.com; spending limit On), at b1eac4a, fresh azd env demo: SUCCESS in 9 min 18 s. Read back:
+- 18 resources: 3 apps, job, environment, ACR, Postgres, Event Hubs, App Insights, Key Vault, 4 identities, Log Analytics, Service Bus, Storage, SWA. The Skymill copy had 2 more, auto-created by App Insights (smart detection rule and action group).
+- Live Event Hubs grants: diff against topics.json EMPTY (13).
+- Event Hubs capacity 1, local auth off, autoInflate off. Service Bus local auth off. Storage HNS on, shared key off.
+- Postgres centralus B1ms Ready (centralus kept: it is proven, and an eastus2 retry would cost a probe and a template change for 20-30 ms).
+- Key Vault: the four secrets.
+- Budgets upd-demo-budget-subscription and upd-demo-budget-rg-demo at 25, alerting the nisource address.
+- Apps: provisioning Succeeded, Running, min 0 / max 1, a keyVaultUrl secret on the two DB apps. account-service answered 200 on its FQDN; its revision is Healthy with 1 replica. Job: Manual, retry 1, placeholder.
+- The preprovision hook ran (JOB_EXISTS set from a real check: false in the fresh env).
+Skymill teardown (John: \"yes\"): checked the target first, rg-upd-app-demo held only this card's 20 resources. Deleting the subscription budget and the group, with --subscription named. rg-upd-dev, AccountSystem and NetworkWatcherRG untouched.
+
+## Review dispositions — round 2 (0cd3d9a..cda6e04)
+Reviewer: reviewer type. Verdict: no FIX NOW. CI green on cda6e04 (tools job ran Install Bicep and test-arm: all pass). CodeQL: 0 open alerts (analysed merge f1e0639).
+- F1 a stale PAYMENT_PROCESSOR_JOB_EXISTS after azd down (PLAUSIBLE, DEFER): FIXED anyway in b1eac4a. A preprovision hook sets the flag from a real check (round 3 F1 reopens it).
+- F2 a value-first secret bypasses the guard: FIXED in b1eac4a. Every element of every literal secrets array must be keyVaultUrl, no value. Proven: secret-value-first.
+- F3 guard-proofs.out was stale: FIXED in b1eac4a. Regenerated, 31/31 PROVEN.
+- F4 dead availabilityZone param: FIXED in b1eac4a (removed). The region literal stays, documented.
+- F5 the job-image guard only checks for a mention of the flag: DROPPED (reviewer's DROP; it catches the plain revert).
+- Inner 2 (self-referencing existing job): DROPPED by the reviewer on evidence (languageVersion differs from the Event Hubs case).
+- Inner 7 (BlobInbox.java fetch wraps RuntimeException and drops the cause): ROUTED Data. It came in through the merge from NIS-61 (PR #30), outside this card.
+- examined (reviewer's list, verbatim): reviewer.md, code-review.md, card-review.md, the card, the PR body, azure.yaml, main.bicep, main.parameters.json, resources.bicep, modules/apps.bicep, eventhubs.bicep, postgres.bicep, test-arm.sh, guard-proofs.sh and .out, infra/README.md, the ADR-009 diff, ci.yml, .gitignore; gh pr view; git diff --stat; git log --first-parent; git show --remerge-diff b0f7029; test-arm, test-servicebus, guard-proofs; az bicep build of both heads plus jq; 1 mutation; secret/GUID/email grep; CodeQL alerts and analyses; gh pr checks and the tools job log; azd version; /code-review high.
+
+## Review dispositions — round 3 (cda6e04..b1eac4a)
+Reviewer: reviewer type. Verdict: one FIX NOW. Fixing it needs a round 4, a gated step: asked John.
+- F1 the preprovision hook asks the az default subscription, not azd's target, and fails open (any error sets false, and provision writes the placeholder over the real job image): OPEN, FIX NOW. Proposed, per the reviewer's smaller design: delete paymentProcessorExists, the existing lookup and the hook. The job image becomes a param from azd env PAYMENT_PROCESSOR_IMAGE (default the placeholder), which NIS-28's pipeline writes. Net deletion; no az call, no subscription question.
+- F2 the 'keep the deployed image' (*Exists=true) path never ran, a possible circular dependency (PLAUSIBLE): REJECTED on evidence. az deployment sub what-if on the Free Trial, all four *Exists=true: Succeeded, Deploy 62, Ignore 1, no circular-dependency error.
+- F3 the guard sees only literal secrets arrays: GAP. If we do nothing: a secrets list built with a ternary or concat() escapes test-arm.sh; none exists today, and review reads every one.
+- F4 the old SECRETS check is now redundant: DROPPED (reviewer's DROP); remove it when the file is next touched.
+- Inner 6 (list-keys proof line lost its ERROR: prefix): DROPPED by the reviewer (checked by hand: the build fails on the linter).
+- P1 the round 2 and 3 dispositions on the card: done here. P2 stale PR body: to fix before merge. P3 PR conflicts with main (journal and knowledge base): merge main in, no force push, before merge.
+- CodeQL: no analysis at b1eac4a yet (conflict); to read after the merge-in.
+- examined (reviewer's list, verbatim): the card, the PR body, azure.yaml, modules/postgres.bicep, modules/apps.bicep (secrets and the job section), main.bicep, main.parameters.json, resources.bicep, test-arm.sh lines 1-55, guard-proofs.sh and .out, code-review.md, card-review.md, reviewer.md; gh pr view; git diff --stat and diff; test-arm, test-servicebus, guard-proofs; two mutations in a scratch clone; az bicep build plus jq; az account show with a bogus AZURE_SUBSCRIPTION_ID; az containerapp job show (GET); CodeQL alerts and analyses; check-runs for b1eac4a; mergeable state; git merge-tree against main; /code-review high.
+
+2026-12-06 12:22 ET (Deploy, a4). John's words, to 'a fourth review round on the deletion that replaces the hook?' and 'rehearse azd down --purge on the Free Trial and provision again?': "1. yes 2. yes".
+Round 3 F1: FIXED in ee? (see PR). The job image is now the param paymentProcessorImage, from azd env PAYMENT_PROCESSOR_IMAGE (written by NIS-28; empty means the placeholder). paymentProcessorExists, the existing lookup and the preprovision hook are removed (net -13 lines). test-arm and its guard proof are updated; 31/31 PROVEN. Main merged in at 2788521 (no force push). Round 4 is running. Next: the azd down --purge rehearsal, then re-provision.
+For NIS-28: write PAYMENT_PROCESSOR_IMAGE (azd env, or the pipeline's parameter) when it pushes the processor image.
+
+2026-12-06 12:29 ET (Deploy, a4), from Services (nisource-interview-bb). NIS-17 has landed on main, so mock-cis now reads KAFKA_BOOTSTRAP_SERVERS (no default) plus ACCOUNT_SERVICE_INTERNAL_URL and ACCOUNT_INTERNAL_TOKEN_URI/CLIENT_ID/CLIENT_SECRET/SCOPE. apps.bicep at 2788521 does not wire them yet. Harmless while the placeholders run; the real mock-cis image would fail at start. They are wired in NIS-30, with the real images and min replicas 1, so PR #31 needs no fifth review round:
+- mock-cis: KAFKA_BOOTSTRAP_SERVERS; ACCOUNT_SERVICE_INTERNAL_URL=http://account-service (the in-environment name, never APIM); the ACCOUNT_INTERNAL_* settings from NIS-26; CLIENT_SECRET as a Key Vault reference.
+- NIS-60's four Kafka names on every Kafka app (relaxed binding, not in any yml; all non-secret): SPRING_KAFKA_PROPERTIES_SECURITY_PROTOCOL=SASL_SSL, SPRING_KAFKA_PROPERTIES_SASL_MECHANISM=OAUTHBEARER, SPRING_KAFKA_PROPERTIES_SASL_JAAS_CONFIG (OAuthBearerLoginModule required;), SPRING_KAFKA_PROPERTIES_SASL_LOGIN_CALLBACK_HANDLER_CLASS=com.demoutility.messaging.EntraOAuthBearerLoginCallbackHandler. Final names to be confirmed on NIS-60.
+- apps.bicep's header rule becomes 'names the service reads (its yml, or Spring relaxed binding recorded on the card)'.
 <!-- SECTION:NOTES:END -->

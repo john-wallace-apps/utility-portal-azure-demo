@@ -377,6 +377,12 @@ during implementation; group by topic.
   `serve sftp` (measured: a killed client left 32 KB of 116 KB), and an upload closed early is all
   committed. Guard: upload as `.NAME.part`, rename when complete, and have the processor take only
   `PAY-YYYYMMDD.csv` names. NIS-29's Event Grid filter needs the same name rule.
+- **The file-name rule's home is payment-file.md "The name rule" (NIS-43).** Its copies (the processor's
+  `FILE_NAME`, the payment.posted.v1 schema) are held to it by `PaymentRunServiceFileNameTest`;
+  `drop-file.sh` and NIS-29's Event Grid filter are not tested against it, so change them by hand with it.
+- **A contract states outcomes, not mechanisms.** Exit codes and logging live in the component's README;
+  the contract says what ops and the ledger see. NIS-43's counsel caught "nothing is read" for a bad
+  name: both job paths read the bytes before the name check. Promise only what the code does.
 - **expect: a one-line `expect { pat {} timeout {exit 1} }` is ONE literal pattern.** A single braced
   argument is read as a pattern list only if it spans lines. Each step then silently waits out its
   timeout, and the failure branches never run. Write multi-line blocks.
@@ -405,9 +411,9 @@ during implementation; group by topic.
 
 ## Services: the Mock CIS work queue (NIS-17)
 
-- **Retry-forever vs dead-letter in Spring Kafka.** `DefaultErrorHandler.setBackOffFunction((record, e) -> …)` receives the listener's exception WRAPPED in `ListenerExecutionFailedException`; classify by walking the cause chain (`DeadLetters.causedBy`). A BackOff whose `nextBackOff` never returns STOP is never recovered to the DLT. Set `setResetStateOnExceptionChange(true)` so a record that turns from "dependency down" to "poison" gets its 3 attempts.
-- **DLT headers leak.** `DeadLetterPublishingRecoverer` copies the exception message, cause and stack trace into `kafka_dlt-exception-*` headers by default. `excludeHeader(EX_MSG, EX_CAUSE, EX_STACKTRACE)` keeps only the class name (`kafka_dlt-exception-fqcn`).
-- **Postgres quotes rows.** PgJDBC's `logServerErrorDetail` (default true) puts "Failing row contains (…)" into SQLException messages. Turn it off per datasource: `spring.datasource.hikari.data-source-properties.logServerErrorDetail: false`. Proven in WorkQueueLogSafetyTest with a test-only CHECK constraint.
+- **Retry-forever vs dead-letter in Spring Kafka.** `DefaultErrorHandler.setBackOffFunction((record, e) -> …)` receives the ROOT cause (spring-kafka 3.3.16's FailedRecordTracker calls `ErrorHandlingUtils.findRootCause` first); `DeadLetters.causedBy` walks the chain anyway, which is harmless. A BackOff whose `nextBackOff` never returns STOP is never recovered to the DLT. `resetStateOnExceptionChange` is already true by default in 3.x: a record that turns from "dependency down" to "poison" gets its 3 attempts. DeadLetters sets it explicitly to pin that, and its test fails if the flag is flipped to false (deleting the line proves nothing) (corrected by NIS-58).
+- **DLT headers leak.** `DeadLetterPublishingRecoverer` copies the exception message and stack trace into `kafka_dlt-exception-message` and `-stacktrace` by default; a message can quote customer data. `excludeHeader(EX_MSG, EX_STACKTRACE)` drops those two and KEEPS `kafka_dlt-exception-fqcn` (Spring's listener wrapper) and `kafka_dlt-exception-cause-fqcn` (the root cause's class name, e.g. Refused): the cause class is the only header that says why, and a class name holds no data (corrected by NIS-58; NIS-17 round 1 F1).
+- **Postgres quotes rows.** PgJDBC's `logServerErrorDetail` (default true) puts "Failing row contains (…)" into SQLException messages. Turn it off per datasource: `spring.datasource.hikari.data-source-properties.logServerErrorDetail: false`. Set in mock-cis (NIS-17), account-service and payment-processor (NIS-58). Each is proven with a test-only CHECK and a marker, inserted through the app's own datasource.
 - **A misrouted URL is a 404 too.** Telling account-service's own not-found from a proxy's 404 needs the body: `application/problem+json` with type `https://demoutility.example/problems/not-found`. Anything else waits instead of dead-lettering.
 - **Proving an authorization guard.** With `.anyRequest().denyAll()` behind the matchers, deleting a matcher still answers 403. Prove the guard by WEAKENING it (drop the role half of AudienceAndRole) and watching the ops-admin-only tests fail.
 - **Cached service tokens in tests.** ServiceTokens caches the client-credentials token; a 401 evicts it, a 403 does not (NIS-47). To exercise a failing token endpoint, answer the lookup with 401 first.

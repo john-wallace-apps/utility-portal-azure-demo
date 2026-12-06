@@ -7,7 +7,7 @@ status: Data
 assignee:
   - data
 created_date: '2026-12-05T05:35:01Z'
-updated_date: '2026-12-06 03:44'
+updated_date: '2026-12-06 17:30'
 labels:
   - mon
 dependencies:
@@ -43,4 +43,6 @@ ADR-003 in Azure: Event Grid subscription on `payments-inbox` BlobCreated → Lo
 - AZURE_CLIENT_ID on the job (user-assigned identity);
 - NIS-52 (mixed Netty, blob error codes) comes first.
 Env names: services/payment-processor/README.md.
+
+2026-12-06 12:30 ET (Deploy, a4), from NIS-25 review round 4. Risk on exit 0: if the payment-processor job runs the PLACEHOLDER image (PAYMENT_PROCESSOR_IMAGE empty at a provision; see NIS-28's note), it exits 0 without reading the file. If this card's flow archives or deletes the inbox blob on exit 0, the file leaves the inbox unposted (close to never-exempt class 3). Archiving is the processor's own job (InboxRun archives on 0), so the Logic App should not move blobs itself.
 <!-- SECTION:NOTES:END -->

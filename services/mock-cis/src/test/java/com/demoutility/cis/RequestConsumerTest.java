@@ -159,6 +159,18 @@ class RequestConsumerTest extends WorkQueueTestBase {
         assertThat(item(id, "status")).isNull();
     }
 
+    /** NIS-58: a requestId outside the contract's pattern is refused before any lookup (else a bare 404 retries forever). */
+    @Test
+    void aMalformedRequestIdIsDeadLetteredWithoutALookup() {
+        String eventId = UUID.randomUUID().toString();
+        publish(A, requested(eventId, A, A, "", true));
+        publish(A, requested(UUID.randomUUID().toString(), A, A, "SR-12", true));
+        await("the dead letter", Duration.ofSeconds(15), () -> !records(DLT, eventId).isEmpty());
+        await("the second dead letter", Duration.ofSeconds(15), () -> !records(DLT, "\"SR-12\"").isEmpty());
+        assertThat(ACCOUNT.findAll(getRequestedFor(WireMock.urlPathMatching("/internal/service-requests.*")))
+                .stream().filter(r -> r.getUrl().endsWith("/") || r.getUrl().endsWith("SR-12")).count()).isZero();
+    }
+
     /** AC #6: EventGuards.requireAccountMatch, before any lookup. */
     @Test
     void anEnvelopeDataMismatchIsDeadLetteredWithoutALookup() {
