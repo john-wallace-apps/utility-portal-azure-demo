@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:57Z'
-updated_date: '2026-12-06 17:27'
+updated_date: '2026-12-06 17:28'
 labels:
   - sun
 dependencies:
@@ -111,4 +111,8 @@ Guards proven by deletion: G1 catch rethrows -> 2 failures (aBadTraceparent..., 
 
 2026-12-06 12:27 ET, RE-PLAN (the trigger "parentless JDBC roots remain"). Measured on the platform stack with OTEL_INSTRUMENTATION_SPRING_SCHEDULING_ENABLED=false, Jaeger v3 API over ~3 min: account-service 709 root "SELECT utility.outbox" + 264 root "utility" spans (about 5 roots/s); mock-cis 673 "SELECT utility.outbox" + 168 "SELECT utility.ops_setting" (AutoConfirm) + 132 "utility"; payment-watcher 977 root "UPDATE utility.outbox" in 0.3 min (one per posted row). The relays' own JDBC work, outside any span, becomes a trace each.
 Options: (a) OTEL_INSTRUMENTATION_JDBC_ENABLED=false: the move trace loses its DB spans; the Operator advised against. (b) a ratio sampler: also drops real requests' root traces. (c) an agent extension with a custom sampler: a jar to build and ship. (d) CHOSEN: OutboxRelay.drain runs under a valid but UNSAMPLED parent context (TraceFlags default); the agent's default parent-based sampler then drops every JDBC span of the poll, while each row's send still runs under its event's sampled traceparent, as before. One place covers all three relays; same behaviour in Azure (same default sampler); no-op without the agent. Tested (JDBC work outside a send sees an unsampled parent; the send sees the event's), and the guard proven by deletion. Remaining after (d): mock-cis AutoConfirm (about 1 root/s with 1-2 spans), Services' code: routed to them (the same pattern fits). Services asked to agree the extension of the relay change.
+
+2026-12-06 12:28 ET, SEAM (Services, nisource-interview-bb), copied: "agreed for NIS-22, the OutboxRelay polling under an unsampled parent, on one condition. The condition: a row with NO stored traceparent ... must not send under the poll's unsampled context. ... For such a row, open the row's Scope on Context.root(), so the send starts a fresh sampled trace. Add a test case for it beside your guard test. ... mock-cis AutoConfirm: recorded gap is fine; Services will take it or leave it later."
+BUILD: drain() wholly under the UNSAMPLED scope (batches and the pending count). OutboxRelayTraceTest asserts the relay's own SQL (update, count) runs under an unsampled parent, and sends under the event's trace or a fresh root ("none"), never the unsampled one. 3/3 green.
+Guards proven by deletion: G3 quiet scope -> Context.root(): 3 failures; G4 (Services' condition) a row without a traceparent returns Context.current(): 1 failure (aBadTraceparentSendsUntracedAndNeverInheritsThePreviousRow). Restored: 3/3.
 <!-- SECTION:NOTES:END -->
