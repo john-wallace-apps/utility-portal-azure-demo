@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05 20:36'
-updated_date: '2026-12-06 00:36'
+updated_date: '2026-12-06 00:41'
 labels:
   - sat
 dependencies: []
@@ -80,4 +80,14 @@ Plan (UI / nisource-interview-77, 2026-12-05 19:29)
 - Driven at ui.localhost:5184 on MSW, signed in as jordan (NIS-21's realm in a throwaway Keycloak, container nis44-keycloak-throwaway, still running for NIS-11's drive). window.fetch was patched in the page: summary returned 404, activity failed on the network; then Billing → Overview. Calls: summary +0 and +267 ms (no retry); activity +267 and +1269 ms (one retry). Both panels kept their data under "Couldn't refresh your …". Try again on activity cleared its notice. Screenshot: docs/evidence/NIS-44/refresh-failed.png.
 - The first drive found an off-by-one: `failureCount < 2` retried twice (+0, +1 s, +3 s), because TanStack passes 0 on the first failure. Fixed to `< 1`; the test now counts real calls through the client (4 of 12 fail on the old line).
 - Next: independent review.
+
+## Review dispositions — round 1 (c11c877..7978be3)
+Reviewer: the `reviewer` agent type. It found no FIX NOW and proved all three guards by deletion in a scratch clone.
+- F1 A refetch that fails with a 4xx keeps the old data under the mild notice (I1): GAP. The card's AC #1 makes no status exception, and a 403 or 404 on a read that just succeeded needs a mid-session revoke the demo never does. If we do nothing: after a mid-session 403 or 404, a panel keeps its last data under "Couldn't refresh" instead of an error.
+- F2 The knowledge-base note names only DetailsStep (I3): DROPPED, per the reviewer. It is an example, and the card's NOT DOING names both.
+- F3 408 and 429 are never retried (I4): GAP. That is the plan as written. If we do nothing: a throttled read shows its error at once, not after one retry. NIS-27 (APIM rate limits) has the poll-rate note.
+- I2 (DetailsStep isError), I5 (non-ApiError retried), I6 (test hangs rather than miscounts), I7 (other tests use a bare QueryClient): DROPPED, per the reviewer: NOT DOING / as planned / still fails / outside the range.
+- CodeQL: configured; 0 open alerts on refs/pull/18/merge (javascript-typescript 0, java-kotlin 0).
+- Checks: CI green at 7978be3 (portal, services, stack, tools, CodeQL).
+- examined: "Range origin/main...7978be3, 9 files, +130/-20 (one PNG). Read in full: queryClient.ts and test, main.tsx, panels.tsx, renderApp.tsx, the OverviewPage.test diff, the journal and knowledge-base diffs, the screenshot, client.ts (401 path), account/queries.ts, auth/useSession.ts, AddressFields.tsx, DetailsStep.tsx; the card, code-review.md, card-review.md, nis-implement §3, reviewer.md. Commands: gh pr view 18, git diff, npm test (175 passed) and typecheck in the worktree, three guard deletions in a scratch clone, gh pr checks, CodeQL alerts and analyses (GET), /code-review high, git status and rev-parse before and after."
 <!-- SECTION:NOTES:END -->
