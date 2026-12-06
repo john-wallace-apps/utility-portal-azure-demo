@@ -3,11 +3,11 @@ id: NIS-59
 title: >-
   Compose: a lane stack that can post a payment file without the full stack
   (data profile or a payments profile)
-status: Platform
+status: In Progress
 assignee:
   - platform
 created_date: '2026-12-06 05:33'
-updated_date: '2026-12-06 05:33'
+updated_date: '2026-12-06 06:24'
 labels:
   - mon
 dependencies: []
@@ -30,4 +30,11 @@ If we do nothing: Data keeps bypassing lane-stack.sh with a bigger stack than it
 - [ ] #1 lane-stack.sh up data (or a named payments stack) starts what a payment-file drop needs, and tools/dev/drop-file.sh posts a sample file to an outcome on it
 - [ ] #2 That stack's memory is measured (docker stats) and written on the card; nothing beyond what posting needs
 - [ ] #3 README's lane-stack section says which stack posts payments
+- [ ] #4 compose up --wait succeeds on profile all and on the data stack (payment-watcher has a healthcheck)
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-06 01:24 ET (Platform, 03): John, 2026-12-06: "1. yes" to taking NIS-59 next with the payment-watcher healthcheck fix (compose up --wait exits 1 on any profile with the watcher, found in NIS-48) folded in.
+<!-- SECTION:NOTES:END -->
