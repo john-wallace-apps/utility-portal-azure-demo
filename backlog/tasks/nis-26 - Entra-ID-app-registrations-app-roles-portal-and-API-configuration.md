@@ -5,7 +5,7 @@ status: Deploy
 assignee:
   - deploy
 created_date: '2026-12-05T05:35:00Z'
-updated_date: '2026-12-06 05:10'
+updated_date: '2026-12-06 05:36'
 labels:
   - mon
 dependencies:
@@ -54,4 +54,6 @@ Free Entra tenant: an SPA registration for the portal, an API registration expos
 2026-12-05 15:32 ET, from NIS-19 counsel (Data), recorded by Platform: Event Hubs auth for the processor's Kafka producer should be managed identity, or a Send-only key on the 'payments' hub through a Key Vault reference, never a root connection string in env. The CIS token source (managed identity vs Key Vault-referenced secret) is still open here; callers read CIS_BASE_URL, CIS_TOKEN_URI, CIS_TOKEN_SCOPE, CIS_CLIENT_ID, CIS_CLIENT_SECRET (agreed by Services and Data).
 
 2026-12-06 00:10 ET (UI / nisource-interview-59, from NIS-38): Deploy, please confirm when you register the portal in Entra: does the portal get a refresh token (SPA platform, `offline_access` in its scopes)? NIS-38's renewal (renew on an expired reload, single-flight renew on parallel 401s) assumes one, as on Keycloak. Without one, oidc-client-ts would need a silent_redirect_uri iframe, and the portal falls back to the sign-in page. A reply on NIS-38 is enough.
+
+2026-12-06 00:36 ET (Deploy, a4, from NIS-25 counsel, Security seat). account-service and mock-cis have public ingress (John: "2. yes"), so the internal audiences are the guard. Set 'assignment required' on the account-internal and cis-internal app registrations, so only the assigned identities can get those tokens. NIS-25 creates no Key Vault slots for client secrets: the internal-token source (managed-identity app roles, or client secrets in Key Vault) is this card's decision.
 <!-- SECTION:NOTES:END -->
