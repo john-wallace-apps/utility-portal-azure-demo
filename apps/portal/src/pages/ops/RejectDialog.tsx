@@ -18,7 +18,8 @@ export function RejectDialog({ item, pending, errorText, onClose, onReject }: {
 }) {
   const [code, setCode] = useState<RejectReasonCode | ''>('');
   return (
-    <Dialog open onClose={onClose} aria-labelledby="reject-title" fullWidth maxWidth="sm">
+    // While the reject is in flight the dialog stays: Cancel, Escape and the backdrop wait for it (NIS-49 O1).
+    <Dialog open onClose={() => { if (!pending) onClose(); }} aria-labelledby="reject-title" fullWidth maxWidth="sm">
       <DialogTitle id="reject-title">Reject {REQUEST_TYPE_TITLES[item.type].toLowerCase()} request</DialogTitle>
       <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <Box>
@@ -38,7 +39,7 @@ export function RejectDialog({ item, pending, errorText, onClose, onReject }: {
         {errorText && <Alert severity="warning">{errorText}</Alert>}
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>Cancel</Button>
+        <Button onClick={onClose} disabled={pending}>Cancel</Button>
         <Button variant="contained" color="error" disabled={!code || pending} onClick={() => code && onReject(code)}>Reject request</Button>
       </DialogActions>
     </Dialog>

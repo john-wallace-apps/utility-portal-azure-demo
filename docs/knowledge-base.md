@@ -291,7 +291,7 @@ during implementation; group by topic.
 
 - **Quarantine reason texts have three holders:** payment-file.md, `PaymentReason.java`, and
   `QUARANTINE_REASON_TEXT` in display.ts. Both copies are tested against the doc's table with the same row
-  pattern (`^\| QUARANTINED \| `CODE` \| text \|$`). A wording change edits all three, or a test fails.
+  pattern (`` ^\| QUARANTINED \| `CODE` \| text \|$ ``). A wording change edits all three, or a test fails.
 - **Intl truncates seconds:** 07:06:43Z formats as "2:06 AM" Eastern. The design's 2:07 rounded.
 - **Bank-file fields are attacker-controlled** (account id, raw amount, file name): render them as React
   text only, and show `amountRaw` raw in mono, so "12O.50" is visibly wrong.
@@ -401,3 +401,9 @@ during implementation; group by topic.
   dev and copies nothing into dist. The MSW worker lives there (NIS-38).
 - **chrome-devtools MCP screenshots** save only under the root checkout (its workspace root); write there,
   then `mv` into the worktree's `docs/evidence/` (NIS-38).
+- **Escape in an MUI Dialog test needs focus inside the dialog**: MUI listens for keydown on the modal, not the
+  document. When the clicked button becomes disabled, focus drops to the body, and `{Escape}` reaches nothing,
+  so a deletion proof passes vacuously. Focus an element in the dialog first (NIS-49).
+- **A "no request was sent" check needs a positive settle**: `await act(async () => {})` flushes the effects
+  where queries start, then wait for `queryClient.isFetching() === 0`. Pair it with a control that a screen
+  which DOES fetch is seen by the same settle (guard.test.tsx, NIS-49).

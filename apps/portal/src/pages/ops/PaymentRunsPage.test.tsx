@@ -55,10 +55,34 @@ describe('PaymentRunsPage', () => {
     ]);
   });
 
-  it('Download and Reprocess say "Not in this demo"', async () => {
+  it.each(['Download', 'Reprocess selected'])('%s says "Not in this demo"', async (name) => {
     await open();
-    await userEvent.click(screen.getByRole('button', { name: 'Reprocess selected' }));
+    await userEvent.click(screen.getByRole('button', { name }));
     expect(await screen.findByText(/not in this demo/i)).toBeInTheDocument();
+  });
+
+  it('a rejected newest file: dashes for the last run and rows posted, and why (NIS-49 F2)', async () => {
+    const examples = (await import('../../api/generated/mocks')).examples;
+    const runs = examples.getPaymentRuns.default.body as unknown as { status: string }[];
+    const rejected = runs.find((r) => r.status === 'REJECTED')!;
+    server.use(http.get(RUNS, () => HttpResponse.json([rejected, ...runs.filter((r) => r !== rejected)])));
+    await open();
+    expect(within(tile('Last run')).getByText('—')).toBeInTheDocument();
+    expect(within(tile('Last run')).getByText('Rejected · bad header')).toBeInTheDocument();
+    expect(within(tile('Rows posted')).getByText('—')).toBeInTheDocument();
+    expect(within(tile('Rows posted')).queryByText(/total/)).not.toBeInTheDocument();
+    expect(within(tile('Quarantined')).getByText('—')).toBeInTheDocument();
+  });
+
+  it('when the rows below belong to an older file, the Quarantined tile says so (NIS-49 F1)', async () => {
+    const examples = (await import('../../api/generated/mocks')).examples;
+    const runs = examples.getPaymentRuns.default.body as unknown as { status: string; rowsQuarantined: number | null }[];
+    const clean = runs.find((r) => r.status === 'POSTED')!;
+    server.use(http.get(RUNS, () => HttpResponse.json([{ ...clean, fileName: 'PAY-20261205.csv', runId: '00000000-0000-4000-8000-000000001205' }, ...runs])));
+    await open();
+    expect(within(tile('Quarantined')).getByText('0 rows')).toBeInTheDocument();
+    expect(within(tile('Quarantined')).getByText('Older file below')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Quarantined rows · PAY-20261204.csv' })).toBeInTheDocument();
   });
 
   it('a file still running: "Running", no duration, dashes, and a Processing chip', async () => {

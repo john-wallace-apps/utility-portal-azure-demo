@@ -355,3 +355,10 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
 - John: "1. yes", with the --wait fix found in NIS-48 folded in. payment-watcher now has a "running" healthcheck (kill -0 1: PID 1 is java), so Compose v5's up --wait accepts it; lane-stack up platform exits 0 again.
 - The data profile gains keycloak, mock-cis and payment-watcher: up --wait exit 0, and drop-file.sh posted PAY-20261204.csv (posted=1842 quarantined=3, ARCHIVED). 7 containers, about 1.26 GiB (1287 MiB) measured.
 - Drove the data profile under the upd-platform project (my own volumes), not upd-data: the data stack's database is Data's.
+
+## 2026-12-06 01:40 ET · NIS-49 (portal polling and ops-console follow-ups, plus four auth gaps from NIS-38) · UI, nisource-interview-59
+- A follow-on from NIS-38 (John: "yes"). The four auth items made the card flagged. At 67 code lines it banded S, so no counsel.
+- Auth: renewals time out (10 s), renew() is refresh-token only (no iframe fallback), the pre-expiry renewal is tried once per access token (getUser() re-arms the library's event every second), and sign-in does nothing while signing out.
+- Polling: one `isPermanent` (401/403/404) stops both the status page and the ops queue. An open request slows to 30 s after 100 polls.
+- Ops: the reject dialog stays open while in flight; the auto-confirm inputs are disabled while saving. guard.test's 50 ms settle became act() plus "no query fetching", with a control that fails if settle does not wait.
+- Found: a disabled button drops focus to the body, so Escape never reaches an MUI Dialog in a test. The first deletion proof passed vacuously until the test focused inside the dialog.

@@ -120,6 +120,55 @@ describe('WorkQueuePage', () => {
   });
 });
 
+describe('queue polling (NIS-49 P3)', () => {
+  // Real time: one poll is 3 s, so each case watches 3.5 s. The 503 case is the control that the
+  // window is long enough to see a poll.
+  async function getsAfterFirstFailure(status: number) {
+    let gets = 0;
+    server.use(http.get(QUEUE, () => { gets += 1; return HttpResponse.json({ title: 'x', status, type: 'about:blank' }, { status }); }));
+    renderApp('/ops/work-queue', ready(opsAdmin));
+    await screen.findByText("We couldn't load your work queue.");
+    const first = gets;
+    await new Promise((r) => setTimeout(r, 3500));
+    return gets - first;
+  }
+
+  it('stops polling after a 403 (a permanent error)', async () => {
+    expect(await getsAfterFirstFailure(403)).toBe(0);
+  }, 10_000);
+
+  it('keeps polling after a 503 (a blip), the control', async () => {
+    expect(await getsAfterFirstFailure(503)).toBeGreaterThan(0);
+  }, 10_000);
+});
+
+describe('a decision in flight (NIS-49 O1)', () => {
+  it('the reject dialog cannot be closed while its reject is in flight: Cancel, Escape and the backdrop wait', async () => {
+    let release!: () => void;
+    server.use(
+      http.get(QUEUE, () => HttpResponse.json([item])),
+      http.post(`${QUEUE}/:id/reject`, () => new Promise<Response>((r) => {
+        release = () => r(HttpResponse.json({ ...item, status: 'REJECTED' }));
+      })),
+    );
+    await open();
+    await userEvent.click(screen.getByRole('button', { name: 'Reject SR-10482' }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.click(within(dialog).getByRole('combobox', { name: /Reason/ }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Other' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Reject request' }));
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Cancel' })).toBeDisabled());
+    within(dialog).getByRole('combobox', { name: /Reason/ }).focus(); // the disabled button dropped focus to the body
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(document.querySelector('.MuiBackdrop-root')!);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    server.use(http.get(QUEUE, () => HttpResponse.json([])));
+    release();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+});
+
 describe('Auto-confirm (AC #3)', () => {
   beforeEach(() => { renderApp('/ops/work-queue', ready(opsAdmin)); });
   function recordPuts(status = 200) {
@@ -163,6 +212,21 @@ describe('Auto-confirm (AC #3)', () => {
     expect(within(p).getByRole('button', { name: 'Save' })).toBeDisabled();
     await userEvent.type(delay, '{Enter}');
     expect(puts).toEqual([]);
+  });
+
+  it('the form is locked while a save is in flight, so an edit cannot reset it (NIS-49 O2)', async () => {
+    let release!: () => void;
+    server.use(http.put(SETTINGS, async ({ request }) => {
+      const body = (await request.json()) as OpsSettings;
+      return new Promise<Response>((r) => { release = () => r(HttpResponse.json(body)); });
+    }));
+    const p = await panel();
+    await userEvent.click(await within(p).findByRole('switch'));
+    await userEvent.click(within(p).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(within(p).getByRole('switch')).toBeDisabled());
+    expect(within(p).getByRole('textbox', { name: 'Delay (seconds)' })).toBeDisabled();
+    release();
+    expect(await within(await panel()).findByText('Saved')).toBeInTheDocument();
   });
 
   it('a failed save keeps the values, with fixed copy', async () => {

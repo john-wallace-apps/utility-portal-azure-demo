@@ -22,7 +22,7 @@ const WAITING: TimelineRow = { key: 'waiting', label: 'Waiting for confirmation'
 export function timelineRows(sr: ServiceRequest): TimelineRow[] {
   const emailed = sr.details.notifyEmail !== false; // NotifyEmail defaults to true in the contract
   const rows: TimelineRow[] = sr.timeline.map(({ step, at }) => {
-    const label = step === 'CONFIRMED' && emailed ? `${TIMELINE_STEP_TEXT[step]} · email sent` : TIMELINE_STEP_TEXT[step];
+    const label = step === 'CONFIRMED' && emailed ? `${TIMELINE_STEP_TEXT[step]} · we'll email you` : TIMELINE_STEP_TEXT[step];
     if (step === 'REJECTED') return { key: step, label, note: at ? formatInstant(at) : '', state: 'rejected' };
     if (!at) return { key: step, label, note: 'Not yet', state: 'pending' };
     return { key: step, label, note: step === 'SUBMITTED' ? `${formatInstant(at)} · from the customer portal` : formatInstant(at), state: 'done' };
