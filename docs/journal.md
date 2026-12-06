@@ -404,3 +404,15 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
 - Texts: "Duplicate payment ID" (an in-file repeat never posted, so "already posted" was false) and "Account ID is malformed or not in billing system". UI agreed and restated on the card; Data edited display.ts and the ops page test.
 - Counsel (five seats): the Investigator caught "nothing is read" (both job paths read the bytes first). The Architect added PaymentRunServiceFileNameTest, which ties the processor's FILE_NAME and the event schema to the contract, the rule's home. 7 of 7 deletion plants fail.
 - Correction to the NIS-37 entry above: its header says 01:47 ET; that work started at 10:06 ET (board commit d8ae31f). Appended here rather than rewritten (lanes.md: the journal is appended to, never rewritten).
+
+## 2026-12-06 00:08 ET · NIS-25 (Azure infrastructure as code: Bicep and azd, managed identities, budgets) · Deploy, nisource-interview-a4
+- First Deploy holder: a new lane, split off Platform by NIS-51. Counsel (all seven seats) caught four problems before any code:
+  - The subscription is Pay-As-You-Go with no spending limit, not free trial credit, so I re-asked John on cost.
+  - An azd env named `dev` would give `rg-upd-dev`, the fallback's Service Bus, and `azd down` would delete it. The group is now `rg-upd-app-<env>`.
+  - Splitting `disableLocalAuth` out of the Service Bus module would have turned SAS off on the dev namespace.
+  - The usual Container Apps log wiring reads a workspace key, which CI check 1a rejects.
+- John: external ingress for account-service and mock-cis; Postgres passwords in Key Vault; a Services card for Kafka managed-identity sign-in (NIS-60, due Mon noon). All recorded in ADR-009, the one table of how each workload signs in to each Azure resource.
+- Built `azure.yaml`, `infra/main.bicep` (subscription scope, subscription budget), `resources.bicep` and the modules (roles, identities, eventhubs, storage, postgres, apps). The Event Hubs hubs and every Send/Receive grant are derived from `contracts/events/topics.json`.
+- `infra/tests/test-arm.sh` checks the compiled template. All 23 guards were proven by deletion (`docs/evidence/NIS-25/guard-proofs.out`). `az deployment sub what-if` on the real subscription: 64 creates, 13 Event Hubs grants matching topics.json.
+- (12:50 ET) The first provisions landed on the CLI's existing sign-in (another of John's logins, Pay-As-You-Go), which isn't this project's account; I had not checked whose it was. John set up a Free Trial for the project (spending limit On). Provisioned there, then deleted the first copy. A resource-group budget outlived its group and needed a REST delete.
+- Review: 4 rounds (round 4 on John's word). The payment job's 'keep the deployed image' mechanism drew a finding in rounds 1-3 (reset to the placeholder, a stale flag, the wrong subscription). It is replaced by one azd value, PAYMENT_PROCESSOR_IMAGE, which NIS-28 writes. Guards 31/31 proven.

@@ -97,6 +97,8 @@ Every endpoint and credential comes from configuration, so the same images run i
 | File trigger | watcher in the processor | Event Grid → Logic App (Consumption) → start job |
 | Email | Mailpit (web UI shows sent mail) | logged by the worker |
 | Secrets | `.env`, gitignored | Key Vault + managed identities; no connection strings in config |
+| How each service signs in | Keycloak client secrets, Kafka and Postgres passwords from `.env` | Entra only for Event Hubs, Service Bus, Blob, Key Vault and ACR, with roles per resource; Postgres passwords from Key Vault. The one table: ADR-009 |
+| Ingress | gateway (nginx) in front of every service | account-service and mock-cis are external: APIM Consumption cannot reach internal-only apps. Each service's own token check is the guard (ADR-009) |
 | Tracing | OpenTelemetry Java agent → Jaeger | Application Insights (Java agent; JS SDK in the portal) |
 | Images | local build | Azure Container Registry |
 | Fallback | — | Cloudflare tunnel in front of the local stack (ADR-006) |

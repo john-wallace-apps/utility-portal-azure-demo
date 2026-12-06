@@ -1,0 +1,24 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "environmentName": { "value": "${AZURE_ENV_NAME}" },
+    "location": { "value": "${AZURE_LOCATION}" },
+    "principalId": { "value": "${AZURE_PRINCIPAL_ID}" },
+    "principalType": { "value": "${AZURE_PRINCIPAL_TYPE=User}" },
+    "budgetEmail": { "value": "${BUDGET_EMAIL}" },
+    "postgresAdminPassword": { "value": "$(secretOrRandomPassword ${AZURE_KEY_VAULT_NAME} postgres-admin-password)" },
+    "accountDbPassword": { "value": "$(secretOrRandomPassword ${AZURE_KEY_VAULT_NAME} account-db-password)" },
+    "cisDbPassword": { "value": "$(secretOrRandomPassword ${AZURE_KEY_VAULT_NAME} cis-db-password)" },
+    "paymentDbPassword": { "value": "$(secretOrRandomPassword ${AZURE_KEY_VAULT_NAME} payment-db-password)" },
+    "jwtIssuerUri": { "value": "${JWT_ISSUER_URI=}" },
+    "jwtJwkSetUri": { "value": "${JWT_JWK_SET_URI=}" },
+    "cisTokenUri": { "value": "${CIS_TOKEN_URI=}" },
+    "cisTokenScope": { "value": "${CIS_TOKEN_SCOPE=}" },
+    "accountServiceExists": { "value": "${SERVICE_ACCOUNT_SERVICE_RESOURCE_EXISTS=false}" },
+    "mockCisExists": { "value": "${SERVICE_MOCK_CIS_RESOURCE_EXISTS=false}" },
+    "notificationWorkerExists": { "value": "${SERVICE_NOTIFICATION_WORKER_RESOURCE_EXISTS=false}" },
+    "paymentProcessorImage": { "value": "${PAYMENT_PROCESSOR_IMAGE=}" },
+    "appMinReplicas": { "value": "${APP_MIN_REPLICAS=0}" }
+  }
+}

@@ -75,6 +75,10 @@ jobs:
       - run: node --test tools/board/card-size.test.mjs
       - run: bash tools/dev/test-ports.sh
       - run: bash tools/dev/test-servicebus.sh
+      # NIS-25 (Platform agreed): the Azure template's guards, on the compiled ARM. No Azure sign-in, no secret.
+      - name: Install Bicep
+        run: az bicep install
+      - run: bash infra/tests/test-arm.sh
       - run: bash tools/board/test-card-lock.sh
       - run: bash tools/board/test-board-commit.sh
 

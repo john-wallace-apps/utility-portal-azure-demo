@@ -1,5 +1,5 @@
 // servicebus.bicep (NIS-33): one Service Bus namespace with one queue. The dev namespace uses it
-// (infra/dev-servicebus.bicep); NIS-25 reuses it for the Azure environment with sku 'Standard'.
+// (infra/dev-servicebus.bicep); NIS-25 reuses it for the Azure environment (infra/resources.bicep) with sku 'Standard'.
 // The one home of the email-outbound queue's settings. local/servicebus-emulator/config.json copies them
 // for the optional emulator profile: change both.
 //
@@ -17,8 +17,11 @@ param sku string = 'Basic'
 
 param queueName string = 'email-outbound'
 
-@description('Queue-scoped shared access rules, each {name, rights}; rights only Send or Listen. Empty (the default) also turns off local (SAS) auth, so the namespace takes Entra ID only: NIS-25 uses managed identity.')
+@description('Queue-scoped shared access rules, each {name, rights}; rights only Send or Listen. Rules need disableLocalAuth false.')
 param queueRules array = []
+
+@description('True (the default): the namespace takes Entra ID only (managed identity, NIS-25). The dev namespace passes false for its SAS rules. Its own parameter since NIS-25: before, one reader rule turned SAS on for the whole namespace (NIS-33 review F4).')
+param disableLocalAuth bool = true
 
 param tags object = {}
 
@@ -32,7 +35,7 @@ resource namespace 'Microsoft.ServiceBus/namespaces@2024-01-01' = {
   }
   properties: {
     minimumTlsVersion: '1.2'
-    disableLocalAuth: empty(queueRules)
+    disableLocalAuth: disableLocalAuth
   }
 }
 

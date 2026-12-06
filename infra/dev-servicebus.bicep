@@ -11,6 +11,8 @@ module servicebus 'modules/servicebus.bicep' = {
     namespaceName: 'sb-upd-dev-${uniqueString(resourceGroup().id)}'
     location: location
     sku: 'Basic'
+    // SAS stays on here: the local stack and the tunnel fallback use the queue rules' connection strings.
+    disableLocalAuth: false
     // The Notification Worker's two sides. The Mock CIS dead-letter reader (NIS-17), if it needs one,
     // is one more Listen entry here.
     queueRules: [
