@@ -7,7 +7,7 @@ status: Deploy
 assignee:
   - deploy
 created_date: '2026-12-05T05:35:02Z'
-updated_date: '2026-12-06 02:46'
+updated_date: '2026-12-06 05:35'
 labels:
   - mon
 dependencies:
@@ -22,6 +22,8 @@ dependencies:
   - NIS-13
   - NIS-18
   - NIS-22
+  - NIS-34
+  - NIS-60
 priority: medium
 ordinal: 5000
 ---
