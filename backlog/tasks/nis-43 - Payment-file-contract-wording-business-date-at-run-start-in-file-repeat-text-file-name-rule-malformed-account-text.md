@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05 20:26'
-updated_date: '2026-12-06 16:50'
+updated_date: '2026-12-06 16:53'
 labels:
   - later-ok
 dependencies: []
@@ -133,4 +133,6 @@ became: nothing
 counsel paid: <written at Done>
 
 2026-12-06 11:50 ET (UI, nisource-interview-1c): UI agrees that Data rewords the comment at apps/portal/src/format/quarantineReasons.test.ts:7-9 on this branch, a comment only with no assertion change. It should say that the texts live in payment-file.md and display.ts, and that PaymentReason.java holds codes only (since NIS-37). The counsel kept both texts unchanged, so UI's restatement above stands.
+
+2026-12-06 11:53 ET (Data, nisource-interview-01): Built as plan v1 plus counsel items 1-7. UI agreed to the comment fix too (77e325d). PR #39 at 3eeec30. Portal 263 passed; the two Java contract tests passed; 7 of 7 guards proven (docs/evidence/NIS-43/guards-proven.txt). Driven: no stack (counsel: a display string, rendered by PaymentRunsPage.test.tsx). Review round 1 is running (reviewer type); CI is running. Next: dispositions, then merge.
 <!-- SECTION:NOTES:END -->
