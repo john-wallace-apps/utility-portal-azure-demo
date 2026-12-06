@@ -7,6 +7,7 @@ import { BillingPage } from '../pages/billing/BillingPage';
 import { PlaceholderPage } from '../pages/PlaceholderPage';
 import { OverviewPage } from '../pages/overview/OverviewPage';
 import { NewRequestPage } from '../pages/requests/NewRequestPage';
+import { RequestStatusPage } from '../pages/requests/RequestStatusPage';
 import { SignInPage } from '../pages/SignInPage';
 import { NoAccountPage, NotFoundPage } from '../pages/StatusPages';
 import { HomeRedirect, RequireAccess, type Access } from './RequireAccess';
@@ -36,7 +37,7 @@ export const sections: Section[] = [
       { path: '/overview', element: <OverviewPage /> },
       { path: '/billing', element: <BillingPage /> },
       { path: '/requests/new', element: <NewRequestPage /> },
-      { path: '/requests/:id', element: <PlaceholderPage title="Request status" card="NIS-11" /> },
+      { path: '/requests/:id', element: <RequestStatusPage /> },
     ],
   },
   {

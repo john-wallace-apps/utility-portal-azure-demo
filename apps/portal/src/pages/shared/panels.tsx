@@ -1,6 +1,7 @@
 import { Alert, Box, Button, Card, Skeleton, Stack, Typography } from '@mui/material';
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
+import { ApiError } from '../../api/client';
 import type { ChipTone } from '../../format/display';
 
 // The building blocks Overview and Billing share (NIS-9): a stat card, a status chip, a titled
@@ -59,10 +60,15 @@ export function Panel({ title, aside, children }: { title: string; aside?: React
   );
 }
 
-/** Loading, error (with Try again) or empty, else the children with the data (under a notice if a refresh failed). `what` reads "your <what>". */
-export function QueryPanel<T>({ query, what, isEmpty, empty, loading, children }: {
+/**
+ * Loading, error (with Try again) or empty, else the children with the data (under a notice if a
+ * refresh failed). `what` reads "your <what>". `notFound`, when given, is the fixed sentence for a 404
+ * with nothing shown: an answer, not a failure, so no Try again (NIS-11).
+ */
+export function QueryPanel<T>({ query, what, notFound, isEmpty, empty, loading, children }: {
   query: UseQueryResult<T>;
   what: string;
+  notFound?: string;
   isEmpty?: (data: T) => boolean;
   empty?: string;
   loading?: ReactNode;
@@ -79,6 +85,9 @@ export function QueryPanel<T>({ query, what, isEmpty, empty, loading, children }
   // TanStack keeps `data` when a refetch fails, so the error state is only for a panel with nothing
   // to show. With data, a failed refresh keeps it on screen under a small notice (NIS-44).
   if (query.isError && query.data === undefined) {
+    if (notFound && query.error instanceof ApiError && query.error.status === 404) {
+      return <Alert severity="info" sx={{ mb: 2 }}>{notFound}</Alert>;
+    }
     return <Alert severity="warning" sx={{ mb: 2 }} action={tryAgain}>We couldn't load your {what}.</Alert>;
   }
   const data = query.data as T;

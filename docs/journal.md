@@ -250,3 +250,14 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
   kept their data under "Couldn't refresh"; Try again cleared the activity notice.
 - Issues: a note on NIS-11 carried a guessed time (16:31, written at 19:28); corrected on the card.
   Read `date` before stamping.
+
+## 2026-12-05 19:47 ET · NIS-11 (request status page: live timeline, rejection reason, support reference) · UI, nisource-interview-77
+- Plan at 16:20 ET; counsel convened because the plan came out M (the card's header said no). The
+  Architect's re-frame, NIS-44 first, went to John: "1. yes". NIS-44 merged as PR #18; this card was
+  then rebuilt on QueryPanel, with a not-found option and a self-healing poll.
+- Shipped: RequestStatusPage, timeline.ts (the design's "Waiting for confirmation" row derived from
+  the contract's four steps), pollInterval, labels derived from REQUEST_STATUS_TEXT, and the full trace
+  id as the support reference (Jaeger and Application Insights both need it).
+- Driven on MSW with a throwaway Keycloak: in progress; a confirm served mid-page arrived on the
+  next poll (+757 ms) and polling stopped; rejected shows the reason once; a 404 shows at once.
+- Discovered: RejectDecision free text was already routed (NIS-5 R2-F3 → NIS-17), so nothing new.
