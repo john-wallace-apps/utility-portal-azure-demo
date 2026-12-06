@@ -2,6 +2,10 @@ package com.demoutility.messaging;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.opentelemetry.api.trace.Span;
+import io.opentelemetry.api.trace.SpanContext;
+import io.opentelemetry.api.trace.TraceFlags;
+import io.opentelemetry.api.trace.TraceState;
 import io.opentelemetry.api.trace.propagation.W3CTraceContextPropagator;
 import io.opentelemetry.context.Context;
 import io.opentelemetry.context.Scope;
@@ -32,6 +36,12 @@ public class OutboxRelay {
     private static final Logger log = LoggerFactory.getLogger(OutboxRelay.class);
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final String TRACEPARENT = "traceparent";
+    /**
+     * NIS-22: the parent the relay's own SQL runs under. Valid but not sampled, so the agent's parent-based
+     * sampler drops the poll's spans (otherwise every poll is a trace of its own); never exported.
+     */
+    private static final Context UNSAMPLED = Context.root().with(Span.wrap(SpanContext.create(
+            "00000000000000000000000000000001", "0000000000000001", TraceFlags.getDefault(), TraceState.getDefault())));
     private static final TextMapGetter<String> ONE_VALUE = new TextMapGetter<>() {
         @Override public Iterable<String> keys(String carrier) { return List.of(TRACEPARENT); }
         @Override public String get(String carrier, String key) { return TRACEPARENT.equals(key) ? carrier : null; }
@@ -70,20 +80,22 @@ public class OutboxRelay {
 
     /** Publishes until the outbox is empty or a send (or the hook) fails; never throws for a broker failure. */
     public Drained drain() {
-        int published = 0;
-        try {
-            while (true) {
-                Integer n = tx.execute(s -> batch());
-                if (n == null || n == 0) {
-                    break;
+        try (Scope quiet = UNSAMPLED.makeCurrent()) {
+            int published = 0;
+            try {
+                while (true) {
+                    Integer n = tx.execute(s -> batch());
+                    if (n == null || n == 0) {
+                        break;
+                    }
+                    published += n;
                 }
-                published += n;
+            } catch (RuntimeException e) {
+                log.warn("outbox: publishing stopped after {} events ({})", published, e.getClass().getSimpleName());
             }
-        } catch (RuntimeException e) {
-            log.warn("outbox: publishing stopped after {} events ({})", published, e.getClass().getSimpleName());
+            Integer pending = jdbc.queryForObject("SELECT count(*) FROM outbox WHERE published_at IS NULL", Integer.class);
+            return new Drained(published, pending == null ? 0 : pending);
         }
-        Integer pending = jdbc.queryForObject("SELECT count(*) FROM outbox WHERE published_at IS NULL", Integer.class);
-        return new Drained(published, pending == null ? 0 : pending);
     }
 
     private int batch() {
@@ -111,7 +123,7 @@ public class OutboxRelay {
      * The event's CloudEvents {@code traceparent} (events.md: the tracing contract) as an OTel context, for
      * the agent's producer span and Kafka header. Anything unreadable gives the root context: the row is
      * sent exactly as before, untraced. Reads only that field, and logs nothing: the payload is a
-     * customer's event.
+     * customer's event. Never the poll's unsampled context: a row without a traceparent starts a fresh trace.
      */
     static Context traceOf(String payload) {
         try {

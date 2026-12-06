@@ -6,7 +6,7 @@
 # - No container_name anywhere: names come from the compose project, so stacks never collide.
 # - Profiles: each container lists the lanes that need it, plus `all` (the main stack, .env's
 #   COMPOSE_PROFILES=all). ui: nothing (it uses MSW) · data: postgres, kafka, azurite, sftp, keycloak,
-#   kafka-init, mock-cis, payment-watcher (what posting a dropped payment file needs; NIS-59) · services: postgres, kafka, kafka-init, keycloak · platform: everything. The Service Bus emulator is only in
+#   kafka-init, mock-cis, payment-watcher, jaeger (what posting a dropped payment file needs; NIS-59) · services: postgres, kafka, kafka-init, keycloak · platform: everything. The Service Bus emulator is only in
 #   `servicebus-emulator`, off by default (it needs 8 GB+); locally the worker uses a real Basic
 #   namespace from .env (NIS-33).
 # - Memory: Docker Desktop has 6 GB and 4 CPUs (John, 2026-12-06). Every container has a mem_limit and every JVM a capped heap;
@@ -28,6 +28,16 @@ x-service: &service
     JWT_ISSUER_URI: http://${STACK_HOST:?}:${KEYCLOAK_PORT:?}/realms/demo-utility
     JWT_JWK_SET_URI: http://keycloak:8080/realms/demo-utility/protocol/openid-connect/certs
     JWT_ROLE_CLAIM: realm_access.roles
+    # NIS-22: the OTel agent (services/Dockerfile) exports traces to Jaeger; the service name is
+    # spring.application.name. architecture.md §6 is the one list of these settings (Azure's too).
+    OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317
+    OTEL_EXPORTER_OTLP_PROTOCOL: grpc            # the agent's default is http/protobuf; 4317 is gRPC
+    OTEL_METRICS_EXPORTER: none
+    OTEL_LOGS_EXPORTER: none                     # Jaeger takes traces only; logs stay on the console
+    OTEL_PROPAGATORS: tracecontext               # no baggage: a client's baggage header never rides on
+    OTEL_INSTRUMENTATION_SPRING_SCHEDULING_ENABLED: "false"   # no trace per outbox/auto-confirm tick
+    # Spring Boot's JSON console logs; the agent adds trace_id and span_id to every line.
+    LOGGING_STRUCTURED_FORMAT_CONSOLE: logstash
 
 services:
   postgres:
@@ -192,7 +202,7 @@ services:
 
   jaeger:
     image: jaegertracing/jaeger:2.23.0
-    profiles: [all, platform]
+    profiles: [all, platform, data]   # data: mock-cis and the watcher export to it (NIS-22)
     mem_limit: 256m
     ports:
       - "127.0.0.1:${JAEGER_UI_PORT:?}:16686"
@@ -321,6 +331,7 @@ services:
       <<: *service-env
       JAVA_OPTS: -Xmx160m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k
       PAYMENT_WATCH: "true"
+      OTEL_SERVICE_NAME: payment-watcher   # same image and app name as the job; tell them apart in Jaeger
       PAYMENT_WATCH_INTERVAL: 2s
       # Azurite's published development account (public, local only). In Azure: PAYMENT_STORAGE_ENDPOINT
       # and the managed identity instead; never a connection string (module README).

@@ -58,13 +58,26 @@ class OutboxRelayTraceTest {
         when(jdbc.query(anyString(), any(RowMapper.class))).thenReturn(rows, List.of());
         when(tx.execute(any())).thenAnswer(inv -> ((TransactionCallback<?>) inv.getArgument(0)).doInTransaction(null));
         List<String> seen = new ArrayList<>();
+        List<String> quiet = new ArrayList<>();   // the parent the relay's own SQL runs under
+        when(jdbc.update(anyString(), any(Object[].class))).thenAnswer(inv -> {
+            SpanContext c = Span.current().getSpanContext();
+            quiet.add(c.isValid() && !c.isSampled() ? "unsampled" : c.isValid() ? "sampled" : "none");
+            return 1;
+        });
         when(kafka.send(anyString(), anyString(), anyString())).thenAnswer(inv -> {
             SpanContext c = Span.current().getSpanContext();
             seen.add(c.isValid() ? c.getTraceId() : "none");
             return CompletableFuture.completedFuture(null);
         });
+        when(jdbc.queryForObject(anyString(), any(Class.class))).thenAnswer(inv -> {
+            SpanContext c = Span.current().getSpanContext();
+            assertThat(c.isValid() && !c.isSampled()).as("the pending count runs under the unsampled parent too").isTrue();
+            return 0;
+        });
         OutboxRelay.Drained d = new OutboxRelay(jdbc, tx, kafka, Duration.ofSeconds(1)).drain();
         assertThat(d.published()).as("every row published").isEqualTo(payloads.size());
+        assertThat(quiet).as("the relay's own SQL runs under an unsampled parent, so the agent drops its spans")
+                .hasSize(payloads.size()).containsOnly("unsampled");
         assertThat(Span.current().getSpanContext().isValid()).as("no trace left current after the drain").isFalse();
         return seen;
     }
