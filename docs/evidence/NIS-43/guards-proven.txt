@@ -1,0 +1,14 @@
+PROVEN      doc text changed, display.ts not
+PROVEN      display.ts changed, doc not
+PROVEN      display.ts ANF text drifts
+PROVEN      processor FILE_NAME drifts
+PROVEN      event schema pattern drifts
+PROVEN      contract name rule drifts
+PROVEN      contract name rule line removed
+ M apps/portal/src/format/display.ts
+ M apps/portal/src/format/quarantineReasons.test.ts
+ M apps/portal/src/pages/ops/PaymentRunsPage.test.tsx
+ M docs/contracts/payment-file.md
+ M services/payment-processor/README.md
+?? docs/evidence/NIS-43/
+?? services/payment-processor/src/test/java/com/demoutility/payments/run/PaymentRunServiceFileNameTest.java
