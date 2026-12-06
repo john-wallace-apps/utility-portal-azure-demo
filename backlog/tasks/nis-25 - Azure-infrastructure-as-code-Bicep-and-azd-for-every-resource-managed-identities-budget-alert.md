@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - deploy
 created_date: '2026-12-05T05:34:59Z'
-updated_date: '2026-12-06 05:36'
+updated_date: '2026-12-06 05:53'
 labels:
   - mon
 dependencies:
@@ -287,4 +287,6 @@ Waiting on John: cost go-ahead on PAYG, ingress, Postgres auth, the Kafka seam c
 (3) Postgres passwords in Key Vault (ADR-009); NIS-34 resets each role's password from Key Vault on every run.
 (4) Created NIS-60 (Kafka to Event Hubs with managed identity, once in services/messaging; Services; due Mon noon); NIS-30 now depends on NIS-60 and NIS-34.
 Next: build per the plan plus counsel items 1-12. Waiting on John for the budget email only, before the first provision.
+
+2026-12-06 00:53 ET (Deploy, a4). Built and opened PR #31 at 0cd3d9a. test-arm.sh all pass; guards 23/23 proven by deletion (docs/evidence/NIS-25/guard-proofs.out); test-servicebus.sh pass; lint clean; az deployment sub what-if Succeeded, 64 creates, 13 Event Hubs grants each on one hub matching topics.json. Size: 983 code (Bicep comments count as code), L. Reviewer round 1 running. Next: azd provision (gated, John said yes), which waits on John's budget email; then the azd down --purge rehearsal and re-provision. azd runs from the worktree ../wt/NIS-25 (its .azure/ holds env demo).
 <!-- SECTION:NOTES:END -->
