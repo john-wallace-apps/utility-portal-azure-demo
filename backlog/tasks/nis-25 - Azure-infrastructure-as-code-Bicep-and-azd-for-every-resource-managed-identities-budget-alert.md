@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - deploy
 created_date: '2026-12-05T05:34:59Z'
-updated_date: '2026-12-06 06:20'
+updated_date: '2026-12-06 16:44'
 labels:
   - mon
 dependencies:
@@ -330,4 +330,8 @@ Region note: Postgres runs in centralus, everything else in eastus2. Told John.
   - https://<account-service fqdn>/ answered 200 (the placeholder).
 - Not proven here (NIS-30): ACR pull, Event Hubs, Service Bus, Blob, JWT.
 Next: review round 2 (delta); the azd down --purge rehearsal and re-provision wait on John's word (deleting the group is gated).
+
+2026-12-06 11:44 ET (Deploy, a4). SUBSCRIPTION CHANGE. The provision above landed on the CLI's existing sign-in: 'Azure subscription 1' under john@skymill.com (tenant johnskymill.onmicrosoft.com). I had not checked whose account that was. John set up a Free Trial for this project: 'Azure subscription' under nisource@appsincorporated.com (tenant nisourceappsincorporated.onmicrosoft.com), quotaId FreeTrial_2014-09-01, spending limit ON.
+John's words, to the questions (free account; delete the Skymill copy after the new provision; rg-upd-dev stays on Skymill until Wed; provision into the new subscription; then delete): "you should use the nisource@appsincorporated.com as the account to send email to rather than john@appsincorporated.com 1. ok 2. ok 3. ok 4. yes 5. yes".
+Done: providers registered in the new sub. The old azd env was renamed locally to demo-skymill. A fresh env demo targets the new sub, with BUDGET_EMAIL set to the nisource address. Provision 3 is running. Next: read back; then delete rg-upd-app-demo and the upd-demo-budget-subscription budget from the Skymill subscription only (rg-upd-dev and the AccountSystem VM stay).
 <!-- SECTION:NOTES:END -->
