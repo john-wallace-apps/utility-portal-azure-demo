@@ -3,11 +3,11 @@ id: NIS-60
 title: >-
   Kafka to Event Hubs with managed identity (OAUTHBEARER), once in
   services/messaging
-status: Services
+status: In Progress
 assignee:
   - services
 created_date: '2026-12-06 05:34'
-updated_date: '2026-12-06 17:18'
+updated_date: '2026-12-06 17:21'
 labels:
   - mon
   - seam
