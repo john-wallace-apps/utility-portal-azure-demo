@@ -1,11 +1,11 @@
 ---
 id: NIS-11
 title: 'Request status page: live timeline, rejection reason, support reference'
-status: In Progress
+status: UI
 assignee:
   - ui
 created_date: '2026-12-05T05:34:51Z'
-updated_date: '2026-12-05 21:27'
+updated_date: '2026-12-06 00:28'
 labels:
   - sun
 dependencies:
@@ -150,4 +150,6 @@ For this card: show the rejection text as received; do not map codes to text in 
 changed: order (NIS-44 first, if John agrees); labels derived; poll self-heals; poll tested as a pure function; three strings; FOR SUPPORT always shown, CHANGE OR CANCEL only while open; the reason shown once
 became: pending John's answer on order
 counsel paid: pending (filled at Done)
+
+2026-12-05 16:31 (UI / nisource-interview-77): John, answering "Build NIS-44 (portal query defaults) first, then NIS-11 on top of it?": "1. yes". NIS-11 goes back to the UI queue; NIS-44 is now In Progress. The worktree wt/NIS-11 (branch NIS-11-request-status) is kept: it holds the counsel reports (untracked) and no code. Next on this card: rebase on main after NIS-44 merges, revise the plan to the counsel's changes (QueryPanel with a not-found option, a self-healing poll, derived labels, three strings), then build. No second counsel: John has decided the change.
 <!-- SECTION:NOTES:END -->
