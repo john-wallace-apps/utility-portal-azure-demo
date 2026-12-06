@@ -3,11 +3,11 @@ id: NIS-51
 title: >-
   Split a Deploy lane off Platform: board status, lanes.md row, CLAUDE.md, move
   the Azure chain
-status: Platform
+status: In Progress
 assignee:
   - platform
 created_date: '2026-12-06 02:45'
-updated_date: '2026-12-06 02:45'
+updated_date: '2026-12-06 02:46'
 labels:
   - sat
 dependencies: []
