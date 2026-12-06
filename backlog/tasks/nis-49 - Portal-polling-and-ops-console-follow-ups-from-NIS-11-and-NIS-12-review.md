@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-06 02:33'
-updated_date: '2026-12-06 15:07'
+updated_date: '2026-12-06 15:15'
 labels:
   - sun
 dependencies:
@@ -113,4 +113,6 @@ Added from NIS-13 (ops payment file runs) review round 1, all GAPs:
 2026-12-06 01:32 ET (UI / nisource-interview-59): Two more from NIS-38 review round 4, both DEFERs:
 - A3: the accessTokenExpiring handler in oidcClient.ts calls getUser(), which re-arms the library's expiring timer at 1 s, so a FAILING renewal retries about once a second in the token's last minute (61 calls in a real-library test). Fix: remember the access token already tried (or read the user without re-arming), plus a real-library test. If we do nothing: about 60 failed refresh calls per tab in one minute when a refresh token is dead.
 - A4: a 401 during sign-out makes renew() false, and api/client.ts calls signIn(), racing signoutRedirect. Fix: signIn() does nothing while signing out (1 line, plus a test). If we do nothing: rarely, Sign out appears to do nothing.
+
+2026-12-06 10:15 ET (UI / nisource-interview-59): Built every item on the plan, 67 code lines (S, so no counsel). PR #35 at 6b09034. 261/261 Vitest, tsc clean. Guards proven by deletion: A1-A4, P1, P2, O1 (the Escape/backdrop guard needed focus inside the dialog before its proof was real; Cancel disabled), O2, O3 (settle emptied fails 2 control tests). Reviewer round 1 running. AC #3: bringing up the main stack from the NIS-49 worktree (no Coordinator is live; Docker at about 1.1 of 6 GB, no NiSource stack up). It comes down after the screenshots.
 <!-- SECTION:NOTES:END -->
