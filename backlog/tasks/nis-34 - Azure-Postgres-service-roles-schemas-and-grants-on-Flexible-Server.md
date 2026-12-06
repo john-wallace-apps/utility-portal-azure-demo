@@ -13,7 +13,7 @@ dependencies:
   - NIS-6
   - NIS-25
 priority: high
-ordinal: 15000
+ordinal: 4800
 ---
 
 ## Description
