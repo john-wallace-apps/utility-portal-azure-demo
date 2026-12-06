@@ -243,5 +243,10 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
 - Shipped: `createQueryClient()`/`shouldRetry` (no 4xx retry, 5xx once), used by main.tsx and by
   the tests' renderApp; QueryPanel keeps data under a "Couldn't refresh" notice when a refetch fails.
   The new Overview test fails with the old `if (query.isError)` check (tried).
+- Driving found a bug the first unit test agreed with: `failureCount < 2` retried TWICE (calls at
+  +0, +1 s, +3 s), because TanStack passes 0 on the first failure. Fixed to `< 1`, and the test now
+  counts real calls through the client (4 of its 12 cases fail on the old line). Driven again: a 404
+  summary called once per screen, a network failure on activity retried once (+1.0 s), and both panels
+  kept their data under "Couldn't refresh"; Try again cleared the activity notice.
 - Issues: a note on NIS-11 carried a guessed time (16:31, written at 19:28); corrected on the card.
   Read `date` before stamping.

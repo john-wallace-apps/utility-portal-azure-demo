@@ -209,6 +209,10 @@ during implementation; group by topic.
   a 5xx or network failure once. A bare `new QueryClient()` retries 3 times with backoff, so a 404
   took about 7 s to show and a 401 called `signIn` again on each retry. A query that needs something
   else sets its own `retry` (the `/me` query sets `false`).
+- **TanStack's `retry(failureCount, error)` gets 0 on the first failure** (query-core `retryer.js`
+  asks, then increments). So `failureCount < 1` is one retry. A unit test that calls the function
+  with the count you assume proves nothing; count real queryFn calls through a `QueryObserver` on the
+  real client (`queryClient.test.ts`). Found by driving: the gaps between calls were 1 s and 2 s.
 - **TanStack v5 keeps `data` when a refetch fails, and sets `isError` anyway.** Check
   `isError && data === undefined` for an error state; with data, show it under a notice.
   `QueryPanel` does this; a screen that checks `isError` itself (the wizard's DetailsStep) does not.
