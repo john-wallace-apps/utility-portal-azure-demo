@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:57Z'
-updated_date: '2026-12-06 16:53'
+updated_date: '2026-12-06 16:54'
 labels:
   - sun
 dependencies:
@@ -21,7 +21,7 @@ ordinal: 4400
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
 Blocks: NIS-30.
-Lane: Platform. Risk flag: unflagged. Counsel: no (S card or no trigger). Plan on this card before code.
+Lane: Platform. Risk flag: FLAGGED (the outbox relay; the rest is verified by driving). Counsel: yes (seam card; plan note 2026-12-06). Plan on this card before code.
 
 One trace from the portal's request through the Account Service, Kafka, the Mock CIS and the Notification Worker. OTel Java agent in every service image; Kafka propagation via the CloudEvents `traceparent` attribute; structured JSON logs with trace id; Jaeger in compose. The same agent exports to Application Insights in Azure by config.
 <!-- SECTION:DESCRIPTION:END -->
@@ -103,4 +103,7 @@ counsel paid: yes (the Azure split and an empty Jaeger, both found before code).
 
 2026-12-06 11:53 ET, SEAM (Services, nisource-interview-60), copied: "agreed to NIS-22 editing account-service's requests/Trace.java: idFrom and parent read Span.current() when its SpanContext is valid, fall back to today's logic otherwise, opentelemetry-api goes in account-service's pom, and you reword the NIS-22 comment while there. ... (a) The trace id must stay 32 lowercase hex. NIS-37 put ^[0-9a-f]{32}$ on account.service_request.correlation_id ... Assert it in your test. (b) An idempotent replay must keep returning the STORED correlationId, never the replay's new trace. ... (c) An invalid or no-op current span (no agent) must take today's path exactly. ... Run account-service's suite."
 Re-frame pending John's word (counsel changed the plan). Building the relay part meanwhile (unchanged by the re-frame).
+
+2026-12-06 11:54 ET, BUILD (relay, flagged). services/messaging/src/test/.../OutboxRelayTraceTest: 3 tests (each row under its own trace; good, malformed, missing, non-string, non-JSON, good -> A, none x4, B, all published, nothing current after; payload marker and email never logged). Green: tools/dev/mvn -f services/pom.xml -pl messaging -am test -Dtest=OutboxRelayTraceTest -> Tests run: 3, Failures: 0.
+Guards proven by deletion: G1 catch rethrows -> 2 failures (aBadTraceparent..., neverLogsThePayload); G2 Scope never closed -> 3 failures. Restored -> 3/3 green. Commit 9 on branch NIS-22-observability.
 <!-- SECTION:NOTES:END -->
