@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:54Z'
-updated_date: '2026-12-06 05:29'
+updated_date: '2026-12-06 05:36'
 labels:
   - sun
 dependencies:
@@ -217,4 +217,6 @@ counsel paid: yes. Two never-exempt leaks and a classifier that would have dead-
 - "1. yes" to "Split the dead-letter summary into its own card after NIS-18?" Carded as NIS-57 (ops dead-letter summary; depends on NIS-17, NIS-18). The description above is narrowed to match.
 - "2. yes" to "Fix the two customer-data leaks in this card, and card the same database-setting fix for account-service and payment-processor at high?" In this card: logServerErrorDetail=false (mock-cis), cause-free lookup exceptions, DeadLetters dropping the exception headers. Carded as NIS-58 (driver detail off in account-service and payment-processor), high.
 Next: build plan v2 in spine order (consumer, lookup, decide, publisher; then settings and auto-confirm; then the payment-ops reads).
+
+2026-12-06 00:36 ET (Deploy, nisource-interview-a4, from NIS-25 counsel; John agreed 2026-12-06 "2. yes"). In Azure, account-service and mock-cis get EXTERNAL ingress, because APIM Consumption has no VNet and can't reach internal-only apps. AC #5's "internal ingress only" for account-service /internal/** becomes: reachable on the public FQDN, guarded by the account-internal audience and role check, which the service already tests. ACCOUNT_SERVICE_INTERNAL_URL is still account-service's environment-internal FQDN, never APIM. Also: infra/dev-servicebus.bicep will pass disableLocalAuth: false explicitly (NIS-25 splits that parameter out of the module). If you add a Listen rule there, rebase on NIS-25's PR or keep that line.
 <!-- SECTION:NOTES:END -->
