@@ -109,7 +109,7 @@ class BillingReadsTest extends AccountServiceTest {
         exec("""
                 INSERT INTO service_request (id, account_id, type, status, payload, correlation_id, idempotency_key,
                     reject_reason_code, reject_reason_text, created_at, updated_at)
-                VALUES ('%s', '%s', '%s', '%s', '{}', 'c-%s', 'k-%s', %s, %s, '%s', '%s')"""
+                VALUES ('%s', '%s', '%s', '%s', '{}', md5('%s'), 'k-%s', %s, %s, '%s', '%s')"""
                 .formatted(id, account, type, status, id, id, rejected ? "'OTHER'" : "NULL", rejected ? "'Other.'" : "NULL", at, at));
     }
 }

@@ -29,13 +29,15 @@ function SettingsForm({ stored, save }: { stored: OpsSettings; save: ReturnType<
   const delayValid = Number.isInteger(seconds) && seconds >= DELAY.minimum && seconds <= DELAY.maximum;
   const dirty = autoConfirm !== stored.autoConfirm || seconds !== stored.autoConfirmDelaySeconds;
 
+  // The inputs are disabled while a save is in flight, so an edit cannot reset() its outcome (NIS-49 O2).
+  const saving = save.isPending;
   const edit = (apply: () => void) => { save.reset(); apply(); };
   return (
     <Box component="form" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 3, pb: 2 }}
       onSubmit={(e) => { e.preventDefault(); if (dirty && delayValid) save.mutate({ autoConfirm, autoConfirmDelaySeconds: seconds }); }}>
       <FormControlLabel label="Confirm requests automatically" sx={{ mt: 1 }}
-        control={<Switch checked={autoConfirm} onChange={(e) => edit(() => setAutoConfirm(e.target.checked))} />} />
-      <TextField label="Delay (seconds)" size="small" value={delay} sx={{ width: 160 }}
+        control={<Switch checked={autoConfirm} disabled={saving} onChange={(e) => edit(() => setAutoConfirm(e.target.checked))} />} />
+      <TextField label="Delay (seconds)" size="small" value={delay} sx={{ width: 160 }} disabled={saving}
         slotProps={{ htmlInput: { inputMode: 'numeric' } }}
         error={!delayValid}
         helperText={delayValid ? `${DELAY.minimum} to ${DELAY.maximum}` : `Enter ${DELAY.minimum} to ${DELAY.maximum}`}

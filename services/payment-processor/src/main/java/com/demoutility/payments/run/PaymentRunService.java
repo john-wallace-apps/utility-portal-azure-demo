@@ -227,10 +227,9 @@ public class PaymentRunService {
 
     private void quarantine(UUID runId, FileRow r, PaymentReason reason, String detail) {
         jdbc.update("""
-                INSERT INTO quarantined_row (run_id, row_number, raw, account_id, amount_raw, reason_code, reason_text, detail)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING""",
-                runId, r.number(), text(r.raw()), text(r.accountIdRaw()), text(r.amountRaw()), reason.name(),
-                reason.text(), detail);
+                INSERT INTO quarantined_row (run_id, row_number, raw, account_id, amount_raw, reason_code, detail)
+                VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING""",
+                runId, r.number(), text(r.raw()), text(r.accountIdRaw()), text(r.amountRaw()), reason.name(), detail);
     }
 
     /** Postgres text refuses U+0000: a NUL in a bank row would fail every re-run (review F6). */

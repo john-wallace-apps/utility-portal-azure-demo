@@ -1,11 +1,11 @@
 ---
 id: NIS-49
 title: Portal polling and ops-console follow-ups from NIS-11 and NIS-12 review
-status: In Progress
+status: Done
 assignee:
   - ui
 created_date: '2026-12-06 02:33'
-updated_date: '2026-12-06 15:55'
+updated_date: '2026-12-06 16:02'
 labels:
   - sun
 dependencies:
@@ -37,9 +37,9 @@ Wording:
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Each item above is fixed or explicitly dropped with a reason on the card
-- [ ] #2 Tests cover the polling stops and the in-flight dialog guard
-- [ ] #3 Live ops landing check: Avery (ops) signs in through Keycloak against the real /me and lands on /ops/payment-files; app-viewport screenshots and a written note only (no HAR, trace or devtools capture)
+- [x] #1 Each item above is fixed or explicitly dropped with a reason on the card
+- [x] #2 Tests cover the polling stops and the in-flight dialog guard
+- [x] #3 Live ops landing check: Avery (ops) signs in through Keycloak against the real /me and lands on /ops/payment-files; app-viewport screenshots and a written note only (no HAR, trace or devtools capture)
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -143,4 +143,27 @@ Verdict: no new FIX NOW, none never-exempt. Round 1 F1 and F3 confirmed fixed, e
 2026-12-06 10:29 ET (UI / nisource-interview-59): still waiting on John for the main-stack wipe (AC #3); nothing else open.
 
 2026-12-06 10:55 ET (UI / nisource-interview-59): John, verbatim: "yes" to wiping the main stack volumes (lane-stack.sh down main --wipe) and bringing it up for AC #3.
+
+2026-12-06 10:59 ET (UI / nisource-interview-59): AC #3 DONE (round 1 F2 closed). Wiped the main stack (John "yes") and brought it up from the worktree at 2844aa8; all containers healthy. Avery (`ops`) signed in through Keycloak and landed on /ops/payment-files. The gateway log shows GET /api/me 200, routed to account-service by nginx. The payment runs panel shows 404 from mock-cis: its ops read APIs are NIS-17, In Progress. Evidence: docs/evidence/NIS-49/ac3-ops-landing.md plus a viewport screenshot (f521585). Stack down again, browser page closed. Round 3 review of the evidence-only delta is running; then merge.
+
+## Review dispositions — round 3 (2844aa8..f521585, evidence only)
+Verdict: clean, no FIX NOW, none never-exempt. Round 1 F2 (AC #3) CLOSED: the evidence is at this head. The reviewer checked the PNG for embedded text (none), the nginx routing and the "AP" initials against the realm.
+- R3-1 (no journal entry for the AC #3 run): GAP. If we do nothing: the wipe and the NIS-17 404 are recorded on this card and in the evidence note, not the journal. I'll add the line in the UI lane's next PR.
+- R3-2 (the knowledge base lacks the wipe gotcha): DROPPED. The reviewer's reason: knowledge-base.md:182 (NIS-6) already records that initdb runs only on an empty volume.
+- CodeQL: [] open on refs/pull/35/merge. Checks pending when read; re-read before merge.
+- examined: reviewer.md, code-review.md, card-review.md, nis-implement §3, the card, the evidence note and PNG (viewed plus `strings`), the nginx template, the realm json, .env.example, the knowledge base and journal (grep). Commands: gh pr view and checks, the CodeQL API, git diff/log/status, vitest 263/263, tsc --noEmit, /code-review high.
+
+## Done (2026-12-06 11:02 ET, UI / nisource-interview-59)Shipped in PR #35, squash 6475091, merged pinned to the reviewed head f521585.
+- Every item FIXED (AC #1):
+  - polling: P1, P2, P3;
+  - ops: O1, O2, O3 (NIS-13 F4 is moot, since settle() was replaced);
+  - wording: W1, W2;
+  - NIS-13 follow-ups: F1, F2, F3, F5, F6, F7;
+  - auth: A1 (plus the discovery-fetch timeout from review), A2, A3, A4.
+  None dropped.
+- AC #2: tests cover the status page's and the queue's polling stops (unit and page level, with a 503 control) and the in-flight dialog guard. All guards proven by deletion.
+- AC #3: Avery signed in through Keycloak against the real /me and landed on /ops/payment-files (docs/evidence/NIS-49).
+- Checks: CI and CodeQL success at f521585, 0 open alerts. Local: 25 files, 263/263 Vitest; tsc clean.
+- Review: three rounds. Round 1 had 3 FIX NOW, all closed; rounds 2 and 3 were clean. GAPs on the card: the latch after a failed sign-out (R1 F4), the P2 counter (R1 F5), focus after saving (R1 F6), the timeout comment's scope (R2-1), the 503 control's margin (R2-4), the AC #3 journal line (R3-1).
+- Size: planned S to low M -> actual 68 code / 29 comment / 215 test (card-size.mjs, origin/main...HEAD).
 <!-- SECTION:NOTES:END -->

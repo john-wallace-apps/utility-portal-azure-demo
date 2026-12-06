@@ -210,6 +210,17 @@ during implementation; group by topic.
   counting them.
 - zsh does not word-split a command held in a variable (`$DC up` is "command not found", exit 127).
   Use bash -c, or an array.
+- **A refusal test must name the guard it expects (NIS-37).** SQLSTATE 23514 is every CHECK, so once a
+  table has several checks, a row built to break one can be refused by another and the test still
+  passes; deleting its own guard then proves nothing. `SchemaFixture.assertRefused(login, sql, state,
+  guard)` compares the constraint (or, for NOT NULL, the column) from PSQLException's
+  ServerErrorMessage. Inline V1 checks are auto-named `<table>_<column>_check`; UNIQUE is `_key`, FK `_fkey`.
+- **Flyway runs every versioned migration before any repeatable one.** A `V2__` that adds a CHECK an
+  old seed value breaks must repair that row itself (NIS-37: `md5(correlation_id)`); the changed
+  `R__seed.sql` re-runs only afterwards. Seed rows the fix corrects use `ON CONFLICT (<key>) DO UPDATE`
+  of just those columns, or a database seeded earlier keeps the old values.
+- To drive an upgrade, put the OLD images on the lane volume first (from the root checkout at main,
+  `--env-file <worktree>/.env`: the root has no .env), then `up --build` the branch.
 
 ## Portal: tests and driving (NIS-10)
 
@@ -299,7 +310,7 @@ during implementation; group by topic.
 
 - **Quarantine reason texts have three holders:** payment-file.md, `PaymentReason.java`, and
   `QUARANTINE_REASON_TEXT` in display.ts. Both copies are tested against the doc's table with the same row
-  pattern (`^\| QUARANTINED \| `CODE` \| text \|$`). A wording change edits all three, or a test fails.
+  pattern (`` ^\| QUARANTINED \| `CODE` \| text \|$ ``). A wording change edits all three, or a test fails.
 - **Intl truncates seconds:** 07:06:43Z formats as "2:06 AM" Eastern. The design's 2:07 rounded.
 - **Bank-file fields are attacker-controlled** (account id, raw amount, file name): render them as React
   text only, and show `amountRaw` raw in mono, so "12O.50" is visibly wrong.
@@ -372,6 +383,15 @@ during implementation; group by topic.
   message itself; that is outside our code.*
 
 
+## Services: the Mock CIS work queue (NIS-17)
+
+- **Retry-forever vs dead-letter in Spring Kafka.** `DefaultErrorHandler.setBackOffFunction((record, e) -> …)` receives the listener's exception WRAPPED in `ListenerExecutionFailedException`; classify by walking the cause chain (`DeadLetters.causedBy`). A BackOff whose `nextBackOff` never returns STOP is never recovered to the DLT. Set `setResetStateOnExceptionChange(true)` so a record that turns from "dependency down" to "poison" gets its 3 attempts.
+- **DLT headers leak.** `DeadLetterPublishingRecoverer` copies the exception message, cause and stack trace into `kafka_dlt-exception-*` headers by default. `excludeHeader(EX_MSG, EX_CAUSE, EX_STACKTRACE)` keeps only the class name (`kafka_dlt-exception-fqcn`).
+- **Postgres quotes rows.** PgJDBC's `logServerErrorDetail` (default true) puts "Failing row contains (…)" into SQLException messages. Turn it off per datasource: `spring.datasource.hikari.data-source-properties.logServerErrorDetail: false`. Proven in WorkQueueLogSafetyTest with a test-only CHECK constraint.
+- **A misrouted URL is a 404 too.** Telling account-service's own not-found from a proxy's 404 needs the body: `application/problem+json` with type `https://demoutility.example/problems/not-found`. Anything else waits instead of dead-lettering.
+- **Proving an authorization guard.** With `.anyRequest().denyAll()` behind the matchers, deleting a matcher still answers 403. Prove the guard by WEAKENING it (drop the role half of AudienceAndRole) and watching the ops-admin-only tests fail.
+- **Cached service tokens in tests.** ServiceTokens caches the client-credentials token; a 401 evicts it, a 403 does not (NIS-47). To exercise a failing token endpoint, answer the lookup with 401 first.
+
 ## Services: service requests, outbox and consumers (NIS-14)
 - **Shared Kafka plumbing is `services/messaging`**: `OutboxRelay` (with an optional `Published` hook run in the
   publish transaction; a hook must be idempotent, because a failed batch rolls back and re-sends rows the broker
@@ -409,3 +429,9 @@ during implementation; group by topic.
   dev and copies nothing into dist. The MSW worker lives there (NIS-38).
 - **chrome-devtools MCP screenshots** save only under the root checkout (its workspace root); write there,
   then `mv` into the worktree's `docs/evidence/` (NIS-38).
+- **Escape in an MUI Dialog test needs focus inside the dialog**: MUI listens for keydown on the modal, not the
+  document. When the clicked button becomes disabled, focus drops to the body, and `{Escape}` reaches nothing,
+  so a deletion proof passes vacuously. Focus an element in the dialog first (NIS-49).
+- **A "no request was sent" check needs a positive settle**: `await act(async () => {})` flushes the effects
+  where queries start, then wait for `queryClient.isFetching() === 0`. Pair it with a control that a screen
+  which DOES fetch is seen by the same settle (guard.test.tsx, NIS-49).

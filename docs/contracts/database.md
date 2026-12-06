@@ -53,7 +53,10 @@ There is one Postgres server, with one schema and one login per owning service (
     wanted (local and the Azure demo). A switch in env turns the seed location on; it is never on in a
     real environment.
 - The seed is one repeatable `R__seed.sql` per service. It is idempotent (`ON CONFLICT DO NOTHING`),
-  so it never blocks a later `V2__`.
+  so it never blocks a later `V2__`. One exception: a named demo row whose values a contract fix
+  corrected uses `ON CONFLICT (<key>) DO UPDATE` of just those columns, so a database seeded earlier
+  gets the fix when the seed re-runs (NIS-37: SR-10311's payload in `account` and `cis`, and its
+  `correlation_id`). A `V2__` that adds a check the old seed broke repairs those rows itself first.
 - Each runtime login owns its tables, so it can run DDL on its own schema (and only there). This is a
   known gap: a separate migration login per service would close it.
 
@@ -61,9 +64,9 @@ There is one Postgres server, with one schema and one login per owning service (
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `service_request` | `id` (`SR-#####`, from sequence `service_request_number`, starting at 10482), `account_id`, `type` (`START`, `STOP`, `MOVE`), `status`, `payload` (jsonb), `correlation_id`, `idempotency_key`, `reject_reason_code`, `reject_reason_text`, `created_at`, `updated_at` | `status` is checked against the API enum `SUBMITTED`, `CHECKED`, `SENT_TO_BILLING`, `CONFIRMED`, `REJECTED`. `(account_id, idempotency_key)` is unique. The reject reason code and text are both set exactly when `status` is REJECTED (the API's `rejection`; its `at` is the REJECTED step's time). |
+| `service_request` | `id` (`SR-#####`, from sequence `service_request_number`, starting at 10482), `account_id`, `type` (`START`, `STOP`, `MOVE`), `status`, `payload` (jsonb), `correlation_id`, `idempotency_key`, `reject_reason_code`, `reject_reason_text`, `created_at`, `updated_at` | `status` is checked against the API enum `SUBMITTED`, `CHECKED`, `SENT_TO_BILLING`, `CONFIRMED`, `REJECTED`. `(account_id, idempotency_key)` is unique. The reject reason code and text are both set exactly when `status` is REJECTED (the API's `rejection`; its `at` is the REJECTED step's time), and the code is one of the API's `RejectReasonCode`. `correlation_id` is the API's `correlationId`, 32 lowercase hex (checked). |
 | `service_request_step` | `request_id`, `step`, `at` | The timeline. `(request_id, step)` is unique. |
-| `activity` | `id`, `account_id`, `kind` (`REQUEST`, `PAYMENT`, `BILL`), `request_id`, `request_type`, `request_status`, `payment_id`, `statement_id`, `amount`, `file_name`, `statement_month`, `occurred_at` | The Overview feed, stored **as data**: the portal owns every display string (NIS-4 D4). Which columns are set depends on `kind` (checked). There is one row per business object; the projection is updated in place. |
+| `activity` | `id`, `account_id`, `kind` (`REQUEST`, `PAYMENT`, `BILL`), `request_id`, `request_type`, `request_status`, `payment_id`, `statement_id`, `amount`, `file_name`, `statement_month`, `occurred_at` | The Overview feed, stored **as data**: the portal owns every display string (NIS-4 D4). Which columns are set depends on `kind` (checked; a `PAYMENT` row needs `payment_id`, `amount` and `file_name`). There is one row per business object; the projection is updated in place. |
 | `outbox` | `id` (the CloudEvents id), `topic`, `key`, `payload` (jsonb), `created_at`, `published_at` | The relay publishes rows where `published_at` is null (indexed). |
 | `processed_event` | `consumer`, `event_id`, `processed_at` | De-duplication. PK (`consumer`, `event_id`). |
 
@@ -76,7 +79,7 @@ There is one Postgres server, with one schema and one login per owning service (
 | `serviceable_area` | `postal_code`, `services` (text[]) | Drives the address check. |
 | `statement` | `id` (`ST-<account id>-<YYYY-MM>`), `account_id` (FK), `statement_month` (`2026-11`), `period_start`, `period_end`, `issued_on`, `amount`, `due_date` | Seeded. `(account_id, statement_month)` is unique. |
 | `payment` | `payment_id` (the bank's id, **PK**), `account_id` (FK), `amount` numeric(12,2) > 0, `paid_on`, `method`, `file_name`, `run_id`, `posted_at` | **The PK on `payment_id` is the guard against double posting.** The API's `postedOn` is `(posted_at AT TIME ZONE 'America/New_York')::date`, the utility's business day of processing (not `paid_on`). `run_id` has no FK, because it points across schemas. |
-| `work_item` | `request_id` (PK), `account_id`, `type`, `payload`, `submitted_at` (the customer's submit time, from the event), `status` (`PENDING`, `CONFIRMED`, `REJECTED`), `received_at`, `decided_at`, `decided_by` (`AUTO` or `CLERK`, the API enum; never a name or user id), `cis_order_number` (`CIS-778201`), `reason_code`, `reason_text` | The confirmation queue. `decided_at` and `decided_by` are set exactly when the item is not PENDING. |
+| `work_item` | `request_id` (PK), `account_id`, `type`, `payload`, `submitted_at` (the customer's submit time, from the event), `status` (`PENDING`, `CONFIRMED`, `REJECTED`), `received_at`, `decided_at`, `decided_by` (`AUTO` or `CLERK`, the API enum; never a name or user id), `cis_order_number` (`CIS-778201`), `reason_code`, `reason_text` | The confirmation queue. `decided_at` and `decided_by` are set exactly when the item is not PENDING. `cis_order_number` is set exactly when CONFIRMED; `reason_code` (one of the API's `RejectReasonCode`) and `reason_text` are both set exactly when REJECTED (the API's `rejection`). |
 | `ops_setting` | `key`, `value` | `auto_confirm`, `auto_confirm_delay_seconds` |
 | `outbox`, `processed_event` | as in `account` | |
 
@@ -88,8 +91,8 @@ sum of its posted payments (John, 2026-12-05). The seeded demo account comes to 
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `payment_run` | `run_id` (uuid, opaque to the API), `file_name` (unique), `received_at`, `started_at`, `finished_at`, `status` (`RUNNING`, `POSTED`, `NEEDS_REVIEW`, `REJECTED`), `status_reason`, `rows_total`, `rows_posted` (NOT NULL, default 0), `rows_quarantined`, `amount_posted` (NOT NULL, default 0) | See the checks below. `rows_total` and `rows_quarantined` are null while RUNNING and on a REJECTED file. |
-| `quarantined_row` | `run_id`, `row_number` (PK together), `raw` (the whole line), `account_id` and `amount_raw` (text, as written in the file), `reason_code` (one of payment-file.md's codes), `reason_text`, `detail` | `detail` holds ops-only context, such as the date a duplicate was first posted. |
+| `payment_run` | `run_id` (uuid, opaque to the API), `file_name` (unique), `received_at`, `started_at` (NOT NULL: set when the run is created), `finished_at`, `status` (`RUNNING`, `POSTED`, `NEEDS_REVIEW`, `REJECTED`), `status_reason`, `rows_total`, `rows_posted` (NOT NULL, default 0), `rows_quarantined`, `amount_posted` (numeric(18,2), NOT NULL, default 0) | See the checks below. `rows_total` and `rows_quarantined` are null while RUNNING and on a REJECTED file. |
+| `quarantined_row` | `run_id`, `row_number` (PK together), `raw` (the whole line), `account_id` and `amount_raw` (text, as written in the file), `reason_code` (one of payment-file.md's codes), `detail` | `detail` holds ops-only context, such as the date a duplicate was first posted. No reason text: the texts live in payment-file.md and the portal's display map, and the API serves `reasonCode` only (NIS-37 dropped the copy). |
 | `outbox`, `processed_event` | as above | |
 
 Checks on `payment_run` (never-exempt class 3: no row lost without an outcome):
@@ -97,7 +100,13 @@ Checks on `payment_run` (never-exempt class 3: no row lost without an outcome):
 - A `POSTED` or `NEEDS_REVIEW` run has every count and `amount_posted`, and
   `rows_posted + rows_quarantined = rows_total`.
 - `POSTED` has no quarantined rows; `NEEDS_REVIEW` has at least one.
-- `REJECTED` needs a `status_reason` (for example `BAD_HEADER`) and may leave `rows_total` and `rows_quarantined` null.
+- `status_reason` is set exactly when the status is `REJECTED`, and is one of the API's `statusReason` values (today only
+  `BAD_HEADER`). A `REJECTED` run may leave `rows_total` and `rows_quarantined` null.
+- `amount_posted` is numeric(18,2), so the total of any run the CIS can post fits (a row is up to numeric(12,2)); a
+  narrower total could overflow after the rows had posted and leave the run `RUNNING` (NIS-37).
+
+The CHECK copies of API enums (`RejectReasonCode` twice, `statusReason`) are tested against
+`contracts/account-api.openapi.yaml`, their one home: a value the API adds without a migration fails db-schema-tests.
 
 **Re-drops and crashes.** Since `file_name` is unique, a re-drop of a **finished** file is reported as
 a duplicate run and never processed again. A run left `RUNNING` by a crash is **resumed under the same

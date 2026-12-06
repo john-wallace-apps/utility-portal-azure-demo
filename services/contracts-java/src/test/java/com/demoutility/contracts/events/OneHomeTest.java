@@ -53,6 +53,27 @@ class OneHomeTest {
     assertThat(values(pay.at("/method/enum"))).isEqualTo(names(PaymentMethod.values()));
   }
 
+  /**
+   * Each reason code with ITS text, not just the two lists in the same order (UI's ask on NIS-17): the
+   * rejected schema's if/then for a code must name exactly that code's customerText, for all four codes.
+   */
+  @Test
+  void eachRejectReasonCodeIsPairedWithItsOwnText() {
+    JsonNode data = Contracts.json("events/service-request.rejected.v1.schema.json").at("/properties/data");
+    java.util.Map<String, String> paired = new java.util.HashMap<>();
+    data.get("allOf").forEach(rule -> {
+      JsonNode code = rule.at("/if/properties/reasonCode/const");
+      JsonNode text = rule.at("/then/properties/reasonText/const");
+      if (code.isTextual() && text.isTextual()) {
+        assertThat(paired.put(code.asText(), text.asText())).as("one rule per code: " + code.asText()).isNull();
+      }
+    });
+    assertThat(paired).hasSize(RejectReasonCode.values().length);
+    for (RejectReasonCode c : RejectReasonCode.values()) {
+      assertThat(paired.get(c.name())).as(c.name()).isEqualTo(c.customerText());
+    }
+  }
+
   private static List<String> values(JsonNode array) {
     assertThat(array.isArray()).as("enum present").isTrue();
     List<String> out = new ArrayList<>();

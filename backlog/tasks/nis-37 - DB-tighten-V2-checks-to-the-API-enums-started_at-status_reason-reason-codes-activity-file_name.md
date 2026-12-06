@@ -3,11 +3,11 @@ id: NIS-37
 title: >-
   DB: tighten V2 checks to the API enums (started_at, status_reason, reason
   codes, activity file_name)
-status: In Progress
+status: Done
 assignee:
   - data
 created_date: '2026-12-05 17:16'
-updated_date: '2026-12-06 15:27'
+updated_date: '2026-12-06 16:12'
 labels:
   - later-ok
 dependencies:
@@ -35,9 +35,9 @@ Fix: one `V2__` per affected schema (about 6 lines), with tests, and the seed pa
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 V2 migrations add the checks; tests refuse each impossible value (guards proven by deletion)
-- [ ] #2 Seeded SR-10311 payload validates as a NewStartRequest
-- [ ] #3 database.md updated; John's word recorded (contract change)
+- [x] #1 V2 migrations add the checks; tests refuse each impossible value (guards proven by deletion)
+- [x] #2 Seeded SR-10311 payload validates as a NewStartRequest
+- [x] #3 database.md updated; John's word recorded (contract change)
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -170,4 +170,32 @@ Running: 15 deletion plants (scratchpad nis37/plants.py). Waiting on John: item 
 - All 4 suites green at the working tree: account-service 99, mock-cis 40, payment-processor 66, db-schema-tests 86.
 - database.md and the payment-processor README are updated.
 - Waiting on John for item 4 (drop reason_text). The recorded run on upd-data waits too: running V2 on that volume and then changing V2 would break Flyway's checksum there.
+
+2026-12-06 11:05 ET (Data, nisource-interview-10): John on item 4: "yes", to "Drop the reason-text column in NIS-37, and send the lanes the 'rebuild your stack' note at merge?". Done: V2 drops it, the processor stops writing it, PaymentReason holds codes only, and its contract test compares codes.
+- Suites after item 4: mock-cis 40, payment-processor 66, db-schema-tests 86, all green.
+- Driven on upd-data (docs/evidence/NIS-37/driven.md): main's account-service first, then the branch. V2 shows success=t in all 3 schemas. SR-10311 is served to Jordan's real token with correlationId a0d0ccba… and meterAccess. A quarantining file ends NEEDS_REVIEW (1 posted, 2 quarantined) and is archived. Stack down.
+- PR #36 at 897d390 (rebased on main; the journal conflict resolved by keeping both). Reviewer round 1 is running.
+- Promised at merge: the roster note to every live lane holder (rebuild; never run a pre-NIS-37 payment-watcher on a V2 volume). Services is told in the PR about the one BillingReadsTest line.
+
+## Review dispositions — round 1 (67dc5cc..897d390), PR #36. Reviewer: the `reviewer` agent type.
+- F1 An old processor image on a V2 volume leaves a run RUNNING (the reason_text drop): GAP. This is John's chosen drop ("yes"). If we do nothing: one stuck run, recovered by re-running the file on the current image; no double post. The roster note goes out at merge.
+- F2 The md5 rewrite touches every non-conforming correlation_id, not only SR-10311: DROPPED. It matches plan item 7, and Trace.idFrom only produces 32 hex.
+- F3 The enum drift test is one-way (an API value removed without a migration stays accepted): GAP. If we do nothing: a code the API dropped can still be stored. database.md's clause already says "a value the API adds". Plan v2 item 14 said compare sets; the build checks acceptance only. Recorded here as the deviation.
+- F4 The journal header's "01:47 ET" is a guess (In Progress was 10:06): DROPPED as a blocker. I'll correct it in NIS-43's PR (next card) rather than spend a review round on one word.
+- F5 NIS-17's PaymentRunsTest applies only payment_ops V1 and inserts reason_text: DROPPED here (outside the range, not broken by this diff). Told to Services for its rebase.
+- CodeQL: java-kotlin and javascript-typescript pass; 0 open alerts on refs/pull/36/merge.
+- CI: success at 897d390 (CI, CodeQL).
+- Reviewer reproduced: the 4 suites green (99/40/66/86).
+- Examined (reviewer's list): the range (26 files) in full; Trace.java, Activity.java, PaymentRunService, ServiceRequestStore and EventConsumers' rejection path, PR #32's work_item writes and PaymentRunsTest fixture; gh pr view/checks, code-scanning alerts, gh pr diff 32, git diff/log/grep, md5 of the old seed value, the four-suite run, /code-review high; the card.
+
+2026-12-06 11:13 ET (Data, nisource-interview-10): Done. PR #36 squash-merged as 82cc5aa (--match-head-commit 897d390).
+Shipped:
+- V2 in each schema. payment_run: started_at NOT NULL; status_reason exactly when REJECTED and in [BAD_HEADER]; amount_posted numeric(18,2). account: correlation_id 32 hex (md5 rewrite of old values); reject code in RejectReasonCode; PAYMENT activity needs file_name. work_item: reason code in the enum; rejection exactly when REJECTED; order number exactly when CONFIRMED. quarantined_row.reason_text dropped.
+- SR-10311 conforms in both seeds (meterAccess, 32-hex correlation id; DO UPDATE).
+- assertRefused names its guard. New refusal tests, a one-way enum drift test, seed conformance, and the column-grant and m/f catalog check.
+- database.md, README, journal and KB updated.
+Checks: CI and CodeQL success at 897d390, 0 open alerts. Local: 99/40/66/86. 15 of 15 guards proven. Driven on upd-data (evidence in the PR).
+Review: 1 round, no FIX NOW. F1 and F3 GAP; F2, F4 and F5 DROPPED.
+Size: planned M -> actual 57 code / 34 comment / 262 test / 2 prose.
+Still owed: the roster note (now), F5 to Services, and the F4 journal time fix in NIS-43's PR.
 <!-- SECTION:NOTES:END -->

@@ -5,6 +5,7 @@ import static com.demoutility.dbschema.SchemaFixture.connect;
 import static com.demoutility.dbschema.SchemaFixture.queryOne;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.demoutility.testsupport.ContractOracle;
 import java.nio.file.Files;
 import java.sql.Connection;
 import java.sql.Statement;
@@ -78,6 +79,24 @@ class SeedTest {
                 .isEqualTo("Jordan");
         assertThat(queryOne("cis_svc", "SELECT decided_by || ' ' || cis_order_number FROM work_item WHERE request_id = 'SR-10311'"))
                 .isEqualTo("AUTO CIS-771093");
+    }
+
+    /**
+     * NIS-37: the demo's seeded request conforms to the API that serves it. The account copy is served as
+     * ServiceRequest.details, the CIS copy as WorkItem.details (both a NewStartRequest), and the
+     * correlationId on the Status page is 32 hex like every live request's.
+     */
+    @Test
+    void theSeededRequestConformsToTheApi() throws Exception {
+        ContractOracle api = ContractOracle.of("account-api.openapi.yaml");
+        assertThat(api.errorsAgainstSchema("NewStartRequest",
+                queryOne("account_svc", "SELECT payload::text FROM service_request WHERE id = 'SR-10311'")))
+                .as("account SR-10311 payload").isEmpty();
+        assertThat(api.errorsAgainstSchema("NewStartRequest",
+                queryOne("cis_svc", "SELECT payload::text FROM work_item WHERE request_id = 'SR-10311'")))
+                .as("cis SR-10311 payload").isEmpty();
+        assertThat(queryOne("account_svc", "SELECT correlation_id FROM service_request WHERE id = 'SR-10311'"))
+                .matches("^[0-9a-f]{32}$");
     }
 
     @Test
