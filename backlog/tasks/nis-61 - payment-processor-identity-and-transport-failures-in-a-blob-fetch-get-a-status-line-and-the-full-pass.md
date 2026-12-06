@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@data'
 created_date: '2026-12-06 05:38'
-updated_date: '2026-12-06 05:53'
+updated_date: '2026-12-06 06:00'
 labels:
   - mon
 dependencies:
@@ -51,4 +51,16 @@ If we do nothing: on Monday, an identity or network failure reads as a bare clas
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-06 00:53 (Data): built, PR #30 at 454de4d, review round 1 running. 66 tests green after clean; 2 guards proven (docs/evidence/NIS-61/proof.md). Size S: 21 code. Next: dispositions, merge, Done, then the Data handoff (John: "1 yes" to this follow-on, then wrap up).
+
+## Review dispositions — round 1 (1b083d8..454de4d)
+Reviewer: the reviewer agent type (Read, Bash, Skill, SendMessage). Never-exempt classes 1–4: nothing from this diff.
+- F1 no test covers a WRAPPED identity failure with a response (RuntimeException <- ClientAuthenticationException 401); the mutation `t == e &&` passed all tests: FIXED in edc3a57. Added the wrapped assertion. Reproduced: the mutation passes the old tests and fails the new one (anHttpFailureOtherThanStorageIsDescribedWithItsStatus:96).
+- F2 two comments say UncheckedIOException where the observed chain is RuntimeException <- IOException: FIXED in edc3a57.
+- F3 no committed test runs fetch failure → second drain → summary → exit 1 end to end: GAP — if we do nothing: a later narrowing of PaymentPass's catch could bring it back unseen. The reviewer ran it end to end (exit 1, summary line printed).
+- F4 the SDK's own com.azure.* loggers print failure messages (identity detail text, error bodies) to the container log: GAP, for NIS-29 to check what the SDK logs in Azure (logging.level.com.azure if needed). Not never-exempt: error detail, not a credential, and not from this diff.
+- F5 b.getStatusCode() when a BlobStorageException has no response: DROPPED (the reviewer's reason: the SDK constructs it with a response; pre-existing line).
+- F6 broad RuntimeException catch, interrupt flag, 200-char cap: DROPPED (the reviewer's reason: chosen in the plan, the safe direction; bounded drain; local watcher; not realistic).
+- CodeQL: 0 open on refs/pull/30/merge after analyze java-kotlin. CI green.
+- examined: the card; reviewer.md; code-review.md; card-review.md; nis-implement §3; the full diff; BlobInbox, InboxRun, PaymentPass, PaymentWatcher's catch, InboxRunTest, Harness fields; the PR body. Ran: the suite (66/0), /code-review high, the CodeQL API, gh pr checks. In a scratch clone: the guard-1 revert, the planted-message control, the top-level-only mutation, and an end-to-end InboxRun → PaymentPass with a failing credential.
+Round 2 next: the delta edc3a57 plus BlobInbox.java and BlobInboxFailureTest.java.
 <!-- SECTION:NOTES:END -->
