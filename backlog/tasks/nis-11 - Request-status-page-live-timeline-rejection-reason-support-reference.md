@@ -1,11 +1,11 @@
 ---
 id: NIS-11
 title: 'Request status page: live timeline, rejection reason, support reference'
-status: UI
+status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05T05:34:51Z'
-updated_date: '2026-12-06 00:29'
+updated_date: '2026-12-06 00:41'
 labels:
   - sun
 dependencies:
