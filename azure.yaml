@@ -10,6 +10,12 @@ infra:
   provider: bicep
   path: infra
   module: main
+hooks:
+  # The job is not an azd service, so azd never sets its *_EXISTS flag: set it once the job exists, so the
+  # next provision keeps the job's deployed image (review F4).
+  postprovision:
+    shell: sh
+    run: azd env set PAYMENT_PROCESSOR_JOB_EXISTS true
 services:
   account-service:
     project: ./services

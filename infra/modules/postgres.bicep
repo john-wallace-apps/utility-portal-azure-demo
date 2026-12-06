@@ -17,6 +17,9 @@ param adminPassword string
 
 param databaseName string = 'utility'
 
+@description('Availability zone, or empty to let Azure pick. B1ms in eastus2 refused an unpinned create on 2026-12-06 (SkuNotAvailable).')
+param availabilityZone string = ''
+
 resource server 'Microsoft.DBforPostgreSQL/flexibleServers@2024-08-01' = {
   name: serverName
   location: location
@@ -27,6 +30,7 @@ resource server 'Microsoft.DBforPostgreSQL/flexibleServers@2024-08-01' = {
   }
   properties: {
     version: '16'
+    availabilityZone: empty(availabilityZone) ? null : availabilityZone
     administratorLogin: adminLogin
     administratorLoginPassword: adminPassword
     authConfig: {

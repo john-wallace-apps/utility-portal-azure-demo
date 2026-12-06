@@ -14,8 +14,8 @@ param tags object
 @description('Principal id per workload name, e.g. {"account-service": "<guid>"}.')
 param principals object
 
-@description('Source hubs keep 1 day (nothing replays further back in the demo); DLTs keep the contract\'s days.')
-param sourceRetentionDays int = 1
+@description('Source hubs keep 7 days (the Standard maximum, no extra cost), so a consumer scaled to zero before NIS-30 loses nothing (review F6). DLTs keep the contract\'s days.')
+param sourceRetentionDays int = 7
 
 var topicsDoc = loadJsonContent('../../contracts/events/topics.json')
 var dlt = topicsDoc.deadLetterSuffix
@@ -24,6 +24,8 @@ var hubs = flatten(map(topicsDoc.topics, t => [
   { name: t.name, retention: sourceRetentionDays }
   { name: '${t.name}${dlt}', retention: topicsDoc.deadLetterRetentionDays }
 ]))
+
+var hubNames = map(hubs, h => h.name)
 
 var grants = concat(
   map(topicsDoc.topics, t => { hub: t.name, workload: t.producer, role: 'eventHubsDataSender' }),
@@ -56,20 +58,14 @@ resource hub 'Microsoft.EventHub/namespaces/eventhubs@2024-01-01' = [for h in hu
   }
 }]
 
-resource grantHub 'Microsoft.EventHub/namespaces/eventhubs@2024-01-01' existing = [for g in grants: {
-  parent: namespace
-  name: g.hub
-}]
-
-resource grant 'Microsoft.Authorization/roleAssignments@2022-04-01' = [for (g, i) in grants: {
+resource grant 'Microsoft.Authorization/roleAssignments@2022-04-01' = [for g in grants: {
   name: guid(namespace.id, g.hub, g.workload, g.role)
-  scope: grantHub[i]
+  scope: hub[indexOf(hubNames, g.hub)] // the one hub; ARM rejects an `existing` copy of a hub this template also creates
   properties: {
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roleIds[g.role])
     principalId: principals[g.workload]
     principalType: 'ServicePrincipal'
   }
-  dependsOn: [hub]
 }]
 
 output namespaceName string = namespace.name

@@ -51,6 +51,7 @@ param cisTokenScope string = ''
 param accountServiceExists bool = false
 param mockCisExists bool = false
 param notificationWorkerExists bool = false
+param paymentProcessorExists bool = false
 
 @description('Replica bounds for the three apps. 0 until NIS-30 deploys the real images (cost; Operator seat), then 1: Kafka consumers must stay up.')
 @minValue(0)
@@ -91,6 +92,7 @@ module resources 'resources.bicep' = {
     accountServiceExists: accountServiceExists
     mockCisExists: mockCisExists
     notificationWorkerExists: notificationWorkerExists
+    paymentProcessorExists: paymentProcessorExists
     appMinReplicas: appMinReplicas
   }
 }

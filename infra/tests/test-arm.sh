@@ -36,13 +36,17 @@ q '[.. | objects | select(has("parameters")) | .parameters | to_entries[] | sele
 # these read the SOURCE. Convention (apps.bicep): one entry per line, `{ name: 'X', value: ... }` or
 # `{ name: 'X', secretRef: ... }`.
 APPS="$ROOT/infra/modules/apps.bicep"
-envlines=$(grep -E "\{ *name: '[A-Z][A-Z0-9_]*'" "$APPS" || true)
+envlines=$(grep -E "name: '[A-Z][A-Z0-9_]*'" "$APPS" || true)
 [ "$(grep -c . <<<"$envlines")" -gt 10 ] || bad "1: found no env entries in apps.bicep (the shape changed: fix this test)"
-grep -vE "(value|secretRef): " <<<"$envlines" | grep . && bad "1: an env entry is not one line with value or secretRef"
+grep -vE "\{ name: '[A-Z][A-Z0-9_]*', (value|secretRef): [^}]*\}" <<<"$envlines" | grep . \
+  && bad "1: an env entry is not one line { name: 'X', value|secretRef: ... } (a multi-line entry escapes these checks)"
 grep -E "name: '[A-Z0-9_]*(PASSWORD|SECRET|KEY)[A-Z0-9_]*'" <<<"$envlines" | grep -v "secretRef: " | grep . \
   && bad "1: a PASSWORD/SECRET/KEY env var is a plain value, not a Key Vault-backed secretRef"
 grep -E "value: '[^']*(AccountKey=|SharedAccessKey|[Pp]assword=)" <<<"$envlines" | grep . && bad "1: an env value holds a key or a password"
 # Container secrets ({name, keyVaultUrl, identity}) are literal: every one is a Key Vault reference.
+# Container secret names are lower-case (dbSecret or 'x-y'); env names are upper-case. A secret with a value,
+# written on one line or several, fails here (review F2).
+perl -0ne "exit 1 if /name:\s*(dbSecret|'[a-z][a-z0-9-]*')\s*,?\s*value:/" "$APPS" || bad "1: a container secret has a value, not a keyVaultUrl"
 SECRETS='[.. | objects | select(has("identity") and has("name") and (has("keyVaultUrl") or has("value")))]'
 q "$SECRETS | length >= 3 and all(has(\"keyVaultUrl\") and (has(\"value\") | not))" \
   || bad "1: a container secret is not a Key Vault reference (or fewer than three found)"
@@ -55,6 +59,10 @@ q "$(nested resources) | .resources[]? // .resources | objects | select(.name? =
   || bad "2: the Azure Service Bus does not pass disableLocalAuth true"
 jq -e '.. | objects | select(.type? == "Microsoft.Resources/deployments") | .properties.parameters.disableLocalAuth.value == false' "$T/dev.json" >/dev/null \
   || bad "2: dev-servicebus.bicep does not pass disableLocalAuth false (the tunnel fallback uses its SAS strings)"
+for f in "$M" "$T/dev.json"; do   # SAS rules with local auth off can never be used (review F9)
+  jq -e '[.. | objects | select(.type? == "Microsoft.Resources/deployments") | .properties.parameters? // {} | select((.queueRules.value // []) | length > 0)] | all(.disableLocalAuth.value == false)' "$f" >/dev/null \
+    || bad "2: a Service Bus with queue rules does not pass disableLocalAuth false"
+done
 q "$(res Microsoft.Storage/storageAccounts) | all(.properties.allowSharedKeyAccess == false and .properties.allowBlobPublicAccess == false and .properties.isHnsEnabled == true)" \
   || bad "2: storage shared key or public access is on, or HNS is off"
 q "$(res Microsoft.ContainerRegistry/registries) | all(.properties.adminUserEnabled == false)" || bad "2: ACR admin user is on"
@@ -85,12 +93,25 @@ grep -qF "'hub', format('{0}{1}', lambdaVariables('t').name, variables('dlt')), 
   || bad "3: a consumer's Send is not on the topic's DLT"
 q "[$EH | .resources | (if type == \"object\" then to_entries | map(.value) else . end)[] | select(.type == \"Microsoft.Authorization/roleAssignments\")] | length > 0 and all(.scope | test(\"Microsoft.EventHub/namespaces/eventhubs\"))" \
   || bad "3: an Event Hubs role assignment is not scoped to one hub"
+# Every grant on its narrowest resource (review F1): a secret, a container, the queue. Only AcrPull (the
+# registry) and the deployer's Secrets Officer (the vault) sit on a whole resource.
+RA='[.. | objects | select(.type? == "Microsoft.Authorization/roleAssignments" and (.properties | type) == "object")]'
+scoped() { # role-id expression fragment, scope fragment, message
+  q "$RA | map(select(.properties.roleDefinitionId | contains(\"$1\"))) | length > 0 and all(.scope | contains(\"$2\"))" || bad "3: $3"
+}
+scoped "roleIds').keyVaultSecretsUser" "Microsoft.KeyVault/vaults/secrets'" "a Key Vault Secrets User grant is not on one secret"
+scoped "roleIds').storageBlobDataContributor" "blobServices/containers'" "a Blob Data Contributor grant is not on one container"
+scoped "variables('sbGrants')" "Microsoft.ServiceBus/namespaces/queues'" "a Service Bus grant is not on the queue"
+q "$RA | map(select(.scope | test(\"Microsoft.ContainerRegistry/registries'|Microsoft.KeyVault/vaults'\"))) | all(.properties.roleDefinitionId | test(\"acrPull|keyVaultSecretsOfficer\"))" \
+  || bad "3: a grant other than AcrPull or the deployer's Secrets Officer on a whole registry or vault"
 q "[.. | objects | select(.type? == \"Microsoft.Authorization/roleAssignments\") | .scope? // \"\"] | map(select(test(\"Microsoft.EventHub/namespaces'\"))) | length == 0" \
   || bad "3: a role assignment at Event Hubs namespace scope"
 
 # --- 4. blast radius and cost
 q "$(res Microsoft.Resources/resourceGroups) | length == 1 and (.[0].name | test(\"^\\\\[format\\\\('rg-upd-app-\\\\{0\\\\}'\"))" \
   || bad "4: the resource group is not rg-upd-app-<env> (rg-upd-dev holds the fallback's Service Bus)"
+q "$(res Microsoft.App/jobs) | all(.properties.template.containers[0].image | contains(\"paymentProcessorExists\"))" \
+  || bad "4: the job's image is not kept on re-provision (a placeholder job exits 0 and posts nothing)"
 q "$(res Microsoft.App/containerApps) | all(.properties.template.scale.maxReplicas == 1)" || bad "4: an app may scale past one replica"
 q '.parameters.appMinReplicas.maxValue == 1 and .parameters.appMinReplicas.defaultValue == 0' || bad "4: min replicas not 0 by default and capped at 1"
 q "$(res Microsoft.EventHub/namespaces) | all(.sku.capacity == 1 and .properties.isAutoInflateEnabled == false)" || bad "4: Event Hubs not capped at 1 TU"

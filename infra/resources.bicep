@@ -27,6 +27,7 @@ param cisTokenScope string
 param accountServiceExists bool
 param mockCisExists bool
 param notificationWorkerExists bool
+param paymentProcessorExists bool
 param appMinReplicas int
 
 var token = uniqueString(subscription().id, environmentName, location)
@@ -212,7 +213,7 @@ module storage 'modules/storage.bicep' = {
 module postgres 'modules/postgres.bicep' = {
   name: 'postgres'
   params: {
-    serverName: 'psql-upd-${token}'
+    serverName: 'pg-upd-${token}' // psql-upd-<token> is held by a failed create (2026-12-06)
     location: location
     tags: tags
     adminPassword: postgresAdminPassword
@@ -247,6 +248,7 @@ module apps 'modules/apps.bicep' = {
     accountServiceExists: accountServiceExists
     mockCisExists: mockCisExists
     notificationWorkerExists: notificationWorkerExists
+    paymentProcessorExists: paymentProcessorExists
     minReplicas: appMinReplicas
   }
   // An app's first revision reads its secret and pulls its image with its identity: the grants come first.

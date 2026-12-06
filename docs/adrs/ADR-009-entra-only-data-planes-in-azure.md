@@ -28,6 +28,7 @@ The table below is the one home; architecture.md §4 points here.
 | any service to **Postgres** | Password, its own login (`account_svc`, `cis_svc`, `payment_svc`), from a Key Vault secret reference. Never the admin (ADR-005). | NIS-34's bootstrap sets each login's password from Key Vault on every run |
 | any workload to **Key Vault** | Entra, managed identity | Secrets User on its own secret only |
 | any workload to **ACR** | Entra, managed identity; admin user off | AcrPull |
+| any workload to **Application Insights** | `APPLICATIONINSIGHTS_CONNECTION_STRING` as a plain setting: the one named exemption to "no connection strings in app settings". It is an ingestion key, not a credential (Microsoft documents it as non-secret), and its name is outside `test-arm.sh`'s PASSWORD/SECRET/KEY check. | write telemetry only |
 | caller to **account-service / mock-cis HTTP** | Entra JWT (NIS-26), validated by each service itself | Audience and role per architecture §5 |
 
 - **Kafka:** the Azure OAuth callback is added once, in `services/messaging` (NIS-60). Its settings come
