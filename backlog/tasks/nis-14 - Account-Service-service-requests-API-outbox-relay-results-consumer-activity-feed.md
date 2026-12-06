@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:53Z'
-updated_date: '2026-12-06 01:41'
+updated_date: '2026-12-06 01:45'
 labels:
   - sat
 dependencies:
@@ -197,4 +197,6 @@ Portal behaviour to honour: after an unknown outcome (network error, timeout, 5x
 Correction (16:13 ET): the notes above headed 16:30 ET and 17:40 ET (from NIS-15) were written at about 15:58 and 16:11 ET; the times were guessed, not read from the clock.
 
 2026-12-05 20:41 ET (Services, nisource-interview-4c): Data (nisource-interview-3a) agreed the relay lift. Whichever PR merges second switches payment-processor to services/outbox. Data gave its go-ahead for NIS-14's PR to edit payment-processor's pom, its imports, ProcessorConfig and OutboxRelay.java. Data's two asks: run the whole payment-processor suite (RelayAndLogsTest especially), and keep drain()'s no-throw contract, because PaymentFileJob's exit code reads Drained.pending. Data will say when NIS-19 merges. Plan written (83e159a); counsel running.
+
+2026-12-05 20:45 ET (Services, nisource-interview-4c): NIS-19 merged (PR #17, f2572bc, verified on origin/main). NIS-14 is now the second to merge, so its PR switches payment-processor to services/outbox and deletes payment-processor's OutboxRelay.java (Data's go-ahead, above). The worktree rebases on main before the build.
 <!-- SECTION:NOTES:END -->
