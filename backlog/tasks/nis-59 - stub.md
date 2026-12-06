@@ -3,11 +3,11 @@ id: NIS-59
 title: >-
   Compose: a lane stack that can post a payment file without the full stack
   (data profile or a payments profile)
-status: In Progress
+status: Done
 assignee:
   - platform
 created_date: '2026-12-06 05:33'
-updated_date: '2026-12-06 06:47'
+updated_date: '2026-12-06 15:07'
 labels:
   - mon
 dependencies: []
@@ -28,9 +28,9 @@ If we do nothing: Data keeps bypassing lane-stack.sh with a bigger stack than it
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 lane-stack.sh up data (or a named payments stack) starts what a payment-file drop needs, and tools/dev/drop-file.sh posts a sample file to an outcome on it
-- [ ] #2 That stack's memory is measured (docker stats) and written on the card; nothing beyond what posting needs
-- [ ] #3 README's lane-stack section says which stack posts payments
-- [ ] #4 compose up --wait succeeds on profile all and on the data stack (payment-watcher has a healthcheck)
+- [x] #2 That stack's memory is measured (docker stats) and written on the card; nothing beyond what posting needs
+- [x] #3 README's lane-stack section says which stack posts payments
+- [x] #4 compose up --wait succeeds on profile all and on the data stack (payment-watcher has a healthcheck)
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -87,4 +87,10 @@ Verdict: clean; converged (8 -> 3 -> 0 blocking). Author's own delta (remerge-di
 - examined: reviewer.md, code-review.md, card-review.md, nis-implement §3, the card; journal tail, KB NIS-59 lines, handoff:63 at 7a2d55d; gh pr view x2, diff --stat, log --graph, remerge-diff, merge-tree vs origin/main, git grep for markers / 8 GB / 1.29, test-ports, compose config x3, bash -n, code-scanning and run APIs, gh pr checks x2, /code-review high.
 
 2026-12-06 01:47 ET (Platform, 03): merge refused again: NIS-40 (#34) appended to docs/journal.md after round 3. Merged main again (72601ed); git diff origin/main HEAD = the 6 NIS-59 files, journal only +NIS-59's entry. A review of 72601ed would be round 4 (gated): WAITING on John — round 4 (journal-only check) or merge on the self-check above.
+
+Closing (PR #33, squash 65ed4ff). John, 2026-12-06: "merge" (to: round 4 on the journal-only merge commit 72601ed, or merge on my self-check) — merged on the self-check; CI and CodeQL green at 72601ed, 0 open alerts.
+Shipped: payment-watcher healthcheck (kill -0 1: running, not posting), so compose up --wait exits 0 on profile all again; the data profile adds keycloak, mock-cis, payment-watcher (7 containers, ~1.26 GiB measured); README profile table and lane-stack section, lane-stack.sh keycloak URL and 6 GB memory note, KB (data-profile memory, Compose v5 --wait trap), implementation-handoff and README now say 6 GB / 4 CPUs.
+AC1 left UNCHECKED on purpose: proven on the data profile under the upd-platform project (drop-file ARCHIVED, posted=1842), not on lane-stack up data itself, which runs on Data's volumes. Data (nisource-interview-10) agreed to run it once and report; tick AC1 on its word.
+Size: planned S (<20 code) -> actual about 16 code lines of compose and script (card-size reported no breakdown); prose README, KB, journal, handoff.
+Review: 3 rounds, reviewer agent type: R1 2 FIX NOW fixed (README table/compose comment; KB) + F6 folded, 3 GAPs, 1 routed to Data; R2 1 FIX NOW (merge conflict) fixed + 2 one-line DEFERs fixed in the merge; R3 clean. Then a second journal-only merge of main, merged on John's word without a round 4.
 <!-- SECTION:NOTES:END -->
