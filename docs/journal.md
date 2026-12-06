@@ -291,4 +291,4 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
 - Issues: my plan's time stamp was guessed (corrected on the card); the double-click ref proved redundant by deletion and was removed.
 
 ## 2026-12-05 21:29 ET · NIS-45 (lanes.md: Services row gets service-security and test-support)
-- Platform (nisource-interview-7a, picked up from 6a). Added services/service-security/ and services/test-support/ to the Services row; also services/db-schema-tests/ (NIS-6, Data) to the Data row, found unowned while planning.
+- Platform (nisource-interview-7a, picked up from 6a). Added services/service-security/ and services/test-support/ to the Services row; also services/db-schema-tests/ (NIS-6, Data) to the Data row, found unowned while planning; and the Maven wrapper and .dockerignore to the Services shared clause (counsel: Architect).
