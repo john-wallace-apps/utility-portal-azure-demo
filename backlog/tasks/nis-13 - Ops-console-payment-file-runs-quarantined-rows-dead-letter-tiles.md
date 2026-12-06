@@ -1,11 +1,11 @@
 ---
 id: NIS-13
 title: 'Ops console: payment file runs, quarantined rows, dead-letter tiles'
-status: In Progress
+status: Done
 assignee:
   - ui
 created_date: '2026-12-05T05:34:52Z'
-updated_date: '2026-12-06 02:55'
+updated_date: '2026-12-06 02:57'
 labels:
   - sun
 dependencies:
@@ -26,9 +26,9 @@ The Admin screen from the design, on `/api/ops/payment-runs`, `/quarantine` and 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Runs table, KPI tiles and quarantined rows match the design
-- [ ] #2 Reason texts match docs/contracts/payment-file.md exactly
-- [ ] #3 Screenshot in the PR
+- [x] #1 Runs table, KPI tiles and quarantined rows match the design
+- [x] #2 Reason texts match docs/contracts/payment-file.md exactly
+- [x] #3 Screenshot in the PR
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -171,7 +171,7 @@ changed:
 - kind: test · else: nobody · seat: counsel-risk · ops-admin control on the pinned payment-files test
 - kind: risk · else: code review · seat: counsel-security · file fields rendered as plain text, a literal-markup test
 became: nothing
-counsel paid: <written at Done>
+counsel paid: the user advocate's RUNNING and null states and the security seat's plain-text rendering shaped the build and each has a test; the Investigator's 2:06 fact kept the tile test right; the Architect's three-way text test failed on the design's wording, as intended. The REJECTED-tile dashes the counsel asked for were missed in the build (review F2, to NIS-49).
 
 2026-12-05 21:50 ET (UI / nisource-interview-e2): built and driven; PR #23 open at 7bf4cf1; reviewer round 1 running.
 - Proofs by deletion:
@@ -194,4 +194,11 @@ counsel paid: <written at Done>
 - CodeQL: 0 open alerts on refs/pull/23/merge; both analyses passed.
 - Checks: all green at 7bf4cf1 (portal, services, stack, tools, analyze ×2, CodeQL).
 - examined: display.ts and quarantineReasons.test.ts in full, ops/queries.ts, PaymentRunsPage and its test, panels.tsx, guard.test.tsx, routes.tsx, the PlaceholderPage deletion, the journal and knowledge-base diffs, the screenshot, payment-file.md's reason table and "Run status", the contract's PaymentRun, QuarantinedRow and DeadLetterSummary schemas and three ops paths, QueryPanel 404, queryClient defaults, the card, the PR body. Commands: gh pr view and checks, the CodeQL API, git diff, npm test 230, typecheck, two deletion proofs (guard 9 failed; AC #2 1 failed), a rejected-run probe, 12 guard runs, /code-review high. Not run: npm run build (the author ran it; CI portal job green).
+
+## Closing (2026-12-05 21:56 ET, UI / nisource-interview-e2)
+Shipped in PR #23, squash 4a67e8f: the payment file runs screen, with four tiles, the recent-files table, the newest run's quarantined rows (payment-file.md texts, tied to the doc and the API enum by a test), and RUNNING, null and empty states. Bank-file fields render as plain text. OPS_SCREENS pins every ops route in the guard test. PlaceholderPage is deleted. It runs on the contract's mocks until NIS-17.
+The live ops landing check moved to NIS-49, with a dependency on NIS-14 (John, "1. yes").
+Size: planned M -> actual 215 code / 17 comment / 142 test.
+Review: 1 round, clean (no FIX NOW). Seven GAPs to NIS-49, including F2: a REJECTED newest run's tiles.
+Checks: CI and CodeQL green at 7bf4cf1; 0 open alerts.
 <!-- SECTION:NOTES:END -->
