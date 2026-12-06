@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:54Z'
-updated_date: '2026-12-06 05:25'
+updated_date: '2026-12-06 05:44'
 labels:
   - sun
 dependencies:
@@ -25,7 +25,7 @@ ordinal: 6000
 Blocks: NIS-23.
 Lane: Services. Risk flag: flagged. Counsel: yes. Plan on this card before code.
 
-ADR-007. Consume `service-request.requested.v1` into `cis.work_item` (idempotent). Ops endpoints to list, confirm and reject (role ops-admin); each decision publishes the result through an outbox. Auto-confirm scheduler with the configured delay. Ops settings, payment-runs and quarantine read endpoints (reading payment_ops), dead-letter summary.
+ADR-007. Consume `service-request.requested.v1` into `cis.work_item` (idempotent). Ops endpoints to list, confirm and reject (role ops-admin); each decision publishes the result through an outbox. Auto-confirm scheduler with the configured delay. Ops settings, payment-runs and quarantine read endpoints (reading payment_ops). The dead-letter summary moved to NIS-57 (John, 2026-12-06).
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
@@ -212,4 +212,21 @@ ADR-007. Consume `service-request.requested.v1` into `cis.work_item` (idempotent
 changed: order number derived (no V2); notifyEmail from the event; problem-type 404 discrimination; token failures transient; cause-unwrapping classifier; class-4 hardening (driver detail, exception messages, DLT headers); guard proof by weakening; cross-decision tests; per-item auto-confirm; cut line.
 became: plan v2.
 counsel paid: yes. Two never-exempt leaks and a classifier that would have dead-lettered every outage were found before code.
+
+2026-12-06 00:28 ET (Services, nisource-interview-60), John's words on the counsel's two questions:
+- "1. yes" to "Split the dead-letter summary into its own card after NIS-18?" Carded as NIS-57 (ops dead-letter summary; depends on NIS-17, NIS-18). The description above is narrowed to match.
+- "2. yes" to "Fix the two customer-data leaks in this card, and card the same database-setting fix for account-service and payment-processor at high?" In this card: logServerErrorDetail=false (mock-cis), cause-free lookup exceptions, DeadLetters dropping the exception headers. Carded as NIS-58 (driver detail off in account-service and payment-processor), high.
+Next: build plan v2 in spine order (consumer, lookup, decide, publisher; then settings and auto-confirm; then the payment-ops reads).
+
+2026-12-06 00:36 ET (Deploy, nisource-interview-a4, from NIS-25 counsel; John agreed 2026-12-06 "2. yes"). In Azure, account-service and mock-cis get EXTERNAL ingress, because APIM Consumption has no VNet and can't reach internal-only apps. AC #5's "internal ingress only" for account-service /internal/** becomes: reachable on the public FQDN, guarded by the account-internal audience and role check, which the service already tests. ACCOUNT_SERVICE_INTERNAL_URL is still account-service's environment-internal FQDN, never APIM. Also: infra/dev-servicebus.bicep will pass disableLocalAuth: false explicitly (NIS-25 splits that parameter out of the module). If you add a Listen rule there, rebase on NIS-25's PR or keep that line.
+
+2026-12-06 00:44 ET (Services, nisource-interview-60), build progress on branch NIS-17-mock-cis-work-queue (wt/NIS-17), not yet pushed.
+- Built: DeadLetters overload plus header exclusion; AccountLookup with LookupUnavailable/Refused; RequestConsumer; WorkQueue (decide once) with ResultEvents; AutoConfirm; OpsSettings; OpsController; PaymentRunsController; MessagingConfig; pom; application.yml; compose (Platform's word); OneHomeTest pairing.
+- RequestConsumerTest 11/11 green on Testcontainers Kafka. Decision, OpsSecurity, PaymentRuns and WorkQueueLogSafety tests are written and compile. Paused: the Coordinator asked every lane to hold Docker suites while John restarts Docker.
+- Small additions to plan v2, recorded here (none changes a contract):
+  (1) The result event's traceparent continues the customer's trace. The requested event's traceparent is kept in work_item.payload under "traceparent", stripped from every ops response; the span comes from the event id, so a re-send is byte-identical.
+  (2) The transient retry steps come from env LOOKUP_RETRY_MS, default 1000,10000,60000 (events.md); tests use 200,400,800.
+  (3) The lookup stub is WireMock, as in account-service's tests, not a JDK HttpServer.
+  (4) NOT DOING: the traceparent RESPONSE header the contract asks of every response. No service sets it yet; NIS-22 (OTel agent) owns it. If we do nothing: ops responses lack the header until NIS-22.
+  (5) Out-of-range limit is clamped to 1-50 (the ops reads have no 400 in the contract); an unknown status is 400 (bad-request problem).
 <!-- SECTION:NOTES:END -->

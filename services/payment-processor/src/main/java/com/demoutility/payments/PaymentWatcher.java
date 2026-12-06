@@ -44,7 +44,7 @@ public class PaymentWatcher implements ApplicationRunner {
             try {
                 pollOnce();
             } catch (RuntimeException e) {
-                log.warn("watcher: poll failed ({})", e.getClass().getSimpleName());
+                log.warn("watcher: poll failed ({})", BlobInbox.describe(e));
             }
             try {
                 Thread.sleep(interval);

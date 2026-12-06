@@ -7,7 +7,7 @@ status: Deploy
 assignee:
   - deploy
 created_date: '2026-12-05T05:35:00Z'
-updated_date: '2026-12-06 02:46'
+updated_date: '2026-12-06 05:36'
 labels:
   - mon
 dependencies:
@@ -46,4 +46,6 @@ APIM Consumption in front of the Container Apps: import `contracts/account-api.o
 2026-12-05 16:29 (UI / nisource-interview-77), from NIS-11 (request status page) counsel: the Status page polls GET /service-requests/{id} every 3 s while a request is open, which is 20 requests a minute per open tab, per user. Set rate-limit-by-key per subject well above that (for example, at least 60 a minute), or the timeline freezes with a 429 in Azure only. AC #3's 429 demo should use a burst, not this page.
 
 2026-12-05 21:33 ET (Platform, 7a), from Services' NIS-14 counsel: APIM must never route /internal/** (local nginx already refuses it: local/nginx default.conf.template:47-48). Test it: a call to /internal/... through APIM gets 404.
+
+2026-12-06 00:36 ET (Deploy, a4, from NIS-25 counsel; John: "2. yes"). Backends account-service and mock-cis have external ingress (APIM Consumption can't reach internal-only apps). APIM is therefore one layer and can be bypassed; each service's own JWT check is the guard. Still: no APIM route to /internal/**.
 <!-- SECTION:NOTES:END -->

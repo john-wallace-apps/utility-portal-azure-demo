@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05 17:39'
-updated_date: '2026-12-06 05:25'
+updated_date: '2026-12-06 05:40'
 labels:
   - sat
 dependencies:
@@ -99,4 +99,23 @@ Reviewer: the `reviewer` agent type. Verdict: no FIX NOW, F1 ESCALATED (never-ex
 - CodeQL: no open alerts on refs/pull/27/merge. #5 (js/missing-origin-check, public/mockServiceWorker.js) is still open on main and should close on merge.
 - CI at 62bfc90: services, portal, tools, stack, both analyze jobs and CodeQL all SUCCESS.
 - examined: the full diff; apps/portal/src/auth/{oidcClient,returnTo,useSession}.ts, api/client.ts, pages/AuthCallbackPage.tsx, main.tsx, vite.config.ts, package.json; the oidc-client-ts dist (signinSilent, _useRefreshToken, _signoutStart); the card, the PR body, NIS-25/26/28. Commands: gh pr view, git diff, npm test, tsc -b, vite build plus a positive control, 10 guard deletions in a scratch clone, CodeQL GETs, /code-review high. Not run: a live dev-server check (permission denied); F1 end to end against a real IdP.
+
+## Review dispositions — round 2 (62bfc90..a245cc8)
+- F1 (class 4, CONFIRMED by the reviewer against the real oidc-client-ts): the library's automaticSilentRenew timer calls signinSilent outside `inFlight`, so sign-out cannot wait for it, and a renewal landing after removeUser leaves a live token stored. FIXED in the next commit: `automaticSilentRenew: false`. Every renewal is now on demand through renewUser(), which sign-out awaits. Nothing is lost: each API call reads currentUser() first, which renews an expired user, and a 401 renews too. This also removes the plan's NOT DOING item about the timer racing on-demand renewal. Test: the settings carry automaticSilentRenew false. Deleting the line fails it (1 failed, 11 passed). 242/242 Vitest, tsc clean.
+- F2: renewUser() passes no timeout, so signinSilent's fetch is unbounded, and a sign-out during a stalled renewal waits on it. GAP. If we do nothing: rarely, a Sign out click does nothing until the browser gives up on the connection. The fix is one line (`signinSilent({ silentRequestTimeoutInSeconds: 10 })`); it is in the NIS-49 follow-ups note below.
+- Inner 1 (a renewal started during sign-out): DROPPED. The reviewer's real-library test: nothing but microtasks between `await inFlight` and removeUser, and a later renew finds no refresh token. The timer half is F1.
+- Inner 3 (test covers only a renewal started before signOut): DROPPED. The reviewer's reason: as inner 1; the deletion proof holds.
+- Inner 4 (sign-out never revokes the refresh token): pre-existing, outside the range. GAP. If we do nothing: a refresh token stolen before sign-out stays usable until the IdP session logout revokes it, which Keycloak's end-session already does.
+- Routed (pre-existing): renew() with no stored user falls back to the iframe silent sign-in on /auth/callback (silent_redirect_uri defaults to redirect_uri), with prompt=none, and AuthCallbackPage's handling is untested. GAP, noted for NIS-49. If we do nothing: a 401 with nobody signed in loads a hidden callback iframe before the redirect to sign-in.
+- CodeQL: none open on refs/pull/27/merge (analysis on merge 377cf06 covers a245cc8). CI at a245cc8: all green.
+- examined: range 62bfc90..a245cc8 (18 lines); oidcClient.ts, oidcClient.test.ts, api/client.ts; oidc-client-ts 3.5.0 dist (signinSilent, _useRefreshToken, fetchWithTimeout, removeUser, the silent_redirect_uri default); the card, reviewer.md, code-review.md, card-review.md. Commands: gh pr view, git diff, vitest 241/241, tsc -b, the deletion proof plus two real-library race tests in the scratch clone, the CodeQL GETs, gh pr checks, /code-review high. Not run: the timer race in a browser against Keycloak. Not read: nis-implement §3.
+
+## Review dispositions — round 3 (a245cc8..a6e5f46)
+- F1 (the knowledge base still said the library timer runs): FIXED in 0d3a7a2. Prose only, so no verifying round is owed (skip declared). Journal half: DROPPED, since the journal is summary level and has the NIS-38 entry.
+- F2 (class 4 if reachable, CONFIRMED at library level, PLAUSIBLE in the app): a currentUser() started in the SAME task as signOut() reads the expired user during sign-out's microtasks, so its renewal is not awaited and stores a token after removeUser. Real-library test: signout-first and current-first both left NEW-ACCESS; the later-task control passed. The reviewer found no same-task trigger in the app (both sign-out triggers are click handlers; refetches run in earlier tasks). Turning the timer off makes the precondition (an expired user with a refresh token in storage) common. Fix: about 3 lines, a `signingOut` flag set synchronously, with renewUser() resolving null while it is set. PUT TO JOHN: a fix now needs review round 4, a gated step.
+- F3 (an idle tab loses its session at Keycloak's 2 h SSO idle timeout now that the timer is off): PUT TO JOHN with F2. The fix is proactive renewal on `addAccessTokenExpiring` through renewUser(), which sign-out awaits. If we do nothing: a portal tab left open over 2 h before the demo needs a full sign-in.
+- F4 (renew() with no refresh token falls back to the callback iframe): DROPPED, already a GAP on NIS-49 (A2).
+- CodeQL: none open on refs/pull/27/merge (analysis on merge 79e1bf4). CI at a6e5f46: green except analyze (java-kotlin) pending when read.
+- examined: range a245cc8..a6e5f46. Read: oidcClient.ts and its test, api/client.ts, useSession.ts, AccountMenu.tsx:34, StatusPages.tsx:33, queryClient.ts, the test setup and server, the oidc-client-ts dist (constructor, automaticSilentRenew), demo-utility-realm.json, knowledge-base.md:362-374, the journal entry, the process docs. Ran: the deletion proof, a positive control, a real-library race test (scratch nis38-r3), Vitest 242/242, tsc -b, the CodeQL GETs, gh pr checks, /code-review high.
+2026-12-06 00:40 ET (UI / nisource-interview-59): waiting on John: fix round 3 F2+F3 with a round 4 (gated), or merge and card them high.
 <!-- SECTION:NOTES:END -->

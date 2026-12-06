@@ -344,6 +344,12 @@ during implementation; group by topic.
 - Azure SDK: pin `azure-storage-blob`/`azure-identity` at the azure-sdk-bom's versions rather than importing
   the BOM, so Boot keeps managing Jackson, Netty and Reactor. `BlobServiceClientBuilder` logs "Invalid
   connection string." at ERROR (without the value) before throwing.
+  *Corrected (NIS-52): Boot does NOT keep Netty consistent. azure-core-http-netty 1.17.0 is built on Netty
+  4.2 and pulls 4.2 jars (netty-codec-base, http3, QUIC) beside Boot's 4.1 pins; the SDK warns
+  "azure-netty-version … mismatch" at startup. Exclude azure-core-http-netty and use
+  azure-core-http-jdk-httpclient (java.net.http): no Netty in the image.*
+- Log a storage failure as `BlobStorageException status=<n> code=<ErrorCode>` (BlobInbox.describe), never
+  the exception's message: it quotes the request URL, which can carry a SAS token (NIS-52).
 
 
 ## Services: service requests, outbox and consumers (NIS-14)
