@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05 21:08'
-updated_date: '2026-12-06 02:34'
+updated_date: '2026-12-06 02:36'
 labels:
   - sat
 dependencies: []
@@ -59,4 +59,14 @@ Counsel: rules mode (counsel.md: every docs/process/** change), core four on the
 changed: + wrapper/.dockerignore line. became: four path additions in two rows. counsel paid: one in-scope gap closed; ceremony was heavy for a 2-line change.
 
 2026-12-05 21:34 ET (7a): Services (NIS-14) asked for services/messaging/ (its new shared Kafka module) in the Services row; added in a local commit, pushed after review round 1 so round 2 covers it. Agreed with Services: they leave lanes.md out of NIS-14.
+
+## Review dispositions — round 1 (ede383d..fb47c4c)
+Reviewer: `reviewer` agent type. Verdict: no FIX NOW.
+- F1 architecture.md §8 also tags services/ modules with lanes (a second holder; the plan's "no other file" premise was wrong: grep was for "Owns (paths)" only): FIXED — §8 now names lanes.md as the one home and its tags a guide (28820dc). Small, removes the second holder, and round 2 was needed anyway for 8000f2d.
+- F2 mvnw/.mvn/.dockerignore under "shared:" have no stated edit rule (the parenthetical covers module/COPY lines): GAP — if we do nothing: a wrapper bump may go in without Services being asked; CI builds the whole reactor and catches breakage.
+- F3 Data's payment-processor depends on service-security, now Services-only: DROPPED — counsel Risk priced it (fails closed, idempotent rerun); CI reactor build tests payment-processor on any service-security change.
+- F4 counsel evidence lists a non-existent setup/ and misses unowned root files: GAP — correction: no setup/ exists; unowned root files are .env.example, .gitignore, .nvmrc, dev-practices.json (plus docs/ outside docs/process/, backlog/). If we do nothing: a later ownership audit starts from a slightly wrong list.
+- CodeQL: 0 open alerts on refs/pull/22/merge (java-kotlin, javascript-typescript analyses results=0). CI all green at fb47c4c.
+- examined: range origin/main...fb47c4c, 7 files +244/-2; lanes.md and journal diff; the 5 counsel reports; the card; reviewer.md, code-review.md, card-review.md; nis-implement §3; lanes.md 14-18; counsel.md 38,41; services/pom.xml modules; services/.dockerignore; architecture.md §8; gh pr view 22; git diff --stat/--numstat; ls -a services; grep for lanes.md parsers (none); git ls-tree fb47c4c; CodeQL alerts/analyses (GET); /code-review high. Not run: test suites (none apply).
+Round 2 covers fb47c4c..2e0c6b5: 8000f2d (services/messaging/ for Services, NIS-14) and 28820dc (F1 fix).
 <!-- SECTION:NOTES:END -->
