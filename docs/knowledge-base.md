@@ -364,6 +364,15 @@ during implementation; group by topic.
   message itself; that is outside our code.*
 
 
+## Services: the Mock CIS work queue (NIS-17)
+
+- **Retry-forever vs dead-letter in Spring Kafka.** `DefaultErrorHandler.setBackOffFunction((record, e) -> …)` receives the listener's exception WRAPPED in `ListenerExecutionFailedException`; classify by walking the cause chain (`DeadLetters.causedBy`). A BackOff whose `nextBackOff` never returns STOP is never recovered to the DLT. Set `setResetStateOnExceptionChange(true)` so a record that turns from "dependency down" to "poison" gets its 3 attempts.
+- **DLT headers leak.** `DeadLetterPublishingRecoverer` copies the exception message, cause and stack trace into `kafka_dlt-exception-*` headers by default. `excludeHeader(EX_MSG, EX_CAUSE, EX_STACKTRACE)` keeps only the class name (`kafka_dlt-exception-fqcn`).
+- **Postgres quotes rows.** PgJDBC's `logServerErrorDetail` (default true) puts "Failing row contains (…)" into SQLException messages. Turn it off per datasource: `spring.datasource.hikari.data-source-properties.logServerErrorDetail: false`. Proven in WorkQueueLogSafetyTest with a test-only CHECK constraint.
+- **A misrouted URL is a 404 too.** Telling account-service's own not-found from a proxy's 404 needs the body: `application/problem+json` with type `https://demoutility.example/problems/not-found`. Anything else waits instead of dead-lettering.
+- **Proving an authorization guard.** With `.anyRequest().denyAll()` behind the matchers, deleting a matcher still answers 403. Prove the guard by WEAKENING it (drop the role half of AudienceAndRole) and watching the ops-admin-only tests fail.
+- **Cached service tokens in tests.** ServiceTokens caches the client-credentials token; a 401 evicts it, a 403 does not (NIS-47). To exercise a failing token endpoint, answer the lookup with 401 first.
+
 ## Services: service requests, outbox and consumers (NIS-14)
 - **Shared Kafka plumbing is `services/messaging`**: `OutboxRelay` (with an optional `Published` hook run in the
   publish transaction; a hook must be idempotent, because a failed batch rolls back and re-sends rows the broker
@@ -407,14 +416,3 @@ during implementation; group by topic.
 - **A "no request was sent" check needs a positive settle**: `await act(async () => {})` flushes the effects
   where queries start, then wait for `queryClient.isFetching() === 0`. Pair it with a control that a screen
   which DOES fetch is seen by the same settle (guard.test.tsx, NIS-49).
-
-
-
-## Services: the Mock CIS work queue (NIS-17)
-
-- **Retry-forever vs dead-letter in Spring Kafka.** `DefaultErrorHandler.setBackOffFunction((record, e) -> …)` receives the listener's exception WRAPPED in `ListenerExecutionFailedException`; classify by walking the cause chain (`DeadLetters.causedBy`). A BackOff whose `nextBackOff` never returns STOP is never recovered to the DLT. Set `setResetStateOnExceptionChange(true)` so a record that turns from "dependency down" to "poison" gets its 3 attempts.
-- **DLT headers leak.** `DeadLetterPublishingRecoverer` copies the exception message, cause and stack trace into `kafka_dlt-exception-*` headers by default. `excludeHeader(EX_MSG, EX_CAUSE, EX_STACKTRACE)` keeps only the class name (`kafka_dlt-exception-fqcn`).
-- **Postgres quotes rows.** PgJDBC's `logServerErrorDetail` (default true) puts "Failing row contains (…)" into SQLException messages. Turn it off per datasource: `spring.datasource.hikari.data-source-properties.logServerErrorDetail: false`. Proven in WorkQueueLogSafetyTest with a test-only CHECK constraint.
-- **A misrouted URL is a 404 too.** Telling account-service's own not-found from a proxy's 404 needs the body: `application/problem+json` with type `https://demoutility.example/problems/not-found`. Anything else waits instead of dead-lettering.
-- **Proving an authorization guard.** With `.anyRequest().denyAll()` behind the matchers, deleting a matcher still answers 403. Prove the guard by WEAKENING it (drop the role half of AudienceAndRole) and watching the ops-admin-only tests fail.
-- **Cached service tokens in tests.** ServiceTokens caches the client-credentials token; a 401 evicts it, a 403 does not (NIS-47). To exercise a failing token endpoint, answer the lookup with 401 first.
