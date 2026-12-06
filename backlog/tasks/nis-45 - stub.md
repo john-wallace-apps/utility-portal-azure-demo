@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05 21:08'
-updated_date: '2026-12-06 02:29'
+updated_date: '2026-12-06 02:32'
 labels:
   - sat
 dependencies: []
@@ -46,4 +46,15 @@ Counsel: rules mode (counsel.md: every docs/process/** change), core four on the
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-05 21:30 ET (7a): change committed on NIS-45-lanes-services-modules at cc7ad31 (lanes.md Services row + db-schema-tests in Data row; journal). Counsel (rules mode) running: Investigator first, then the core four. Next: synthesis, PR, review.
+
+## Senior Counsel — rules (2026-12-05 21:32 ET)
+- Seats: Investigator; core four (User advocate, Risk, Architect, Pragmatist). No situational seat (no Azure, auth or data change). Agent types loaded. Reviewed cc7ad31; reports in docs/evidence/NIS-45/counsel/.
+- Facts: Investigator confirmed all 15 claims. Added: payment-processor (Data) depends on service-security and test-support; services/mvnw, .mvn/, .dockerignore also unowned; counsel.md line 38 ("every docs/process/** change") vs line 45 ("Not on S cards") conflict.
+- Agreement: right home (the one table), right owners, no seam, no ADR, no never-exempt exposure; ownership of the JWT module tightens risk. Keep db-schema-tests in the Data row; tell Data.
+- Splits: the wrapper files. Architect: add to the Services shared clause in this card (in scope; plan's NOT DOING only excluded paths outside services/). Pragmatist: defer, record in NOT DOING. VALUE, small: took the Architect's one line (3f6a754), since it costs no more than recording the gap.
+- Slope: flat; no rule added.
+- Dropped: "used by payment-processor" notes in the row (Architect: repeats pom.xml; CI builds all modules together). Default-owner-of-services/ re-frame (Architect, MINOR): card only if a fourth unowned path turns up.
+- Mechanism: counsel.md's S-card conflict. Pragmatist: note, not rule, until it recurs. Recorded here; NIS-46 is the second S rules card and will show whether it recurs.
+- Review: one round; no FIX NOW in round 1 means merge (Pragmatist).
+changed: + wrapper/.dockerignore line. became: four path additions in two rows. counsel paid: one in-scope gap closed; ceremony was heavy for a 2-line change.
 <!-- SECTION:NOTES:END -->
