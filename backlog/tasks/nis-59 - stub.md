@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-06 05:33'
-updated_date: '2026-12-06 06:44'
+updated_date: '2026-12-06 06:46'
 labels:
   - mon
 dependencies: []
@@ -78,4 +78,11 @@ Never-exempt: none. Round-1 fixes checked correct.
 - Inner nits 2-6 (platform raw profile, kill -0 1, platform row wording, heap list, mock-cis URL): DROPPED — the reviewer's reasons (repeat of R1 F8/F4, pre-existing, beyond the plan).
 - CodeQL: not run on 63f1ebc (no merge ref while conflicting); to be read at 7a2d55d.
 - examined: the card, reviewer.md, code-review.md, card-review.md, the range diff, compose header 1-30, lane-stack.sh 41-48 and 105-125, README 60-67; gh pr view (mergeable), git diff/log/status, 8 GB grep, docker info, test-ports, compose config x4, bash -n, code-scanning and check-runs APIs, merge-tree in a scratchpad clone, /code-review high.
+
+## Review dispositions — round 3 (63f1ebc..7a2d55d, the merge of main with the R2 fixes), reviewer agent type
+Verdict: clean; converged (8 -> 3 -> 0 blocking). Author's own delta (remerge-diff): journal resolution, KB total, handoff memory line.
+- F1 this card's drive note says ~1.29 GiB: FIXED here — the measured total is 1287 MiB = about 1.26 GiB (the earlier note's sum was wrong).
+- Inner nits (double blank line, line wrap, edits inside the merge commit, merge subject): DROPPED — the reviewer's reasons (formatting; remerge-diff read; squash subject is the PR title).
+- CodeQL: java-kotlin and javascript-typescript analysed at this head; open alerts on refs/pull/33/merge: 0. CI at 7a2d55d: all green.
+- examined: reviewer.md, code-review.md, card-review.md, nis-implement §3, the card; journal tail, KB NIS-59 lines, handoff:63 at 7a2d55d; gh pr view x2, diff --stat, log --graph, remerge-diff, merge-tree vs origin/main, git grep for markers / 8 GB / 1.29, test-ports, compose config x3, bash -n, code-scanning and run APIs, gh pr checks x2, /code-review high.
 <!-- SECTION:NOTES:END -->
