@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05T05:34:52Z'
-updated_date: '2026-12-06 01:48'
+updated_date: '2026-12-06 01:58'
 labels:
   - sun
 dependencies:
@@ -178,4 +178,18 @@ counsel paid: <written at Done>
 - Polling has no limit on a long-open request.
 - "Confirmed · email sent" reflects notifyEmail, not a sent email.
 - Final bill "By email" fallback for MAIL with no address (unreachable: contract 422).
+
+2026-12-05 20:58 ET (UI / nisource-interview-e2): built and driven; PR #21 open at 1b0fe81; reviewer round 1 running.
+- Proof by deletion:
+  - Route moved to the customer section: the 3 pinned tests fail; the table-driven tests stay green.
+  - "!code" removed from Reject's disabled condition: the AC #2 test fails.
+  - disabled={decision.isPending} removed: the double-click test fails.
+  - The planned in-flight ref proved redundant by deletion and was removed.
+- Driven: throwaway Keycloak with the ops user; /me and a stateful queue patched in the page.
+  - Confirm SR-10491: the row left.
+  - Reject SR-10482 sent {ADDRESS_NOT_SERVICEABLE, canned text}: the row left.
+  - Auto-confirm off, Save: "Saved", banner gone.
+  - Before the /me patch, the guard refused the ops sign-in (MSW /me answers customer).
+- Local: typecheck clean, vitest 22 files / 215 tests, build ok. Size 280 code / 36 comment / 252 test.
+- Beyond the plan, small: placeLine moved from RequestStatusPage to display.ts, so the two screens share one format.
 <!-- SECTION:NOTES:END -->
