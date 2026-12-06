@@ -3,11 +3,11 @@ id: NIS-45
 title: >-
   lanes.md: add services/service-security/ and services/test-support/ to the
   Services row
-status: Platform
+status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05 21:08'
-updated_date: '2026-12-05 21:09'
+updated_date: '2026-12-06 02:28'
 labels:
   - sat
 dependencies: []
