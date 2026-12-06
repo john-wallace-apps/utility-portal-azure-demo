@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-06 06:23'
-updated_date: '2026-12-06 16:10'
+updated_date: '2026-12-06 16:29'
 labels:
   - mon
 dependencies: []
@@ -85,4 +85,16 @@ Size: 78 code / 14 comment / 0 test (S).
 Seam: mock-cis gains Kafka in Services' NIS-17 (PR #32). Whichever of PR #32 and this PR lands second gives mock-cis `kafka-init: { condition: service_completed_successfully }`; Services told.
 
 2026-12-06 11:10 ET, PR #37 open at 11edd1b; reviewer (reviewer type) round 1 running. Next: dispositions, CI, merge.
+
+## Review dispositions — round 1 (merge-base 1453f8f..11edd1b)
+- F1 `--profile job run` rejected the project (payment-processor depends on kafka-init, which is not in profile job): FIXED — reproduced ("depends on undefined service kafka-init"); the job's dependency is `required: false`; `--profile job config --services` prints payment-processor. Re-driven: the README job command on a rebuilt image, exit 0, "PAY-20261204.csv NEEDS_REVIEW rows=1845 posted=1842". 91e3d62.
+- F2 mock-cis (Kafka since NIS-17, PR #32 merged first) did not wait for kafka-init: FIXED — merged main (journal conflict kept in time order), mock-cis gains `kafka-init: service_completed_successfully`. Re-driven: lane-stack down platform --wipe, up platform exit 0 in 2:50; mock-cis "Up 45 s", kafka-init "Exited (0) 46 s ago"; mock-cis "partitions assigned: [service-requests-0, service-requests-1, service-requests-2]". 91e3d62.
+- F3 CI and CodeQL not run (journal conflict blocked the merge ref): DEFER to the merge gate; the rebase is pushed.
+- F4 describeTopics straight after createTopics may race metadata: GAP — if we do nothing: an occasional fresh up fails once and a second up heals it (not seen in 4 fresh runs).
+- F5 the too-wide fix line names only lane-stack.sh: DROPPED — the reviewer's reason: the message is still actionable.
+- F6 lane-stack.sh header's profile list omits kafka-init: DROPPED — the reviewer's reason: a pre-existing second copy, misleads no action.
+- Inner tool: raising partitions can reorder per-account events; source configs not reconciled: DROPPED — the plan accepted the raise and lists configs under NOT DOING.
+- Drive note: a stale pre-NIS-48 payment-processor image (`run` does not rebuild) started as a server; stopped after 10 min, it posted nothing (log has no file lines). Rebuilt with `--profile job build` first.
+- CodeQL: no analysis on refs/pull/37/merge at round 1 (F3).
+- examined: the card (worktree and main), code-review.md, card-review.md, reviewer.md, nis-implement §3, the full diff, docker-compose.yml in full and merged with main, topics.json, events.md topics, lane-stack.sh header and profile logic, mock-cis application.yml on main, a grep of services/ for DLT and missing-topics settings, ci.yml and codeql.yml triggers; commands: gh pr view 37, gh pr checks 37, code-scanning alerts and analyses, gh pr view 32, git diff/log on the range, git merge-tree origin/main 11edd1b, docker compose config --services with --profile job on the PR and main, two scratch compose files (--dry-run, required: false), /code-review high on the range.
 <!-- SECTION:NOTES:END -->
