@@ -32,7 +32,7 @@ If we do nothing: the contract's wording lags NIS-19's (safe) behaviour, and ops
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-## Plan v1 (2026-12-06 11:58 ET, Data: nisource-interview-01)
+## Plan v1 (2026-12-06 11:44 ET, Data: nisource-interview-01)
 
 Still wanted? Yes. If we do nothing, ops reads "already posted" on a row that never posted, and the contract does not describe NIS-19's (safe) behaviour: the business date and the file-name refusal. The cost is small, and John approved the gated change ("3. yes", quoted below).
 
