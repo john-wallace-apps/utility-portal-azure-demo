@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:54Z'
-updated_date: '2026-12-06 06:50'
+updated_date: '2026-12-06 15:06'
 labels:
   - sun
 dependencies:
@@ -270,4 +270,6 @@ Checks: CI completed success and CodeQL completed success at cf080cc.
 Converged: round 1 had 2 FIX NOW, rounds 2 and 3 none.
 
 2026-12-06 01:50 ET (Services, nisource-interview-60): the merge after round 3 was refused for conflicts: NIS-40 (#34) landed on main, changing test-support ServiceDatabase plus the journal. Rebased to 0fa5c41: journal append conflict, both sides kept; no conflict in code. All suites green on the new base: contracts-java 40, account-service 99, mock-cis 77, payment-processor 66, db-schema-tests 73. A new head needs a review round, and round 4 is a gated step: waiting on John's word. Deferred so far, in one line: Postgres-outage DLT (GAP), events.md lookup wording (NIS-41), KB/journal/log wording plus malformed-requestId stall (NIS-58), undeclared 400 (NIS-41).
+
+2026-12-06 10:06 ET John's word on round 4: "yes" to "Allow a fourth review round, limited to the rebase delta, so I can merge NIS-17?"
 <!-- SECTION:NOTES:END -->
