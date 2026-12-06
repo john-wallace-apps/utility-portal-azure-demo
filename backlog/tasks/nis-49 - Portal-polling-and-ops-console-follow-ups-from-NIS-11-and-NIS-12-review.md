@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-06 02:33'
-updated_date: '2026-12-06 15:59'
+updated_date: '2026-12-06 16:02'
 labels:
   - sun
 dependencies:
@@ -145,4 +145,11 @@ Verdict: no new FIX NOW, none never-exempt. Round 1 F1 and F3 confirmed fixed, e
 2026-12-06 10:55 ET (UI / nisource-interview-59): John, verbatim: "yes" to wiping the main stack volumes (lane-stack.sh down main --wipe) and bringing it up for AC #3.
 
 2026-12-06 10:59 ET (UI / nisource-interview-59): AC #3 DONE (round 1 F2 closed). Wiped the main stack (John "yes") and brought it up from the worktree at 2844aa8; all containers healthy. Avery (`ops`) signed in through Keycloak and landed on /ops/payment-files. The gateway log shows GET /api/me 200, routed to account-service by nginx. The payment runs panel shows 404 from mock-cis: its ops read APIs are NIS-17, In Progress. Evidence: docs/evidence/NIS-49/ac3-ops-landing.md plus a viewport screenshot (f521585). Stack down again, browser page closed. Round 3 review of the evidence-only delta is running; then merge.
+
+## Review dispositions — round 3 (2844aa8..f521585, evidence only)
+Verdict: clean, no FIX NOW, none never-exempt. Round 1 F2 (AC #3) CLOSED: the evidence is at this head. The reviewer checked the PNG for embedded text (none), the nginx routing and the "AP" initials against the realm.
+- R3-1 (no journal entry for the AC #3 run): GAP. If we do nothing: the wipe and the NIS-17 404 are recorded on this card and in the evidence note, not the journal. I'll add the line in the UI lane's next PR.
+- R3-2 (the knowledge base lacks the wipe gotcha): DROPPED. The reviewer's reason: knowledge-base.md:182 (NIS-6) already records that initdb runs only on an empty volume.
+- CodeQL: [] open on refs/pull/35/merge. Checks pending when read; re-read before merge.
+- examined: reviewer.md, code-review.md, card-review.md, nis-implement §3, the card, the evidence note and PNG (viewed plus `strings`), the nginx template, the realm json, .env.example, the knowledge base and journal (grep). Commands: gh pr view and checks, the CodeQL API, git diff/log/status, vitest 263/263, tsc --noEmit, /code-review high.
 <!-- SECTION:NOTES:END -->
