@@ -382,7 +382,8 @@ during implementation; group by topic.
   in beforeEach (NIS-38).
 - **oidc-client-ts does not dedupe `signinSilent()`**: two concurrent calls make two refresh-token requests,
   which a provider with refresh-token rotation can punish. The portal's adapter shares one in-flight promise
-  (`renewUser()` in `oidcClient.ts`); the library's own `automaticSilentRenew` timer still runs outside it (NIS-38).
+  (`renewUser()` in `oidcClient.ts`). The library's `automaticSilentRenew` timer is OFF: it renewed outside that
+  path, so sign-out could not wait for it (NIS-38 review round 2).
 - **Dev-only static files in Vite**: `publicDir: command === 'build' ? false : 'public-dev'` serves them in
   dev and copies nothing into dist. The MSW worker lives there (NIS-38).
 - **chrome-devtools MCP screenshots** save only under the root checkout (its workspace root); write there,
