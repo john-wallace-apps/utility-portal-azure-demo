@@ -94,7 +94,9 @@ public final class BlobInbox {
             Instant receivedAt = props.getCreationTime().toInstant();
             return new Fetched(new PaymentFile(baseName(name), receivedAt, bytes), props.getETag());
         } catch (BlobStorageException e) {
-            throw new IOException("blob read failed: " + e.getErrorCode(), null);
+            // PaymentPass logs only an IOException's class, so the reason is logged here.
+            log.warn("blob read failed for {} ({})", InboxRun.loggable(name), describe(e));
+            throw new IOException("blob read failed: " + e.getErrorCode());
         }
     }
 
@@ -108,6 +110,18 @@ public final class BlobInbox {
         archive.getBlobClient(STAMP.format(now) + "/" + name).upload(BinaryData.fromBytes(fetched.file().bytes()), false);
         inbox.getBlobClient(name).deleteWithResponse(null, new BlobRequestConditions().setIfMatch(fetched.etag()), null,
                 Context.NONE);
+    }
+
+    /**
+     * An exception for a log line: for a storage failure, its HTTP status and error code (so a missing role,
+     * a changed ETag and a missing container read differently). Never the message: it carries the request
+     * URL, which can hold a SAS token.
+     */
+    public static String describe(Throwable e) {
+        if (e instanceof BlobStorageException b) {
+            return "BlobStorageException status=" + b.getStatusCode() + " code=" + b.getErrorCode();
+        }
+        return e.getClass().getSimpleName();
     }
 
     /** payment-file.md: the file name is the base name; a blob path's container and folders are stripped. */

@@ -10,6 +10,10 @@ import com.azure.storage.blob.models.BlobItem;
 import com.demoutility.payments.source.BlobInbox;
 import com.demoutility.payments.source.InboxRun;
 import com.demoutility.payments.source.PaymentFile;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.List;
@@ -17,6 +21,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 import org.testcontainers.azure.AzuriteContainer;
 
 /**
@@ -177,6 +182,47 @@ class InboxRunTest {
 
         assertThat(run(replacingMidRun).process("PAY-20261207.csv")).isEqualTo(1);
         assertThat(inbox.getBlobClient("PAY-20261207.csv").downloadContent().toBytes()).isEqualTo(replacement);
+    }
+
+
+    /** Runs {@code body} and returns every log line it wrote (message plus throwable), from the root logger. */
+    private static String logsOf(ThrowingRunnable body) throws Exception {
+        Logger root = (Logger) LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
+        ListAppender<ILoggingEvent> logs = new ListAppender<>();
+        logs.start();
+        root.addAppender(logs);
+        try {
+            body.run();
+        } finally {
+            root.detachAppender(logs);
+        }
+        StringBuilder all = new StringBuilder();
+        for (ILoggingEvent e : logs.list) {
+            all.append(e.getFormattedMessage()).append('\n');
+            if (e.getThrowableProxy() != null) {
+                all.append(e.getThrowableProxy().getMessage()).append('\n');
+            }
+        }
+        return all.toString();
+    }
+
+    interface ThrowingRunnable {
+        void run() throws Exception;
+    }
+
+    /** NIS-52: a failure names its HTTP status and storage error code, never the request URL or the key. */
+    @Test
+    void blobFailuresLogTheStatusAndErrorCodeButNoUrlOrKey() throws Exception {
+        drop("PAY-20261206.csv", sample("PAY-20261206.csv"));
+        archive.delete();
+
+        String archiveLog = logsOf(() -> assertThat(run(realPass()).process("PAY-20261206.csv")).isEqualTo(1));
+        String fetchLog = logsOf(() -> assertThatThrownBy(() -> blobs.fetch("PAY-20261231.csv")).isInstanceOf(IOException.class));
+
+        assertThat(archiveLog).contains("archive failed for PAY-20261206.csv (BlobStorageException status=404 code=ContainerNotFound)");
+        assertThat(fetchLog).contains("blob read failed for PAY-20261231.csv (BlobStorageException status=404 code=BlobNotFound)");
+        String key = AZURITE.getConnectionString().replaceAll(".*AccountKey=([^;]+).*", "$1");
+        assertThat(archiveLog + fetchLog).doesNotContain("http://").doesNotContain("https://").doesNotContain(key);
     }
 
     @Test
