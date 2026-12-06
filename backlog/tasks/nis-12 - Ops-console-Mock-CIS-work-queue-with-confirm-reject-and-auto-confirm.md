@@ -1,11 +1,11 @@
 ---
 id: NIS-12
 title: 'Ops console: Mock CIS work queue with confirm, reject and auto-confirm'
-status: UI
+status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05T05:34:52Z'
-updated_date: '2026-12-06 01:37'
+updated_date: '2026-12-06 01:41'
 labels:
   - sun
 dependencies:
