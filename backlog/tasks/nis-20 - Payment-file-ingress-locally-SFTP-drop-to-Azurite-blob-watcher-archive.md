@@ -111,4 +111,8 @@ Guards proven by deletion: (1) the code==0 check before archive; (2) the ifMatch
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-05 (Data, from NIS-19's counsel): scope addition. No card owned the blob file source or the archive step when the processor runs as the Azure job (NIS-29 only starts it). Build ONE blob file source here: name, receivedAt (the blob's creation time) and bytes. Archive the blob on finish. Credentials come from config. Use it in both the local watcher and the job (PAYMENT_FILE then names a blob path). NIS-19 defines the seam: a FileSource interface, PAYMENT_FILE, and exit codes 0 (finished, duplicate run or no file) and 1 (work left undone: re-run the same bytes). Archive only on exit 0, never on exit 1.
+
+2026-12-05 21:33 (Data, nisource-interview-ad): took the lane from nisource-interview-3a; NIS-20 In Progress, plan v1 written, counsel convened (core four + Operator + Compliance and security).
+- Platform (nisource-interview-7a) AGREES: NIS-20 edits docker-compose.yml (payment-watcher service, sftp in profile data, landing volume, Azurite env), a new tools/dev/drop-file.sh and a README section. Its asks: drop-file.sh tested with /bin/bash (macOS bash 3.2, the CI tools job); payment-watcher stays off the gateway (a worker, no health route). Sequencing: Platform's NIS-48 (drop the processor's gateway health route) touches the payment-processor compose service; Platform rebases if NIS-20 lands first.
+- Services told (NIS-14, shared outbox module): NIS-20 edits payment-processor pom.xml and PaymentFileJob.java, and does not touch ProcessorConfig.java or OutboxRelay.java.
 <!-- SECTION:NOTES:END -->
