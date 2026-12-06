@@ -12,7 +12,12 @@ import { safeReturnTo } from './returnTo';
 // (every API call reads it first) and a 401 share one refresh-token request, so a provider that
 // rotates refresh tokens never sees the same one spent twice. The library's automaticSilentRenew
 // timer is OFF: it renewed outside this path, so sign-out could not wait for it, and a renewal
-// landing after removeUser left a live token stored (NIS-38 review round 2, F1).
+// landing after removeUser left a live token stored (NIS-38 review round 2, F1). Instead, the
+// library's "access token expiring" event (about 60 s before expiry) renews through the same path,
+// so an idle tab keeps its session (review round 3, F3).
+//
+// Sign-out closes the path first: once it begins, no renewal starts, and it waits for any already
+// in flight, so nothing can store a user after removeUser (review round 3, F2).
 
 export function createOidcClient(config: PortalConfig, origin: string = window.location.origin): AuthClient {
   const manager = new UserManager({
@@ -26,11 +31,18 @@ export function createOidcClient(config: PortalConfig, origin: string = window.l
   });
 
   let inFlight: Promise<User | null> | null = null;
+  let signingOut = false;
   function renewUser(): Promise<User | null> {
+    if (signingOut) return Promise.resolve(null);
     inFlight ??= manager.signinSilent().catch(() => null).finally(() => { inFlight = null; });
     return inFlight;
   }
   const toCurrent = (user: User) => ({ accessToken: user.access_token, subject: user.profile.sub });
+
+  manager.events.addAccessTokenExpiring(() => {
+    // Refresh token only: without one, signinSilent would fall back to a hidden iframe.
+    void manager.getUser().then((user) => { if (user?.refresh_token) void renewUser(); });
+  });
 
   return {
     async signIn(returnTo) {
@@ -44,7 +56,8 @@ export function createOidcClient(config: PortalConfig, origin: string = window.l
     async signOut() {
       // A renewal still in flight would store a fresh user AFTER removeUser (the library stores on
       // response), and that token would outlive the sign-out in sessionStorage. Let it land first.
-      await inFlight;
+      signingOut = true; // synchronously, before any await: a renewal asked for from here on never starts
+      await inFlight; // the latch above means no renewal can start after this one
       const user = await manager.getUser();
       await manager.removeUser();
       await manager.signoutRedirect({ id_token_hint: user?.id_token });

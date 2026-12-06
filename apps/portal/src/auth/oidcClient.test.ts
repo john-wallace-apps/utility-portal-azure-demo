@@ -11,6 +11,8 @@ const manager = {
     ({ id_token: 'id-token-1', access_token: 'access-1', expired: false, profile: { sub: 'sub-1' } })),
   signinSilent: vi.fn(async () => ({}) as unknown),
   removeUser: vi.fn(async () => { calls.push('removeUser'); }),
+  expiring: [] as (() => void)[],
+  events: { addAccessTokenExpiring: vi.fn((cb: () => void) => { manager.expiring.push(cb); }) },
   signoutRedirect: vi.fn(async () => { calls.push('signoutRedirect'); }),
 };
 vi.mock('oidc-client-ts', () => ({
@@ -24,6 +26,7 @@ const origin = 'https://portal.example.test';
 const signedIn = { id_token: 'id-token-1', access_token: 'access-1', expired: false, profile: { sub: 'sub-1' } };
 beforeEach(() => {
   calls.length = 0;
+  manager.expiring.length = 0;
   vi.clearAllMocks();
   // Reset the per-test queues too (mockResolvedValueOnce left unused must not leak into the next test).
   manager.getUser.mockReset().mockImplementation(async () => signedIn);
@@ -125,6 +128,41 @@ describe('createOidcClient', () => {
     finish();
     await Promise.all([renewal, signOut]);
     expect(calls).toEqual(['storeUser', 'removeUser', 'signoutRedirect']);
+  });
+
+  it('a renewal asked for in the same task as sign-out never starts (review round 3, F2)', async () => {
+    const client = createOidcClient(testConfig, origin);
+    manager.getUser.mockResolvedValue({ id_token: 'x', access_token: 'old', expired: true, refresh_token: 'rt', profile: { sub: 'sub-1' } });
+    // Either order, in one task: the read reaches renewUser() only after sign-out has begun.
+    const read = client.currentUser();
+    const signOut = client.signOut();
+    const late = client.currentUser();
+    expect(await Promise.all([read, late])).toEqual([null, null]);
+    await signOut;
+    expect(manager.signinSilent).not.toHaveBeenCalled();
+    expect(calls).toEqual(['removeUser', 'signoutRedirect']);
+  });
+
+  it('renews shortly before the access token expires, through the shared renewal (review round 3, F3)', async () => {
+    createOidcClient(testConfig, origin);
+    manager.getUser.mockResolvedValue({ ...signedIn, refresh_token: 'rt' });
+    expect(manager.expiring).toHaveLength(1);
+    manager.expiring[0]();
+    manager.expiring[0]();
+    await vi.waitFor(() => expect(manager.signinSilent).toHaveBeenCalledTimes(1));
+  });
+
+  it('does not renew before expiry without a refresh token, or once sign-out has begun', async () => {
+    const client = createOidcClient(testConfig, origin);
+    manager.expiring[0](); // signedIn holds no refresh token
+    await new Promise((r) => setTimeout(r, 0));
+    expect(manager.signinSilent).not.toHaveBeenCalled();
+    manager.getUser.mockResolvedValue({ ...signedIn, refresh_token: 'rt' });
+    const signOut = client.signOut();
+    manager.expiring[0]();
+    await signOut;
+    await new Promise((r) => setTimeout(r, 0));
+    expect(manager.signinSilent).not.toHaveBeenCalled();
   });
 
   it('renew reports whether a silent renewal worked', async () => {
