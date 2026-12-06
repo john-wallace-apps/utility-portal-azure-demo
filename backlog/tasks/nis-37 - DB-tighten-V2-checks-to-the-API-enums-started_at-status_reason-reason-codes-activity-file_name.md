@@ -3,11 +3,11 @@ id: NIS-37
 title: >-
   DB: tighten V2 checks to the API enums (started_at, status_reason, reason
   codes, activity file_name)
-status: In Progress
+status: Done
 assignee:
   - data
 created_date: '2026-12-05 17:16'
-updated_date: '2026-12-06 16:11'
+updated_date: '2026-12-06 16:12'
 labels:
   - later-ok
 dependencies:
@@ -35,9 +35,9 @@ Fix: one `V2__` per affected schema (about 6 lines), with tests, and the seed pa
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 V2 migrations add the checks; tests refuse each impossible value (guards proven by deletion)
-- [ ] #2 Seeded SR-10311 payload validates as a NewStartRequest
-- [ ] #3 database.md updated; John's word recorded (contract change)
+- [x] #1 V2 migrations add the checks; tests refuse each impossible value (guards proven by deletion)
+- [x] #2 Seeded SR-10311 payload validates as a NewStartRequest
+- [x] #3 database.md updated; John's word recorded (contract change)
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -187,4 +187,15 @@ Running: 15 deletion plants (scratchpad nis37/plants.py). Waiting on John: item 
 - CI: success at 897d390 (CI, CodeQL).
 - Reviewer reproduced: the 4 suites green (99/40/66/86).
 - Examined (reviewer's list): the range (26 files) in full; Trace.java, Activity.java, PaymentRunService, ServiceRequestStore and EventConsumers' rejection path, PR #32's work_item writes and PaymentRunsTest fixture; gh pr view/checks, code-scanning alerts, gh pr diff 32, git diff/log/grep, md5 of the old seed value, the four-suite run, /code-review high; the card.
+
+2026-12-06 11:13 ET (Data, nisource-interview-10): Done. PR #36 squash-merged as 82cc5aa (--match-head-commit 897d390).
+Shipped:
+- V2 in each schema. payment_run: started_at NOT NULL; status_reason exactly when REJECTED and in [BAD_HEADER]; amount_posted numeric(18,2). account: correlation_id 32 hex (md5 rewrite of old values); reject code in RejectReasonCode; PAYMENT activity needs file_name. work_item: reason code in the enum; rejection exactly when REJECTED; order number exactly when CONFIRMED. quarantined_row.reason_text dropped.
+- SR-10311 conforms in both seeds (meterAccess, 32-hex correlation id; DO UPDATE).
+- assertRefused names its guard. New refusal tests, a one-way enum drift test, seed conformance, and the column-grant and m/f catalog check.
+- database.md, README, journal and KB updated.
+Checks: CI and CodeQL success at 897d390, 0 open alerts. Local: 99/40/66/86. 15 of 15 guards proven. Driven on upd-data (evidence in the PR).
+Review: 1 round, no FIX NOW. F1 and F3 GAP; F2, F4 and F5 DROPPED.
+Size: planned M -> actual 57 code / 34 comment / 262 test / 2 prose.
+Still owed: the roster note (now), F5 to Services, and the F4 journal time fix in NIS-43's PR.
 <!-- SECTION:NOTES:END -->
