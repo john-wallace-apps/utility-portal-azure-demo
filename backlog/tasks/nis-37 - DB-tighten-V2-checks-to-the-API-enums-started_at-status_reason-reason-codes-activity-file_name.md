@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05 17:16'
-updated_date: '2026-12-06 15:21'
+updated_date: '2026-12-06 15:27'
 labels:
   - later-ok
 dependencies:
@@ -164,4 +164,10 @@ Size: M. Re-plan trigger: ~400 code lines, or review round 3.
 2026-12-06 10:20 ET (Data, nisource-interview-10): Built in ../wt/NIS-37 (uncommitted): 3 V2 migrations, both SR-10311 seeds (DO UPDATE), and BillingReadsTest's correlation id (Services' file, one line: md5(id)). Tests: ConstraintsTest +11 and SeedTest +1, plus the drift test and the GrantsTest column/relkind extension. db-schema-tests: 86 green (was 73).
 Design addition, in the plan's spirit (each test fails only on its own guard): assertRefused now names the violated constraint or column, not just the SQLSTATE. Every existing refusal test names its guard, so none can pass on another check's refusal. The decided_by masking is closed by this plus adding cis_order_number to those rows.
 Running: 15 deletion plants (scratchpad nis37/plants.py). Waiting on John: item 4 (drop quarantined_row.reason_text). Next: database.md, the README, the journal, then all 4 suites and the recorded run on upd-data.
+
+2026-12-06 10:27 ET (Data, nisource-interview-10):
+- Guards proven: 15 of 15 plants fail exactly their own test, and the tree is restored. G1-G9 are the new checks. G10 is decided_by (no longer masked). G11 is the rejection second clause (F6). G12-G13 are the seed meterAccess (account, cis). G14 is a planted column grant, which GrantsTest sees. G15: the API gaining a code fails the drift test. Evidence: docs/evidence/NIS-37/guards-proven.txt and prove-guards.py.
+- All 4 suites green at the working tree: account-service 99, mock-cis 40, payment-processor 66, db-schema-tests 86.
+- database.md and the payment-processor README are updated.
+- Waiting on John for item 4 (drop reason_text). The recorded run on upd-data waits too: running V2 on that volume and then changing V2 would break Flyway's checksum there.
 <!-- SECTION:NOTES:END -->
