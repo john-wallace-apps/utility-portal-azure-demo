@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05T05:34:52Z'
-updated_date: '2026-12-06 01:58'
+updated_date: '2026-12-06 02:05'
 labels:
   - sun
 dependencies:
@@ -192,4 +192,16 @@ counsel paid: <written at Done>
   - Before the /me patch, the guard refused the ops sign-in (MSW /me answers customer).
 - Local: typecheck clean, vitest 22 files / 215 tests, build ok. Size 280 code / 36 comment / 252 test.
 - Beyond the plan, small: placeLine moved from RequestStatusPage to display.ts, so the two screens share one format.
+
+## Review dispositions — round 1 (ea0ca91..1b0fe81)
+- F1 CI and CodeQL never ran (PR conflicted with main in docs/journal.md): FIXED. Rebased on main (a97bc03); kept both journal appends. Head is now e19d9c2. After the rebase: typecheck clean, vitest 215/215, build ok. Mergeable.
+- F2 the "no ops request" checks wait a fixed 50 ms: GAP. If we do nothing: a much slower future fetch could make the recorder layer vacuous; the not-authorised heading assertions still catch a moved route (the reviewer probed it: the request starts inside 50 ms, 3 of 3 runs).
+- F3 the queue keeps polling after a 4xx: GAP. If we do nothing: a misconfigured ops tab sends a denied call every 3 s (log noise, no data). Same pattern as NIS-11's GAP; to go into the follow-up card put to John with Data's status-page nits.
+- F4 a settings refetch remounts the form and drops unsaved edits: DROPPED (the reviewer's reason: needs two clerks editing at once, costs one retype).
+- F5 the reject dialog stays open after auto-confirm decides: DROPPED (the plan covers it; the 409 closes it with the notice).
+- F6 a 404 reads as "already decided": DROPPED (the plan chose it; the item has left the polled queue either way).
+- F7 validator gaps in rejectReasonTexts: DROPPED (enum equality rejects unknown codes; duplicate texts are a contract-content error).
+- F8 no limit sent (default 20): DROPPED (on NOT DOING).
+- CodeQL: configured but not run on round 1's head (F1); to be read at e19d9c2.
+- examined: range ea0ca91..1b0fe81, 21 files +944/-22. Read in full: gen-api.mjs and its test, display.ts, ops/queries.ts, WorkQueuePage, RejectDialog, AutoConfirmPanel and their test, RequestStatusPage.tsx, guard.test.tsx, routes.tsx, journal, knowledge base, both PNGs. Context: the contract's ops paths and schemas, client.ts, the card, reviewer.md, code-review.md, card-review.md, nis-implement §3, codeql.yml. Commands: npm test (215), typecheck, two deletion proofs, the settle-window probe, /code-review high, the CodeQL and actions API, git merge-tree.
 <!-- SECTION:NOTES:END -->
