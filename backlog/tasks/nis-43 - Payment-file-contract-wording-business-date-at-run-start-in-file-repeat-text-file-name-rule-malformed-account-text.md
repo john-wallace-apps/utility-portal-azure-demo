@@ -3,11 +3,11 @@ id: NIS-43
 title: >-
   Payment file contract wording: business date at run start, in-file repeat
   text, file-name rule, malformed-account text
-status: Data
+status: In Progress
 assignee:
   - data
 created_date: '2026-12-05 20:26'
-updated_date: '2026-12-06 16:34'
+updated_date: '2026-12-06 16:43'
 labels:
   - later-ok
 dependencies: []
