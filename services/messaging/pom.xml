@@ -11,7 +11,9 @@
   <!-- Every service's Kafka plumbing, one home (NIS-14 counsel): the transactional outbox relay (lifted
        from NIS-19), the quiet producer listener (NIS-19 review F7: no key or payload in logs), the
        dead-letter error handler (events.md: 3 attempts, then <topic>.dlt), and the tolerant reader.
-       Plain beans a service wires itself; no auto-configuration. A plain library jar (no repackage). -->
+       Plain beans a service wires itself; no auto-configuration. A plain library jar (no repackage).
+       NIS-60: also the Entra sign-in to Event Hubs' Kafka endpoint (EntraOAuthBearerLoginCallbackHandler),
+       named by env in Azure only. Versions and the Netty exclusion: services/pom.xml dependencyManagement. -->
   <artifactId>messaging</artifactId>
   <name>Messaging (outbox relay, dead letters, tolerant reader)</name>
   <dependencies>
@@ -27,6 +29,14 @@
     <dependency>
       <groupId>org.springframework.kafka</groupId>
       <artifactId>spring-kafka</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.azure</groupId>
+      <artifactId>azure-identity</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.azure</groupId>
+      <artifactId>azure-core-http-jdk-httpclient</artifactId>
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>

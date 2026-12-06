@@ -15,6 +15,13 @@ during implementation; group by topic.
 - APIM self-hosted gateway needs a Developer or Premium instance; not useful for local dev here.
 - Blob SFTP is billed hourly while enabled.
 
+## Azure: Kafka sign-in to Event Hubs (NIS-60)
+- **Talk track:** Event Hubs takes Entra sign-in only; no key exists to leak. Each service signs in as its own managed identity and holds Send on one hub (plus Receive and its `.dlt`), so account-service cannot write payments even if its code tried (ADR-009).
+- **How:** `com.demoutility.messaging.EntraOAuthBearerLoginCallbackHandler` (services/messaging), named by env. Every Kafka app in Azure sets `KAFKA_BOOTSTRAP_SERVERS=<ns>.servicebus.windows.net:9093`, `AZURE_CLIENT_ID`, and `SPRING_KAFKA_PROPERTIES_SECURITY_PROTOCOL=SASL_SSL`, `..._SASL_MECHANISM=OAUTHBEARER`, `..._SASL_JAAS_CONFIG=org.apache.kafka.common.security.oauthbearer.OAuthBearerLoginModule required;`, `..._SASL_LOGIN_CALLBACK_HANDLER_CLASS=<the class>`. Relaxed binding maps them to `spring.kafka.properties.*`, which reach producer, consumer and admin alike (tested in `EventHubsSignInConfigTest`).
+- **Token scope** is `https://<namespace host>/.default`, derived from the one bootstrap host; the handler refuses any protocol but SASL_SSL and any host outside `*.servicebus.windows.net`.
+- **Where to look in Azure:** each app logs `Event Hubs sign-in by managed identity: scope …, identity <client id>` at start and `Event Hubs token acquired, expires …` per token. A token failure at start fails the app (consumer construction), so a missing identity is a crash loop, not a silent stall. `/actuator/health` does not cover Kafka.
+- **Gotchas:** Kafka resolves bootstrap DNS before it signs in (drive a fake namespace with `-Djdk.net.hosts.file`). An `OAuthBearerToken` as a record would print the token in `toString()`. Never decode the JWT for `principalName()`; Kafka logs it on every refresh. `spring.kafka.listener.auth-exception-retry-interval` keeps a listener retrying while a new role assignment applies.
+
 ## Local stack (NIS-2)
 
 - Measured 2026-12-05, `docker stats` of the capped main stack, idle about 1 minute after healthy
