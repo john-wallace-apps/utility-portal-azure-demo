@@ -1,7 +1,7 @@
 package com.demoutility.dbschema;
 
-import static com.demoutility.dbschema.SchemaDatabase.assertRefused;
-import static com.demoutility.dbschema.SchemaDatabase.inRolledBackTx;
+import static com.demoutility.dbschema.SchemaFixture.assertRefused;
+import static com.demoutility.dbschema.SchemaFixture.inRolledBackTx;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
 import org.junit.jupiter.api.BeforeAll;
@@ -25,7 +25,7 @@ class ConstraintsTest {
 
     @BeforeAll
     static void prepare() throws Exception {
-        SchemaDatabase.ensurePrepared();
+        SchemaFixture.ensurePrepared();
     }
 
     // ---- cis.payment: a payment id posts once ----
@@ -181,7 +181,7 @@ class ConstraintsTest {
     @Test
     void theNextRequestGetsTheDesignsId() throws Exception {
         org.assertj.core.api.Assertions.assertThat(
-                SchemaDatabase.queryOne("account_svc", "SELECT last_value || ',' || is_called FROM service_request_number"))
+                SchemaFixture.queryOne("account_svc", "SELECT last_value || ',' || is_called FROM service_request_number"))
                 .isEqualTo("10482,false");
     }
 }
