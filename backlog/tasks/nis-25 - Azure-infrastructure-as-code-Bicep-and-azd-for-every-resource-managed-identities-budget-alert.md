@@ -3,11 +3,11 @@ id: NIS-25
 title: >-
   Azure infrastructure as code: Bicep and azd for every resource, managed
   identities, budget alert
-status: Deploy
+status: In Progress
 assignee:
   - deploy
 created_date: '2026-12-05T05:34:59Z'
-updated_date: '2026-12-06 02:46'
+updated_date: '2026-12-06 05:25'
 labels:
   - mon
 dependencies:
@@ -34,6 +34,136 @@ Gated: creating resources needs John's word. One `azd up` builds: resource group
 - [ ] #5 Counsel (Operator and Compliance and security) convened
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+## Plan (Deploy, nisource-interview-a4, 2026-12-06 00:40 ET)
+
+**Still wanted?** Yes. If we do nothing, nothing runs on Azure on Monday. Four Deploy cards and NIS-29 (Logic App) wait on it, and Azure hands-on is goal one.
+
+**Scope.** `azure.yaml` plus `infra/main.bicep` (subscription scope) and small modules. One `azd provision` creates, in `rg-upd-<env>`:
+- Log Analytics and App Insights, ACR Basic.
+- Key Vault (RBAC mode).
+- Four user-assigned identities: account-service, mock-cis, notification-worker, payment-processor.
+- Event Hubs Standard with the six hubs from `contracts/events/topics.json`.
+- Service Bus Standard with `email-outbound`.
+- Storage with `payments-inbox` and `payments-archive`.
+- PostgreSQL Flexible B1ms with database `utility`.
+- A Container Apps environment with three apps and the processor job.
+- Static Web Apps Free.
+- A resource-group budget.
+
+Apps start on a placeholder image. `azure.yaml` lists every service, so `azd deploy` later builds the real images (`services/Dockerfile`, `MODULE` build arg; the portal to SWA).
+**Done means:** every resource provisioned on John's subscription, with what-if and the ARM checks green. What answered is read back from Azure (resource list, role assignments, a placeholder revision healthy). `azd down --purge` is proven once, then provisioned again.
+**AC #1 reworded (John to agree):** "azd provision from a clean subscription succeeds; azd down --purge removes everything". Why: a real-image `azd up` cannot pass before NIS-26 (Entra) and NIS-34 (DB roles). The services fail fast without JWT settings and their DB login, on purpose. Full `azd up` with real images is NIS-30's evidence.
+
+**Goal.** Monday: Azure (ADR-006, 6 PM decision). Goal one: hands-on with every Azure service in scope.
+
+**Approach.**
+- `infra/main.bicep`: names from `uniqueString(subscription, env, location)`; region from the azd env (eastus2, as the dev namespace). Modules in `infra/modules/`: monitoring, registry, keyvault, identities, eventhubs, servicebus (reused), storage, postgres, containerapps (env, apps, job), staticweb, budget.
+- **One home for topics.** The Event Hubs module reads `topics.json` with `loadJsonContent`: hubs, partitions and DLT retention (7 days; source hubs 1 day). Role assignments come from the same file's `producer`/`consumers`:
+  - the producer gets Azure Event Hubs Data Sender on its hub;
+  - each consumer gets Data Receiver on the hub and Data Sender on `<hub>.dlt` (consumers write the DLT, events.md "Poison messages");
+  - no namespace-wide Send role (NIS-14 counsel, never-exempt 2/4).
+  
+  So "only payment-processor sends on payments" is derived, never typed twice.
+- **Service Bus.** Reuse `modules/servicebus.bicep` with sku Standard. Split `disableLocalAuth` into its own param, default true (NIS-33 review F4). notification-worker gets Data Sender and Data Receiver scoped to the queue. Env names proposed to NIS-18: `SERVICEBUS_NAMESPACE` (host) and `SERVICEBUS_QUEUE`.
+- **Storage.**
+  - `isHnsEnabled: true`, decided now because it is one-way: NIS-29's SFTP-on-blob runbook needs it.
+  - `allowSharedKeyAccess: false`, no public blob access, TLS 1.2.
+  - Blob soft delete 7 days.
+  - payment-processor gets Storage Blob Data Contributor scoped to each of the two containers.
+  - Job env: `PAYMENT_SOURCE=blob`, `PAYMENT_STORAGE_ENDPOINT`, the two container names, `AZURE_CLIENT_ID`; no connection string (NIS-20 counsel a-f).
+- **Postgres.**
+  - Flexible v16, B1ms, 32 GB, password auth, database `utility`, `require_secure_transport` on.
+  - Public access with the AllowAzureServices rule, plus an optional deployer-IP rule for NIS-34's bootstrap run.
+  - The admin and three service passwords are azd-generated `@secure` params (`@metadata azd generate`; kept in `.azure/`, gitignored) and written to Key Vault. Never an output.
+  - Apps get JDBC URL `...:5432/utility?sslmode=require` (direct 5432, never PgBouncer: NIS-19 counsel 2). The password is a Container App secret that references Key Vault through the app's identity.
+- **Key Vault.** Each identity gets Key Vault Secrets User scoped to its own secret only, not the vault. The deployer (azd `principalId`) gets Secrets Officer on the vault (NIS-34 reads the admin password) and Blob Data Contributor on the inbox (to drop test files).
+- **Container Apps.**
+  - account-service and mock-cis: external ingress on 8080. notification-worker: no ingress.
+  - All three run min 1 replica (Kafka consumers must stay up), at 0.5 vCPU / 1 Gi.
+  - The processor is a manual-trigger job: replicaRetryLimit 1, timeout 30 min. Container Apps retries any non-zero exit; the job's contract has only 0 and 1, so this is "retry on 1" (NIS-19 counsel 4).
+  - Mock CIS `SEED=true`, fixed for the database's life (NIS-16 review).
+  - JWT_* and CIS token settings are params, empty until NIS-26.
+  - Every app pulls from ACR with its own identity (AcrPull). ACR admin user off.
+- **Budget.** `Microsoft.Consumption/budgets` at resource-group scope (so `azd down` takes it), $25 a month. Alerts at 50%, 80% and 100% actual, and 100% forecast. The contact email comes from the azd env (`BUDGET_EMAIL`), never committed.
+- **Outputs.** Names, endpoints and FQDNs only. No key, password, connection string or `listKeys`.
+
+**Options considered.**
+1. Hand-written Bicep in small modules: **chosen**. Readable for John's interview and reviewable line by line, and it teaches each resource.
+2. Azure Verified Modules: perhaps half the lines, but opaque defaults, a registry dependency, and less to learn.
+3. Terraform: not azd-native, and the project chose azd.
+
+On the Mock CIS ingress, see Conflicts.
+
+**Reversibility.**
+- Storage HNS is one-way, so it is decided above.
+- Key Vault names are soft-deleted for 7 days. Purge protection stays off, so `azd down --purge` frees them.
+- Postgres data is lost on down. That is fine: seed only, never real data.
+- The rest is redeployable.
+
+**What already knows this.**
+- Sources:
+  - `topics.json`: hubs, partitions, DLT, producer and consumers. Used as the one home.
+  - architecture.md §4 and §5: the services in scope, the internal-audience table.
+  - database.md: the database `utility`, logins `account_svc`, `cis_svc` and `payment_svc`, bootstrap by NIS-34.
+  - Each service's `application.yml`: the env names.
+  - `modules/servicebus.bicep`: the queue settings.
+- Holders: compose holds the local env for the same names (Platform). This card holds the Azure env for them. The env names are owned by the services' yml; this card copies them, it decides none.
+- Inherited rules: no connection strings (CLAUDE.md); one role per service, never the admin (ADR-005); SEED fixed for a database's life; direct 5432 for Flyway; processor exit codes.
+
+**Forest signals and grade.** The forest tool is not adopted in this repo (`tools/forest/` absent), so this is judgement. Concern "env per service" is in compose and Bicep, 2 places: MINOR, unavoidable (one per column of architecture §4). Concern "topic rights": 1 place (derived from `topics.json`): CLEAN.
+
+**Debt.**
+- Adds: the second copy of env wiring (Azure beside compose). It is priced; the yml names are the contract.
+- Removes: the Service Bus module's coupled `disableLocalAuth`.
+
+**NOT DOING.**
+- APIM (NIS-27), Entra registrations (NIS-26), DB roles and bootstrap (NIS-34), the deploy pipeline (NIS-28), Logic App and Event Grid (NIS-29). Each is its own card.
+- VNet and private endpoints. If we do nothing: Postgres, Event Hubs, Service Bus and Storage take public network traffic, gated by Entra RBAC or strong passwords and TLS. That is acceptable for a sample-data demo, and it is a talking point in the interview.
+- Mock CIS DLT and dead-letter readers (NIS-17 decides what the tile reads). If we do nothing: the ops dead-letter tile can't read counts on Azure until a reader role is added.
+- Wiring the infra check into CI (`.github/` is Platform's). If we do nothing: the ARM checks run locally and in review only.
+- Kafka managed-identity auth in the services' code: a seam with Services and Data, below. Not built here.
+
+**The way out.** None: this card refuses no user anything.
+
+**Conflicts with the project's principles.**
+1. **Event Hubs auth.** Per-topic Send (never-exempt 2/4) needs RBAC per hub. SAS can't give a client two hubs' rights in one Kafka connection string. So Event Hubs takes managed identity only (`disableLocalAuth: true`). The four Kafka services then need OAUTHBEARER via Entra: the Spring Cloud Azure Kafka support (`spring-cloud-azure-starter`, which auto-configures it for `*.servicebus.windows.net:9093`). That is code in Services' and Data's paths. **Proposal: a seam card in Services, with a line on a Data card for the processor.** If we do nothing: no service talks to Event Hubs on Azure, and the move flow stops at SENT_TO_BILLING.
+2. **Mock CIS ingress.** The NIS-16 note says internal-only, reached through APIM for /api/ops/**. But APIM Consumption has no VNet and cannot reach internal-only ingress. Options:
+   - (a) External ingress. Mock CIS already validates every JWT and audience itself (architecture §5), so /internal/** stays 403 to user tokens. **Recommended.**
+   - (b) APIM Developer tier with a VNet: about $50 a month and a 30-60 minute deploy.
+   - (c) Route ops through account-service: a contract and code change.
+   
+   Goes to John with the plan.
+
+**For the implementer.**
+- Never-exempt 1: no secret in an output, a param default, the repo or a log. `.azure/` stays gitignored. Don't `cat` env files.
+- Never-exempt 2/4: Send per hub, never namespace-wide.
+- Key Vault access per secret.
+- No connection string in any app setting.
+- Fake brand: tags and names `upd`, no real utility name.
+- Gated: the first `azd provision`/`azd up` and the `azd down` cycle need John's word in this session.
+
+**Tests (flagged: infra identity, Key Vault).**
+- `infra/tests/test-arm.sh` compiles `main.bicep` and asserts on the ARM JSON with jq:
+  - no secret-shaped output;
+  - no container env value holding `AccountKey`, `SharedAccessKey` or `Password=`, and secrets only by `keyVaultUrl`;
+  - `disableLocalAuth` true on Event Hubs and Service Bus; `allowSharedKeyAccess` false; ACR admin off;
+  - no Owner, Contributor or User Access Administrator role;
+  - every Event Hubs Sender assignment scoped to a hub, one sender identity per source hub, matching `topics.json`;
+  - the budget present.
+- `bicepconfig.json` makes the secure-value and output-secret linter rules errors.
+- Each guard proven by deleting it and watching the test fail; recorded here.
+- Driven: `az deployment sub what-if`, then (gated) `azd provision`, reading back `az role assignment list` and the revision state.
+
+**Size band.** L (301-1,000 code lines; Bicep about 600-800). **Re-plan trigger:** about 2,000 code lines, or review round 3.
+
+**Counsel.** Yes (M+, Azure, identity): core four + Operator + Compliance and security.
+
+**Local prerequisite.** `azd` is not installed: `brew install azd` (a local tool, free).
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
@@ -57,4 +187,97 @@ Gated: creating resources needs John's word. One `azd up` builds: resource group
 2026-12-05 21:33 ET (Platform, 7a), from Services' NIS-14 counsel (never-exempt class 2/4): Event Hubs Send rights per topic by managed identity. Only payment-processor may Send on payments; only account-service on service-requests; only mock-cis on service-request-results. Consumers trust the topic, so if we do nothing anyone able to send on payments writes PAYMENT rows into any account's feed. No namespace-wide Send role.
 
 2026-12-05 21:41 ET (Platform, 7a), from Data's NIS-20 counsel (payment-file ingress on Blob): (a) isHnsEnabled on the storage account if Blob SFTP is demoed (one-way setting: decide before first deploy); (b) both containers payments-inbox and payments-archive in Bicep (the job does not create them); (c) Storage Blob Data Contributor for the job's user-assigned identity, scoped to those two containers; (d) AZURE_CLIENT_ID on the job (DefaultAzureCredential fails without it for a user-assigned identity); (e) blob soft delete on, so the inbox delete is undoable; (f) job env PAYMENT_SOURCE=blob, PAYMENT_STORAGE_ENDPOINT, PAYMENT_INBOX_CONTAINER, PAYMENT_ARCHIVE_CONTAINER, no connection string.
+
+2026-12-06 00:23 ET (Deploy, a4). Correction: the plan's header says 00:40 ET; it was written at 00:13 ET.
+
+## Senior Counsel — plan (2026-12-06)
+
+**Seats.** Investigator; the core four; Operator (Azure resources, a job, cost); Compliance and security (Key Vault, identity, endpoints exposed beyond the machine). Reports: `docs/evidence/NIS-25/counsel/*.md` (in the PR). Worktree checked before and after: only the report files changed.
+
+**Facts that changed the plan (Investigator).**
+- The subscription is **Pay-As-You-Go with no spending limit**, not a free trial. Remaining credit is unknown, and John's "ok" rested on the trial premise.
+- The subscription is not clean: it holds AccountSystem (a VM in eastus), NetworkWatcherRG and `rg-upd-dev`.
+- **`rg-upd-<env>` with env `dev` collides with `rg-upd-dev`**: NIS-33's dev Service Bus, needed by the tunnel fallback until 2026-12-09.
+- Seven resource providers are NotRegistered.
+- azd is installed (1.40.1; I installed it during the run).
+- CI already scans all of `infra/` via `test-servicebus.sh` (1a fails on `listKeys`).
+- The mock-cis Kafka env and all of notification-worker's env are not on main yet.
+- NIS-17 AC #5 and NIS-27 say account-service `/internal/**` is internal ingress only, the same conflict as the Mock CIS.
+- ADR-002 says "Spring Kafka only".
+
+**Agreement (every seat).**
+- The Bicep design is sound: send rights per hub, derived from `topics.json`.
+- Managed identity for Kafka is forced, since SAS would need a namespace-wide Send (never-exempt 2/4).
+- Fix the RG collision.
+- `dev-servicebus.bicep` must pass `disableLocalAuth: false` in the same PR.
+- Re-ask John on cost before any provision.
+- The Kafka OAUTHBEARER seam card is the real Monday risk: file it now.
+- External ingress is acceptable, because each service validates the token itself; no seat found a bypass.
+
+**Splits.**
+- **VALUE (John): cost.** Operator's estimate (±30%, list prices from memory): about $2/day with apps at min 0, about $6/day with real images at one replica, so Sunday to Tuesday night is $10-15. A budget only emails, late.
+- **VALUE (John): ingress for both apps.** External on account-service and mock-cis; APIM becomes a bypassable layer and the guard is each service's token check. Option (c), ops through account-service, only if Entra can't restrict internal roles (Security).
+- **FACT/VALUE: Postgres auth.** Architect: decide passwords-from-Key-Vault now, in an ADR. Pragmatist: keep passwords and record it, since NIS-34 has the question open. Compatible: ADR-009 records it; NIS-34 can still move to Entra by its own card.
+- **No SAFETY SPLIT.**
+
+**Slope.** The breadth is fine, since every resource has a consumer. The danger is the card absorbing other cards' decisions (Pragmatist). The Architect grades "how X authenticates to Y in Azure" **MAJOR** (4+ places across 5 cards): encapsulate it now.
+
+**Recommendation: the plan plus these changes.**
+1. RG name `rg-upd-app-<env>`, env `demo`. `main.bicep` fails on env `dev`; `test-arm.sh` asserts it.
+2. `dev-servicebus.bicep` passes `disableLocalAuth: false`; `test-servicebus.sh` asserts it. Tell the NIS-17 holder, who edits the same file.
+3. **RE-FRAME (Architect), recommended:** ADR-009 plus an auth table in architecture.md §4, in this PR. Its contents:
+   - data planes accept Entra only, with per-resource roles;
+   - Kafka uses the Azure OAuth callback, settings from env, and the jar added once in `services/messaging`;
+   - Postgres passwords live in Key Vault for the demo;
+   - ingress is external, with the token audience check as the guard.
+   
+   Amend ADR-002's "Spring Kafka only" by reference.
+4. Cost and capacity limits in Bicep, asserted:
+   - apps min 0 replicas until NIS-30, max 1;
+   - Event Hubs 1 TU, auto-inflate off;
+   - Log Analytics daily cap 1 GB;
+   - Key Vault soft-delete retention 7 days;
+   - an empty `BUDGET_EMAIL` fails the deploy.
+   
+   Plus a $25 subscription budget, kept after `azd down` (it sees the AccountSystem VM), beside the RG budget.
+5. Container Apps logs go to the `azure-monitor` destination with a diagnostic setting: no `listKeys` (Security, Risk).
+6. Hand back what other cards own:
+   - no Key Vault client-secret slots (NIS-26);
+   - no deployer-IP firewall rule (NIS-34);
+   - no env names that are not in a service's yml on main (each app's env is one array, so the card that adds a name adds a line).
+   
+   Also: identities keyed by `topics.json` service names, with a test; role GUIDs in one place; `AZURE_CLIENT_ID` on every app.
+7. `test-arm.sh` also checks names: any env matching `PASSWORD|SECRET|KEY` (except `AZURE_CLIENT_ID`) must be a Key Vault-backed secret. The App Insights connection string is a named exemption. Ask Platform for a one-line CI step.
+8. Password drift (Risk, Operator): azd keeps generated passwords in the checkout's `.azure/`. Mitigations:
+   - run azd from one recorded checkout;
+   - note to NIS-34: its bootstrap resets each role's password from Key Vault on every run.
+9. Evidence hygiene: never commit `azd env get-values`, `.azure/*`, `az keyvault secret show`, `--show-values`, a `--debug` run, the budget email or the subscription id.
+10. The placeholder deploy proves: provision, Key Vault references resolve, revisions start (read the restart counts). It does not prove ACR pull, Event Hubs, Service Bus, Blob or JWT: those are NIS-30's evidence.
+11. AC #1 reworded: "azd provision into rg-upd-app-<env> succeeds; azd down --purge removes the group (the subscription budget is kept on purpose)".
+12. Register the seven providers before the first provision.
+
+**Notes to other cards** (to write after John's answers):
+- NIS-17, NIS-27: ingress.
+- NIS-18: log the email command id, never the address or body (never-exempt 4).
+- NIS-28: the pipeline identity needs role-assignment rights.
+- NIS-34: passwords from Key Vault, reset every run.
+- NIS-26: "assignment required" on the internal apps.
+
+**Dropped.**
+- User advocate's "keep one replica always": the Operator's min 0 until NIS-30 wins on cost; NIS-30 sets one for the demo.
+- Operator's "stop Postgres when idle": saves about $0.40/day and makes apps crash-loop.
+- Architect's size estimate (600-800) vs the Pragmatist's (900-1,300): the band stays L, with the re-plan trigger at about 2,000.
+
+**Mechanism.** A gated-step premise ("free trial") was asked without checking it. One line in my own practice: read `az account show` (quotaId, spendingLimit) before any Azure cost question. No new rule.
+
+changed: RG naming, the dev Service Bus default, the cost question, ADR-009 with the auth table, the cost caps, the key-free log destination, the hand-backs, the name-based secret test, evidence hygiene, AC #1 wording.
+became: the plan plus items 1-12, pending John's answers on cost, ingress, Postgres auth and the seam card.
+counsel paid: yes. It caught the fallback's resource-group deletion, a false cost premise, the dev namespace breakage and a CI failure, all before code.
+
+Waiting on John: cost go-ahead on PAYG, ingress, Postgres auth, the Kafka seam card.
+
+2026-12-06 00:27 ET (Deploy, a4), seam note from Services (nisource-interview-60, NIS-17) about the Mock CIS in Azure. How each item lands:
+(1) New env (KAFKA_BOOTSTRAP_SERVERS, ACCOUNT_SERVICE_INTERNAL_URL, ACCOUNT_INTERNAL_TOKEN_URI/CLIENT_ID/CLIENT_SECRET/SCOPE, optional AUTO_CONFIRM_POLL_MS ~5000 and OUTBOX_POLL_MS). Each is wired once it is in mock-cis's yml on main (counsel item 6). CLIENT_SECRET waits on NIS-26's token decision, then comes in as a Key Vault reference. ACCOUNT_SERVICE_INTERNAL_URL is account-service's environment-internal FQDN, never APIM.
+(2) minReplicas 1 for the Mock CIS: set by NIS-30 when the real images go in. Placeholders stay at 0 (Operator cost cap).
+(3) mock-cis Receiver on service-requests, Sender on service-request-results and service-requests.dlt: already what the topics.json derivation produces.
 <!-- SECTION:NOTES:END -->

@@ -3,11 +3,11 @@ id: NIS-52
 title: >-
   payment-processor: take the Azure SDK off mixed Netty 4.1/4.2; log blob error
   codes
-status: Data
+status: In Progress
 assignee:
   - '@data'
 created_date: '2026-12-06 03:43'
-updated_date: '2026-12-06 03:47'
+updated_date: '2026-12-06 05:09'
 labels:
   - mon
 dependencies:
@@ -37,3 +37,20 @@ If we do nothing: the first HTTPS or managed-identity run on Monday is also the 
 - [ ] #2 Blob failures log status and error code; a test proves it and that no key or SAS is logged
 - [ ] #3 Full payment-processor suite green; pom comment and KB corrected
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+## Plan (2026-12-06 00:09, Data: nisource-interview-ad). S card; John: "1. yes" to taking it next as a follow-on.
+**Still wanted?** Yes. If we do nothing, Monday's first Azure run (NIS-29) is also the first test of a mixed Netty classpath, and an RBAC failure shows only "BlobStorageException".
+**Scope.** (1) Exclude com.azure:azure-core-http-netty from azure-storage-blob and azure-identity and add com.azure:azure-core-http-jdk-httpclient 1.3.0 (azure-sdk-bom 1.3.10's version). The SDK finds the one HttpClientProvider on the classpath, the JDK's java.net.http, so the image has no Netty at all (the dependency tree shows azure-core-http-netty as its only source). (2) Blob failures log status and error code: one helper in BlobInbox (`describe(Throwable)`), used by InboxRun and PaymentWatcher, and BlobInbox.fetch logs its code before it throws, since PaymentPass logs only the class of an IOException. (3) Correct the pom comment and the KB line.
+**Approach.** pom; BlobInbox (describe, plus a log line in fetch); InboxRun and PaymentWatcher call describe. Never log the exception message: its URL can carry a SAS token. Status and error code only.
+**Reversibility.** All reversible: no persisted format, no contract change.
+**What already knows this.** The HTTP client choice exists only in the pom (the SDK's ServiceLoader). Error logging sits in InboxRun, PaymentWatcher and PaymentPass, and the one helper keeps it in one place. Holds no other fact.
+**Debt.** Removes a mixed classpath and a false comment; adds none.
+**NOT DOING.** HTTPS and managed identity proven end to end. If we do nothing here, NIS-29 proves them in Azure. This card makes the classpath consistent and checks the JDK client against Azurite.
+**The way out / other handlers / conflicts.** None.
+**For the implementer.** Class 1: never log the message, a URL (it may hold a SAS) or a key. The same image everywhere.
+**Tests.** The full payment-processor suite stays green (the blob tests now run over the JDK client). New: an archive into a missing container logs status=404 with code ContainerNotFound, and a fetch of a missing blob logs status=404 with code BlobNotFound. Both assert that no URL or key appears in the log. Check: no io.netty jar in the built app.jar, and no azure-netty-version warning in the test log.
+**Size band.** S (up to 100). **Re-plan trigger:** about 200 lines, or review round 3.
+<!-- SECTION:PLAN:END -->
