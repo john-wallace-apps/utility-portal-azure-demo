@@ -87,6 +87,14 @@ export function formatInstant(instant: string): string {
   });
 }
 
+/** An instant as a sentence's Eastern day and time: "December 4 at 9:14 AM". */
+export function formatInstantLong(instant: string): string {
+  const d = new Date(instant);
+  const day = d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: DISPLAY_TIME_ZONE });
+  const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: DISPLAY_TIME_ZONE });
+  return `${day} at ${time}`;
+}
+
 /** "Good morning" before noon, "Good afternoon" before 6 PM, else "Good evening", by the Eastern clock. */
 export function greeting(now: Date = new Date()): string {
   const hour = Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: DISPLAY_TIME_ZONE }).format(now));
@@ -110,6 +118,17 @@ export const REQUEST_STATUS_TEXT: Record<RequestStatus, string> = {
   SENT_TO_BILLING: 'Sent to billing system',
   CONFIRMED: 'Confirmed by billing system',
   REJECTED: 'Rejected by billing system',
+};
+
+/**
+ * The status page's timeline steps (NIS-11): the status text, with the two the design words
+ * differently on a timeline. "Checked" alone says less than what was checked, and "· email sent" is
+ * added by the timeline only when the customer asked for email.
+ */
+export const TIMELINE_STEP_TEXT: Record<RequestStatus, string> = {
+  ...REQUEST_STATUS_TEXT,
+  CHECKED: 'Address and dates checked',
+  CONFIRMED: 'Confirmed',
 };
 
 /** Still waiting on the billing system (not CONFIRMED or REJECTED). */

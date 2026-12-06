@@ -218,6 +218,63 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
 - Found: the worktree's `.env` predated the merge and lacked three `VITE_*` keys.
 
 
+## 2026-12-05 15:12–16:10 ET · NIS-15 (Account Service billing reads and address check through the Mock CIS) · Services, nisource-interview-45
+
+- Picked up Services from nisource-interview-9d's handoff. The plan sized at L, not the card's S, so the counsel sat
+  (core four plus Security). It changed the plan:
+  - the decoder takes this service's own two audiences, so a service token is 403 as the contract says;
+  - `ServiceTokens` was added to service-security, the one client-credentials client for every CIS caller,
+    with env names CIS_* agreed with Platform and Data;
+  - a scoped OpenRequests test, CIS bodies kept out of exceptions and logs, and a fixed service principal on the
+    token cache;
+  - AC #4 was reworded to the ownership lookup, with the HTTP-level 422 left on NIS-14.
+- Shipped: five customer operations, passthrough of CIS shapes, the address check forwarded unparsed, 503 and 403
+  problems with fixed text, compose wiring. 38 Account Service tests; 11 guards proven by deletion.
+- Found while driving the real chain (NIS-21's realm loaded through the admin API):
+  - the relayed 422 showed the CIS's internal `instance` route; it is now stripped;
+  - a wrong client secret logged only an exception class; it now logs the token endpoint's status.
+- Issues: the `backlog` CLI is not on a non-login shell's PATH (it lives under nvm). Stopping a stale process
+  from another worktree was refused by the auto-mode classifier, so the lane's Keycloak was not restarted.
+
+## 2026-12-05 19:31 ET · NIS-44 (portal query defaults: no retry on 4xx, keep shown data when a refetch fails) · UI, nisource-interview-77
+- Taken before NIS-11 (request status page) on John's "1. yes": NIS-11's counsel (Architect) found its
+  plan would write a second refetch-failure policy on the page, and its 404 would show only after
+  about 7 s of retries.
+- Shipped: `createQueryClient()`/`shouldRetry` (no 4xx retry, 5xx once), used by main.tsx and by
+  the tests' renderApp; QueryPanel keeps data under a "Couldn't refresh" notice when a refetch fails.
+  The new Overview test fails with the old `if (query.isError)` check (tried).
+- Driving found a bug the first unit test agreed with: `failureCount < 2` retried TWICE (calls at
+  +0, +1 s, +3 s), because TanStack passes 0 on the first failure. Fixed to `< 1`, and the test now
+  counts real calls through the client (4 of its 12 cases fail on the old line). Driven again: a 404
+  summary called once per screen, a network failure on activity retried once (+1.0 s), and both panels
+  kept their data under "Couldn't refresh"; Try again cleared the activity notice.
+- Issues: a note on NIS-11 carried a guessed time (16:31, written at 19:28); corrected on the card.
+  Read `date` before stamping.
+
+## 2026-12-05 19:47 ET · NIS-11 (request status page: live timeline, rejection reason, support reference) · UI, nisource-interview-77
+- Plan at 16:20 ET; counsel convened because the plan came out M (the card's header said no). The
+  Architect's re-frame, NIS-44 first, went to John: "1. yes". NIS-44 merged as PR #18; this card was
+  then rebuilt on QueryPanel, with a not-found option and a self-healing poll.
+- Shipped: RequestStatusPage, timeline.ts (the design's "Waiting for confirmation" row derived from
+  the contract's four steps), pollInterval, labels derived from REQUEST_STATUS_TEXT, and the full trace
+  id as the support reference (Jaeger and Application Insights both need it).
+- Driven on MSW with a throwaway Keycloak: in progress; a confirm served mid-page arrived on the
+  next poll (+757 ms) and polling stopped; rejected shows the reason once; a 404 shows at once.
+- Discovered: RejectDecision free text was already routed (NIS-5 R2-F3 → NIS-17), so nothing new.
+
+## 2026-12-05 15:00 (Sat) — NIS-19 (Payment Processor), Data, nisource-interview-3a
+- Plan, an amendment from NIS-21's review of the NIS-7 contract (resume across midnight, file-name bound), then counsel (Investigator plus six seats).
+- Counsel changed:
+  - a 422 or any 4xx fails the run (stays RUNNING), never quarantines the chunk. Quarantining up to 500 valid payments into a finished run would strand them;
+  - run id = v5(name + SHA-256), so a changed file can't be resumed under a RUNNING name (Risk F1, class 3);
+  - counts written once at finish; the advisory lock dropped (the CIS key, ON CONFLICT and the guarded finish make two instances safe);
+  - exit codes 0 or 1 only; no-file mode drains and exits.
+- Swapped the interim token code for service-security's ServiceTokens when NIS-15 merged.
+- Driven on the Data lane stack plus keycloak and mock-cis (--profile all services in the same project):
+  - PAY-20261204 NEEDS_REVIEW 1842/3, 171306.18; Jordan's balance 0.00; 1,842 ledger rows; 1,842 events on `payments`;
+  - re-drop: duplicate run, exit 0; bad header REJECTED; clean file 60/0.
+- Guard proofs: 11/11. Shared Docker (4 GB, other lanes' stacks) made one proof run hit setup errors; re-running those plants alone proved them.
+
 ## 2026-12-05 16:20 ET · NIS-33 · dev Service Bus Basic namespace (Platform, nisource-interview-6a)
 - Plan, then counsel (core four + Operator + Security). It changed: env refuses a non-gitignored target;
   a stub-az test proves no key is printed; queue rules are a module parameter (NIS-17's dead-letter

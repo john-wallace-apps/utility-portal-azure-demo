@@ -11,6 +11,8 @@ import { server } from '../../test/server';
 // test can count the POSTs and read the Idempotency-Key and body each one carried.
 
 const created = examples.createServiceRequest.default.body;
+// The status page's heading, "<Type> service · <id>" (NIS-11); MSW serves one example request.
+const STATUS_HEADING = /^(Start|Stop|Move) service · SR-\d+$/;
 
 function future(days: number) {
   const d = new Date();
@@ -80,7 +82,7 @@ describe('NewRequestPage', () => {
     expect(within(review).getByText(customer.email)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Submit request' }));
-    expect(await screen.findByRole('heading', { name: 'Request status' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: STATUS_HEADING })).toBeInTheDocument();
     expect(sent).toHaveLength(1);
     expect(sent[0].key).toMatch(/^[0-9a-f-]{36}$/);
     expect(sent[0].body).toEqual({
@@ -106,7 +108,7 @@ describe('NewRequestPage', () => {
       submit.click();
       submit.click();
     });
-    await screen.findByRole('heading', { name: 'Request status' });
+    await screen.findByRole('heading', { level: 1, name: STATUS_HEADING });
     expect(sent).toHaveLength(1);
   });
 
@@ -117,7 +119,7 @@ describe('NewRequestPage', () => {
     await user.click(screen.getByRole('button', { name: 'Submit request' }));
     expect(await screen.findByText(/couldn't confirm your request went through/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Retry' }));
-    await screen.findByRole('heading', { name: 'Request status' });
+    await screen.findByRole('heading', { level: 1, name: STATUS_HEADING });
     expect(sent.map((s) => s.key)).toEqual([sent[0].key, sent[0].key]);
     expect(sent[1].body).toEqual(sent[0].body);
   });
@@ -132,7 +134,7 @@ describe('NewRequestPage', () => {
     setDate('Start date', future(21));
     await user.click(screen.getByRole('button', { name: 'Continue to review' }));
     await user.click(await screen.findByRole('button', { name: 'Submit request' }));
-    await screen.findByRole('heading', { name: 'Request status' });
+    await screen.findByRole('heading', { level: 1, name: STATUS_HEADING });
     expect(sent).toHaveLength(2);
     expect(sent[1].body).not.toEqual(sent[0].body);
     expect(sent[1].key).toBe(sent[0].key);
@@ -151,7 +153,7 @@ describe('NewRequestPage', () => {
     setDate('Start date', future(21));
     await user.click(screen.getByRole('button', { name: 'Continue to review' }));
     await user.click(await screen.findByRole('button', { name: 'Submit request' }));
-    await screen.findByRole('heading', { name: 'Request status' });
+    await screen.findByRole('heading', { level: 1, name: STATUS_HEADING });
     expect(sent[1].key).not.toBe(sent[0].key);
   });
 
@@ -245,7 +247,7 @@ describe('NewRequestPage', () => {
     expect(screen.getByText('Read remotely')).toBeInTheDocument();
     await user.click(screen.getByRole('checkbox', { name: /I'm authorized/ }));
     await user.click(screen.getByRole('button', { name: 'Submit request' }));
-    await screen.findByRole('heading', { name: 'Request status' });
+    await screen.findByRole('heading', { level: 1, name: STATUS_HEADING });
     expect(sent[0].body).toEqual({
       type: 'STOP', stop: { serviceAddressId: 'SA-0001', date: DATE }, finalBill: { delivery: 'EMAIL' }, finalReading: 'REMOTE', notifyEmail: true,
     });

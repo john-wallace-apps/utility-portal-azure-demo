@@ -3,11 +3,11 @@ id: NIS-15
 title: >-
   Account Service: billing reads and address check through the Mock CIS internal
   API
-status: In Progress
+status: Done
 assignee:
   - services
 created_date: '2026-12-05T05:34:53Z'
-updated_date: '2026-12-05 21:12'
+updated_date: '2026-12-05 21:27'
 labels:
   - sat
 dependencies:
@@ -27,10 +27,10 @@ Lane: Services. Risk flag: flagged. Counsel: yes (planned L; synthesis in the no
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Every billing read is scoped to the token's account (test)
-- [ ] #2 CIS unavailable returns a problem response the portal can show, not a 500 stack trace
-- [ ] #3 Contract tests against the OpenAPI spec
-- [ ] #4 The service-address ownership lookup gives the identical empty result for an unknown serviceAddressId and another account's, and asks the CIS only for the token's account (no existence oracle; NIS-4 review F9). The HTTP-level identical 422 is NIS-14's, on its POST (counsel 2026-12-05)
+- [x] #1 Every billing read is scoped to the token's account (test)
+- [x] #2 CIS unavailable returns a problem response the portal can show, not a 500 stack trace
+- [x] #3 Contract tests against the OpenAPI spec
+- [x] #4 The service-address ownership lookup gives the identical empty result for an unknown serviceAddressId and another account's, and asks the CIS only for the token's account (no existence oracle; NIS-4 review F9). The HTTP-level identical 422 is NIS-14's, on its POST (counsel 2026-12-05)
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -211,7 +211,7 @@ changed:
 - kind: wording · else: code review · seat: counsel-user-advocate · AC #4 reworded to the ownership lookup; HTTP 422 stays on NIS-14
 - kind: wording · else: nobody · seat: investigator · seed switch note added to NIS-14
 became: nothing
-counsel paid: <written at Done>
+counsel paid: yes, in the build: the decoder audiences (contract 403), the principal fix and the OpenRequests scoping each became a deletion-proven test; ServiceTokens was adopted by Data (NIS-19) before merge
 
 2026-12-05 17:35 ET (Services, nisource-interview-45): built; PR #16 at 035a45d, in review.
 
@@ -241,4 +241,43 @@ Cross-lane:
 Next: independent review round 1.
 
 Correction (16:13 ET): the note above headed 17:35 ET was written at 16:05 ET; the time was guessed, not read from the clock.
+
+## Review dispositions — round 1 (3f7eed1..035a45d)
+Reviewer: the reviewer agent type, loaded; tools Read, Bash, Skill, SendMessage.
+- F1 PR conflicting with main (docs/journal.md), so CI and CodeQL never ran: FIXED. Rebased onto origin/main 34e8bb1, kept both journal entries; head is now 05e971b (MERGEABLE). Full services verify at 05e971b: BUILD SUCCESS (account-service 38, mock-cis 40, db-schema-tests 73, contracts 39, service-security 3, test-support 4, workers 2+2). CI and CodeQL to be read at merge.
+- F2 a CIS 403 does not evict the cached service token (only 401 does in 6.5.11); the javadoc, KB and PR claim 401/403: CARDED NIS-47 (a DEFER). Data told directly, since NIS-19 adopts ServiceTokens.
+- F3 every CIS 404 → 403 logged as "Refused: AccountUnknown"; RestClientException logs only its outer class: CARDED NIS-47 (a DEFER).
+- F4 plan drift (one CIS_TIMEOUT; CIS_* env names agreed with Platform; connection refused covered by the drive, not a test): DROPPED (the reviewer's reason: agreed and recorded, each covered elsewhere).
+- Inner review 1 (HttpURLConnection 401 on a streamed POST): REJECTED by the reviewer. Reproduced on JDK 21: getResponseCode() returns 401, no exception.
+- Inner review 4 (non-JSON Content-Type decodes as ISO-8859-1): DROPPED (the portal always sends JSON; only the postal code is validated).
+- Inner review 5 (owned() does not check the CIS returned an array): DROPPED (needs the Mock CIS to break its contract; stubs are contract-checked).
+- Inner review 6 (no check that the summary's accountId equals the token's): DROPPED as never-exempt (no reachable mechanism; the CIS scopes by the path id).
+- Inner review 7 (Postgres down → 500, not 503): GAP. If we do nothing: a Postgres blip shows the Overview's generic error instead of "try again shortly", logged at ERROR.
+- PR body wording (db-schema-tests 39 → 73; 39 is contracts): FIXED in the PR body.
+- CodeQL: no analysis yet on refs/pull/16/merge (the conflict blocked it). To be read after the rebase, before merge.
+- examined: range origin/main...035a45d, 34 files, +1,827/−9. Read in full: every account-service main and test source, ServiceTokens, the TestIdp addition, both pom diffs, the compose diff, application.yml, README and KB additions. Partly read: drive.md (grepped for secrets and customer data), the V1 status check, the AccountSummary contract, the realm user profile. Not read in full: counsel evidence. Commands: gh pr view/checks, gh run list, the gh api code-scanning alerts and analyses, git merge-tree in a scratch clone, full mvn verify (207 tests), javap on oauth2-client 6.5.11, a JDK 21 HttpURLConnection check, /code-review high.
+
+## Review dispositions — round 2 (035a45d..05e971b; rebase plus a one-line journal fix)
+Reviewer: the reviewer agent type, loaded; tools Read, Bash, Skill, SendMessage.
+- F1 CodeQL alert #8 (java/spring-disabled-csrf-protection, high, SecurityConfig.java:56), new because CodeQL first ran after the rebase: FIXED by dismissal, no code change. Dismissed on GitHub as a false positive with the reason used for alert #7 (mock-cis): "Stateless bearer-token API (SessionCreationPolicy.STATELESS, oauth2ResourceServer JWT only): no cookie or session authentication, so a cross-site request carries no credential and CSRF does not apply. Same as alert #7 (mock-cis). NIS-15 review round 2 F1." Open alerts on refs/pull/16/merge: 0. The CodeQL check went from fail to pass.
+- Inner review 1-4 (journal end time, no review line, a double blank line, "Shipped" before merge): DROPPED (the reviewer's reason: wording in a summary-level journal; the times and review record are on the card).
+- Round 1 re-checked by the reviewer: F1 FIXED (MERGEABLE, CI ran); F2 and F3 CARDED NIS-47; PR body counts FIXED.
+- No round 3: round 2's only fix changed nothing in the tree (the PR head is 05e971b, the sha round 2 reviewed), so there is no delta to review.
+- CodeQL: #8 dismissed as above; javascript-typescript 0 results.
+- examined: the range-diff 3f7eed1..035a45d vs 34e8bb1..05e971b (commits 1-2 identical, 3 differs only in where the journal conflict landed, 4 is one new journal line); the branch's change before and after the rebase (differs only in journal/KB hunks and the end time); SecurityConfig.java 40-75; the journal NIS-15 entry and neighbours; portal queries.ts (NIS-9 calls summary, statements and payments, all mapped); the PR body; gh pr checks, gh api code-scanning, gh run view (CI services: account-service 38, mock-cis 40, db-schema-tests 73, contracts 39); local mvn verify -pl account-service -am (BUILD SUCCESS); /code-review high.
+Checks at 05e971b: CI (tools, portal, services, stack) pass, analyze java-kotlin and javascript-typescript pass, CodeQL pass.
+
+## Closing note (2026-12-05 16:35 ET)
+Shipped in PR #16 (squash 9d87275):
+- the Account Service serves GET /api/account/summary, /statements, /payments, /service-addresses and POST /api/addresses/check through the Mock CIS;
+- the account comes only from the token (CurrentAccount);
+- CIS shapes are passed through, the address check is forwarded and relayed (internal `instance` stripped);
+- 503 and 403 problems with fixed text; logs carry a status, a reason or a class, never a body;
+- the summary's open-request half is read from account.service_request by a bound account id;
+- ServiceTokens in service-security, the one client-credentials client for every CIS caller (NIS-18 and NIS-19 reuse it);
+- compose wires account-service with the CIS_* names agreed with Platform and Data.
+Size: planned L (counsel re-estimate 450-500) -> actual 471 code / 117 comment / 595 test / 31 prose.
+Review: two rounds. Round 1: the PR conflict was FIXED by a rebase; F2 (403 does not evict the token) and F3 (404 logged as an access problem) were CARDED as NIS-47; the Postgres-down 500 is a GAP. Round 2: CodeQL #8 dismissed as a false positive (the same as #7). No open FIX NOW.
+Checks green at 05e971b; CodeQL 0 open.
+Left running: the Services lane stack, plus the account-service and mock-cis containers built from this branch (upd-services). The throwaway realm was deleted.
 <!-- SECTION:NOTES:END -->

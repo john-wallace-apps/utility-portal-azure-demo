@@ -2,13 +2,14 @@ import '@fontsource/roboto/400.css';
 import '@fontsource/roboto/500.css';
 import '@fontsource/roboto/700.css';
 import { CssBaseline, ThemeProvider } from '@mui/material';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { App } from './App';
 import { ApiProvider } from './api/ApiProvider';
 import { createApiClient } from './api/client';
+import { createQueryClient } from './api/queryClient';
 import { AuthProvider, type AuthClient } from './auth/auth';
 import { createOidcClient } from './auth/oidcClient';
 import { SessionProvider } from './auth/session';
@@ -19,7 +20,7 @@ import { NotInDemoProvider } from './feedback/NotInDemo';
 import { ConfigErrorPage } from './pages/ConfigErrorPage';
 import { theme } from './theme';
 
-const queryClient = new QueryClient();
+const queryClient = createQueryClient();
 
 function Session({ auth, children }: { auth: AuthClient; children: ReactNode }) {
   return <SessionProvider value={useSession(auth)}>{children}</SessionProvider>;

@@ -181,6 +181,15 @@ during implementation; group by topic.
   `^-?\d+\.\d{2}$` and it 422s the WHOLE batch on one bad row, so anything the file allows but the
   CIS refuses must be decided (or normalised) before sending.
 
+- Payment job (NIS-19): make a resumable batch job deterministic before making it fast. Pin the
+  business date to the run's start, key the run by name + content hash, write counts once at finish,
+  and treat every row outcome already recorded as final. Then a crash anywhere is just "run it again".
+- Guard proofs (NIS-19): run each plant's NAMED test method alone (`-Dtest=Class#method`); a whole
+  class mixes in sibling errors. On a shared 4 GB Docker, re-run setup errors on their own rather than
+  counting them.
+- zsh does not word-split a command held in a variable (`$DC up` is "command not found", exit 127).
+  Use bash -c, or an array.
+
 ## Portal: tests and driving (NIS-10)
 
 - **Local Node must be 22.15 or later.** Undici (via MSW and jsdom) calls `zlib.createZstdDecompress`, so
@@ -216,6 +225,36 @@ during implementation; group by topic.
   defaults), mounted from `local/keycloak`. Count a client's sessions with `kcadm.sh get
   clients/<id>/user-sessions` to prove a sign-out.
 
+## Portal: query defaults (NIS-44)
+
+- **Retry policy lives in `apps/portal/src/api/queryClient.ts`**: a 4xx `ApiError` is never retried,
+  a 5xx or network failure once. A bare `new QueryClient()` retries 3 times with backoff, so a 404
+  took about 7 s to show and a 401 called `signIn` again on each retry. A query that needs something
+  else sets its own `retry` (the `/me` query sets `false`).
+- **TanStack's `retry(failureCount, error)` gets 0 on the first failure** (query-core `retryer.js`
+  asks, then increments). So `failureCount < 1` is one retry. A unit test that calls the function
+  with the count you assume proves nothing; count real queryFn calls through a `QueryObserver` on the
+  real client (`queryClient.test.ts`). Found by driving: the gaps between calls were 1 s and 2 s.
+- **TanStack v5 keeps `data` when a refetch fails, and sets `isError` anyway.** Check
+  `isError && data === undefined` for an error state; with data, show it under a notice.
+  `QueryPanel` does this; a screen that checks `isError` itself (the wizard's DetailsStep) does not.
+- **Tests build on the production client** (`renderApp` calls `createQueryClient()` and turns retries
+  off), so every other default is the one production runs.
+
+## Portal: request status page (NIS-11)
+
+- **Polling is `refetchInterval` as a function** (`pollInterval` in `apps/portal/src/requests/queries.ts`):
+  it stops at a final status and on an error with nothing shown, and keeps going while a request
+  is on screen, so a failed poll heals itself under QueryPanel's refresh notice.
+- **Testing a poll on real timers:** an MSW handler that answers with the next body on each call,
+  `findByText(..., { timeout: 5000 })` for the step, then wait one more interval and assert that the
+  call count did not move. No fake timers (TanStack, MSW and fake timers fight).
+- **Driving the timeline live on MSW:** patch `window.fetch` in the page to serve the next status for
+  the request's URL; the page's own poll picks it up within 3 s. `history.pushState` plus a
+  `popstate` event changes route without a reload, so the patch survives.
+- **The generated contract examples are `as const`** (read-only tuples), so typing one as
+  `ServiceRequest` needs `as unknown as ServiceRequest`.
+
 ## Services: JWT guards and their proofs (NIS-16)
 
 - **A deletion proof can pass with the guard deleted.** Each guard's test must use a token that passes EVERY other guard: aud `account-api` + role `cis.internal` proves the /internal audience check; aud `cis-internal` with no role proves the role check. A user token fails both, so it proves neither.
@@ -226,3 +265,24 @@ during implementation; group by topic.
 - **Postgres checks the primary key before a foreign key on INSERT**, so a duplicate id with a missing parent raises 23505 on the key (tested in mock-cis).
 - **After a constraint violation inside a transaction, Postgres refuses further statements.** The batch's rows are single autocommitted INSERTs, so the follow-up read of the original is a fresh statement.
 - **Running a service on the host:** use JDK 21 (`/usr/libexec/java_home -v 21`); the default `java` may be older. Host startup against a lane stack's Postgres measured 208 s (Flyway 55 s) on 2026-12-05.
+
+## Services: calling another service (NIS-15)
+
+- **Use `ServiceTokens.clientCredentials(...)` from service-security for every /internal call.** It fixes the token
+  cache's principal to the service; the default `OAuth2ClientHttpRequestInterceptor` keys it by the user in the
+  security context (one token per customer). Its failure handler drops the cached token on a 401/403, so the next
+  call fetches a fresh one.
+- **Read a downstream response with `RestClient...exchange(...)`, not `retrieve()`.** The default status handler's
+  exceptions carry the response BODY in their message, which a log line or a problem detail would then leak.
+- **Spring's token client reports a token endpoint 401 as `invalid_token_response`,** with the real status in a
+  `HttpClientErrorException` two causes down. Log that status (walk the chain), never the message (it quotes the
+  body). The configured `OAuth2ErrorResponseErrorHandler` did not run in Spring Security 6.5.11's
+  `RestClientClientCredentialsTokenResponseClient`.
+- **A relayed problem+json keeps the downstream's `instance`,** which names an internal route. Strip it.
+- **A guard behind a second fail-closed check cannot be proven on a real endpoint.** Probe it on a path with no
+  endpoint: refused is 403, passed is 404 (the account-claim guard in SecurityConfig vs `CurrentAccount.of`).
+- **The lane stack's Keycloak keeps the realm it started with** (no volume, imported only at container start).
+  To drive against a newer realm without a restart, POST the realm file through the admin API with the
+  placeholders substituted (never committed), and delete it afterwards. Check the worktree's `.env` has every key
+  first: a worktree bootstrapped before a key existed silently substitutes an empty secret.
+

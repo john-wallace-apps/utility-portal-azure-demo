@@ -1,14 +1,43 @@
 spring:
   application:
     name: payment-processor
-server:
-  port: ${SERVER_PORT:8080}
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health
-  endpoint:
-    health:
-      probes:
-        enabled: true
+  main:
+    web-application-type: none   # a job: it runs once and exits (PaymentFileJob)
+  datasource:
+    url: ${PAYMENT_DB_URL}
+    username: ${PAYMENT_DB_USER:payment_svc}
+    password: ${PAYMENT_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 4
+  flyway:
+    schemas: payment_ops
+    default-schema: payment_ops
+    create-schemas: false
+    locations: classpath:db/migration   # db/seed is added only when SEED=true (FlywaySeedConfig)
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      properties:
+        enable.idempotence: true
+        delivery.timeout.ms: ${KAFKA_DELIVERY_TIMEOUT_MS:30000}
+        request.timeout.ms: ${KAFKA_REQUEST_TIMEOUT_MS:10000}
+        max.block.ms: ${KAFKA_MAX_BLOCK_MS:10000}
+demo:
+  seed: ${SEED:false}
+payments:
+  file: ${PAYMENT_FILE:}
+  chunk-size: 500
+  cis:
+    base-url: ${CIS_BASE_URL}
+    token-uri: ${CIS_TOKEN_URI}
+    token-scope: ${CIS_TOKEN_SCOPE:}
+    client-id: ${CIS_CLIENT_ID}
+    client-secret: ${CIS_CLIENT_SECRET}
+    timeout: ${CIS_TIMEOUT:PT20S}
+    attempts: 3
+    backoff: ${CIS_BACKOFF:PT2S}
+  outbox:
+    send-timeout: ${KAFKA_SEND_TIMEOUT:PT15S}
