@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05 21:08'
-updated_date: '2026-12-06 02:32'
+updated_date: '2026-12-06 02:34'
 labels:
   - sat
 dependencies: []
@@ -57,4 +57,6 @@ Counsel: rules mode (counsel.md: every docs/process/** change), core four on the
 - Mechanism: counsel.md's S-card conflict. Pragmatist: note, not rule, until it recurs. Recorded here; NIS-46 is the second S rules card and will show whether it recurs.
 - Review: one round; no FIX NOW in round 1 means merge (Pragmatist).
 changed: + wrapper/.dockerignore line. became: four path additions in two rows. counsel paid: one in-scope gap closed; ceremony was heavy for a 2-line change.
+
+2026-12-05 21:34 ET (7a): Services (NIS-14) asked for services/messaging/ (its new shared Kafka module) in the Services row; added in a local commit, pushed after review round 1 so round 2 covers it. Agreed with Services: they leave lanes.md out of NIS-14.
 <!-- SECTION:NOTES:END -->
