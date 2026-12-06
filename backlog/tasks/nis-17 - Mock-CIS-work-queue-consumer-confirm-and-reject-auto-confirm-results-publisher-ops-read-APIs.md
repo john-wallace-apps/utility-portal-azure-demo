@@ -3,11 +3,11 @@ id: NIS-17
 title: >-
   Mock CIS: work-queue consumer, confirm and reject, auto-confirm, results
   publisher, ops read APIs
-status: Services
+status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:54Z'
-updated_date: '2026-12-06 03:06'
+updated_date: '2026-12-06 05:10'
 labels:
   - sun
 dependencies:
