@@ -120,6 +120,28 @@ describe('WorkQueuePage', () => {
   });
 });
 
+describe('queue polling (NIS-49 P3)', () => {
+  // Real time: one poll is 3 s, so each case watches 3.5 s. The 503 case is the control that the
+  // window is long enough to see a poll.
+  async function getsAfterFirstFailure(status: number) {
+    let gets = 0;
+    server.use(http.get(QUEUE, () => { gets += 1; return HttpResponse.json({ title: 'x', status, type: 'about:blank' }, { status }); }));
+    renderApp('/ops/work-queue', ready(opsAdmin));
+    await screen.findByText("We couldn't load your work queue.");
+    const first = gets;
+    await new Promise((r) => setTimeout(r, 3500));
+    return gets - first;
+  }
+
+  it('stops polling after a 403 (a permanent error)', async () => {
+    expect(await getsAfterFirstFailure(403)).toBe(0);
+  }, 10_000);
+
+  it('keeps polling after a 503 (a blip), the control', async () => {
+    expect(await getsAfterFirstFailure(503)).toBeGreaterThan(0);
+  }, 10_000);
+});
+
 describe('a decision in flight (NIS-49 O1)', () => {
   it('the reject dialog cannot be closed while its reject is in flight: Cancel, Escape and the backdrop wait', async () => {
     let release!: () => void;

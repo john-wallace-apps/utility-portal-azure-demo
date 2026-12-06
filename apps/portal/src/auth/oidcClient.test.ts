@@ -176,6 +176,9 @@ describe('createOidcClient', () => {
     manager.getUser.mockResolvedValue(refreshable);
     await client.renew();
     expect(manager.signinSilent).toHaveBeenCalledWith({ silentRequestTimeoutInSeconds: 10 });
+    // The token POST is bounded by the call's timeout; the discovery fetch before it (the first renewal
+    // after a reload) by the settings' requestTimeoutInSeconds (review round 1, F1).
+    expect(manager.settings).toMatchObject({ requestTimeoutInSeconds: 10 });
   });
 
   it('renew without a stored refresh token is false at once, with no iframe fallback (NIS-49 A2)', async () => {

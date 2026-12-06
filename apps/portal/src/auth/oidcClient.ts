@@ -33,6 +33,8 @@ export function createOidcClient(config: PortalConfig, origin: string = window.l
     post_logout_redirect_uri: `${origin}/`,
     userStore: new WebStorageStateStore({ store: window.sessionStorage }),
     automaticSilentRenew: false,
+    // Bounds the discovery fetch a renewal makes first after a reload; the token POST has its own (A1).
+    requestTimeoutInSeconds: RENEW_TIMEOUT_S,
   });
 
   let inFlight: Promise<User | null> | null = null;
