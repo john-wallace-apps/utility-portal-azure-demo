@@ -3,11 +3,11 @@ id: NIS-48
 title: >-
   Payment processor is a job: drop its gateway health route, direct port and
   README lines
-status: In Progress
+status: Done
 assignee:
   - platform
 created_date: '2026-12-05 22:09'
-updated_date: '2026-12-06 05:43'
+updated_date: '2026-12-06 05:52'
 labels:
   - sat
 dependencies:
@@ -27,6 +27,13 @@ Stale after PR #17 merges:
 - docker-compose.yml's `ports:` line on payment-processor, if PR #17 has not already removed it.
 If we do nothing: the gateway health route and README point at a service that never listens; a stack check or the demo script probing it gets a 502.
 <!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [x] #1 The gateway health route no longer names payment-processor, and test-gateway proves it is 404
+- [x] #2 No file advertises a payment-processor port (ports.sh offset 13 reserved)
+- [x] #3 test-ports and test-gateway green under /bin/bash
+<!-- AC:END -->
 
 ## Implementation Plan
 
@@ -71,4 +78,22 @@ Verdict: no FIX NOW; converged. Never-exempt: none touched.
 - CI at 4205c40: services job red on payment-processor RelayAndLogsTest (netty "Connection reset by peer", the flake NIS-52 targets; passed at 8ec6798; docs-only delta). Failed job re-run requested.
 - Note: the reviewer's chained test-gateway runs continued past the Coordinator's Docker-restart hold; the kill was denied by the permission classifier for both of us, so the runs were waited out.
 - examined: range 8ec6798..4205c40 (+3/-3, docs/journal.md, docs/knowledge-base.md); test-gateway.sh setup lines 1-60; reviewer.md; code-review.md; the card; test-ports, test-gateway x2, missing-include run; CodeQL alerts; gh pr checks 28; gh run view 47613818584 --log-failed; /code-review high.
+
+## Review dispositions — round 3 (4205c40..4135704, the merge of main for a journal conflict), reviewer agent type
+Verdict: no FIX NOW; converged. The merge adds exactly the PR's 7 files beyond main; PR content unchanged (only a knowledge-base index hash differs); journal conflict kept both entries in time order.
+Inner /code-review findings, all in main's NIS-52 files arriving through the merge, none caused by this PR:
+- 1 payment-processor pom.xml:57 Netty 4.2 can return via another Azure SDK artifact (NIS-60): ROUTED Data.
+- 2 BlobInbox.java:97 transport/identity fetch failure skips the second drain and summary: ROUTED Data — already NIS-61.
+- 3 InboxRun.java:50 archive-failure line says "duplicate run" when the blob was replaced (412): ROUTED Data.
+- 4 InboxRunTest.java:225 no-URL-logged check cannot fail: ROUTED Data — already NIS-61.
+- 5 InboxRunTest.java:189 ListAppender on root logger records every thread: ROUTED Data.
+- 6 BlobInbox/InboxRun mutual dependency: ROUTED Data.
+- 7 cards' assignee written "@data": DROPPED — that is the backlog CLI's own rendering of assignee (NIS-59 shows "@platform" the same way).
+- CodeQL: open alerts on refs/pull/28/merge: []. CI at 4135704: all green.
+- examined: range 4205c40..4135704 (25 files, +394/-22; PR net 7 files +19/-7); remerge diff of docs/journal.md; knowledge-base.md 60-80; compose payment-processor block; test-gateway.sh 1-40; the card, reviewer.md, code-review.md, card-review.md, nis-implement §3; test-ports, test-gateway; gh pr checks x2; code-scanning alerts; git grep for stale references; /code-review high.
+
+Closing (PR #28, squash 18406ac): shipped as planned. Gateway health route without payment-processor (now 404, tested; the test gets 502 on the old template); PAYMENT_PROCESSOR_PORT out of ports.sh, .env.example, README (offset 13 reserved); README health line fixed; journal and knowledge-base entries.
+Size: planned S (<20 code) -> actual 6 code / 3 comment / 2 test / prose excluded (journal, KB).
+Review: 3 rounds, reviewer agent type. R1 one DEFER (false KB claim) fixed + 2 pre-existing GAPs; R2 one nit dropped; R3 the merge-of-main, clean, 6 findings in Data's NIS-52 files routed to Data. CI and CodeQL green at the merged head 4135704.
+Left open: payment-watcher's missing healthcheck makes compose up --wait exit 1 on profile all (asked John; proposed folding into NIS-59).
 <!-- SECTION:NOTES:END -->

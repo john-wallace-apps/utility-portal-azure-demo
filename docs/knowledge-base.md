@@ -66,6 +66,10 @@ during implementation; group by topic.
 - **nginx image templates**: `/etc/nginx/templates/*.template` is rendered to `conf.d/` by envsubst at
   start, replacing only variables set in the container's env. Mount templates, not `conf.d`, which
   must stay writable.
+- **Proving a gateway route change against the old template** (NIS-48): `GATEWAY_TEMPLATES=<dir>
+  tools/dev/test-gateway.sh`, where `<dir>` holds EVERY file of `local/nginx/templates` (the default
+  template includes `api-cors.inc`, or nginx fails to start and the script dies at `docker port`
+  with only "No public port '80/tcp'", never showing nginx's error).
 - **A guard-deletion test that mutates state** (here: a user's attribute) must restore it, or one
   failed run taints every later one.
 

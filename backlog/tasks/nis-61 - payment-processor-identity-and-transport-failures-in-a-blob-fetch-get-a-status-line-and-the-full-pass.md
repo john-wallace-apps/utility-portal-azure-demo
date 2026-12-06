@@ -3,11 +3,11 @@ id: NIS-61
 title: >-
   payment-processor: identity and transport failures in a blob fetch get a
   status line and the full pass
-status: Data
+status: In Progress
 assignee:
   - '@data'
 created_date: '2026-12-06 05:38'
-updated_date: '2026-12-06 05:38'
+updated_date: '2026-12-06 05:47'
 labels:
   - mon
 dependencies:
@@ -28,3 +28,21 @@ Also (F1, a GAP on NIS-52): the knowledge base and the describe javadoc say the 
 
 If we do nothing: on Monday, an identity or network failure reads as a bare class name with no job summary line. Nothing is lost (exit 1, the file stays), but diagnosis is slower.
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+## Plan (2026-12-06 00:47, Data: nisource-interview-ad). S card; John: "1 yes" (a follow-on, then wrap up).
+**Still wanted?** Yes: NIS-29's first Azure run is the likeliest place for an identity or transport failure, and today those read as a bare class name with no job summary line.
+**Scope.**
+1. BlobInbox.fetch catches every RuntimeException (BlobStorageException included), logs describe(e) and rethrows it as an IOException, so PaymentPass completes its second drain and summary line (exit 1).
+2. describe(): BlobStorageException gives status + code (as now); any other azure-core HttpResponseException with a response gives `<Class> status=<n>`; otherwise the class.
+3. Correct the reason in the javadoc and KB: the exception's message carries the service's raw error response (RequestId, time, detail), not a URL. The test gains a check that no log line carries "RequestId", with a positive control: planting the message into the log turns it red.
+**Approach.** BlobInbox only, plus a package-private factory (from an already-built BlobServiceClient) so a test can inject a failing HttpClient and TokenCredential without the network. Tests in the source package.
+**Reversibility / what already knows this.** Logging and one catch; nothing persisted. Failure reasons stay in one helper (describe).
+**Debt.** None added. Corrects a wrong stated reason.
+**NOT DOING.** Real managed identity end to end: NIS-29. If we do nothing here, nothing changes.
+**For the implementer.** Class 1: never log the message, a URL or a token. Class 3: unchanged; fetch failing is exit 1, and the file stays.
+**Tests.** (a) A transport failure (an injected HttpClient that errors) makes fetch throw IOException and log `(UncheckedIOException)`. (b) An identity failure (a TokenCredential that errors, https endpoint, no network) makes fetch throw IOException and log `(ClientAuthenticationException)`. (c) describe of an HttpResponseException with a 401 response logs `status=401`. (d) InboxRunTest's log test asserts no "RequestId". Guards proven: remove the RuntimeException catch, and (a)/(b) fail. Plant e.getMessage() into the log, and (d) fails.
+**Size band.** S. **Re-plan trigger:** about 200 lines, or review round 3.
+<!-- SECTION:PLAN:END -->
