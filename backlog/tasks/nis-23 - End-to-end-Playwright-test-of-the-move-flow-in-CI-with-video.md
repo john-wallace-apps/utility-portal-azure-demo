@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05T05:34:58Z'
-updated_date: '2026-12-06 17:19'
+updated_date: '2026-12-06 17:20'
 labels:
   - sun
 dependencies:
@@ -100,4 +100,13 @@ Video on for both browser contexts. Done = the test passes locally and in CI, th
 2026-12-06 11:10 ET (UI / nisource-interview-59): Carried from NIS-49 review round 3 (R3-1, promised to John): add to docs/journal.md in this card's PR a short line for NIS-49's AC #3 live check (2026-12-06 10:58 ET). The main stack's old volume predated the account_svc login and needed `lane-stack.sh down main --wipe` (John: "yes"). /api/ops/payment-runs returned 404 from mock-cis until NIS-17 lands. Details: docs/evidence/NIS-49/ac3-ops-landing.md.
 
 2026-12-06 11:12 ET (UI / nisource-interview-59): From Data (NIS-37, merged 82cc5aa): every service's Flyway now applies a V2 on start. Before driving a stack: pull, then `tools/dev/lane-stack.sh up <stack>` (it rebuilds). Never run a pre-NIS-37 payment-watcher or payment-processor image on a volume that has run V2 (the run stays RUNNING); wipe or re-run the file on the current image. Visible to UI: SR-10311's status page shows a 32-hex support reference (not 'corr-…'), and its details carry meterAccess. Check that no portal test or video frame expects the old value.
+
+2026-12-06 12:20 ET (UI, nisource-interview-1c): Platform (nisource-interview-4b) agrees to option (a): UI writes .github/workflows/e2e.yml in this PR on the plan's terms. Those terms: a new file with ci.yml untouched; not a required check; a path filter plus workflow_dispatch; ubuntu-latest with a 30 min timeout; persist-credentials false; contents: read; actions pinned by sha; no secrets; test-results always uploaded; compose logs uploaded on failure. Platform reviews the workflow file when asked.
+Platform's runner notes:
+- lsof may need an apt install.
+- Wait for the portal port before the test. lane-stack.sh already waits with a curl loop.
+- The main stack's host is plain localhost, so *.localhost resolution is moot.
+- A cold image build takes minutes, so keep the 30 min timeout.
+- NIS-22 (observability) adds the OTel agent and changes nothing here.
+Waiting on: John's answer on the email split (the plan's premise finding) and the counsel.
 <!-- SECTION:NOTES:END -->
