@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - deploy
 created_date: '2026-12-05T05:34:59Z'
-updated_date: '2026-12-06 05:54'
+updated_date: '2026-12-06 06:13'
 labels:
   - mon
 dependencies:
@@ -292,4 +292,24 @@ Next: build per the plan plus counsel items 1-12. Waiting on John for the budget
 
 2026-12-06 00:54 ET (Deploy, a4). Platform's agreement (nisource-interview-03), copied as asked: "yes to the CI step for NIS-25. Please add it in PR #31 yourself, with Platform's agreement (copy this onto NIS-25's card). Conditions: 1. in the tools job next to test-servicebus.sh, run as bash infra/tests/test-arm.sh (macOS bash 3.2: test with /bin/bash locally). 2. If Bicep isn't on the runner, az bicep install in a separate named step before it. 3. Keep it sign-in free: no azure/login and no secrets in ci.yml. 4. If ci.yml conflicts with main at merge, rebase onto it; don't drop anyone's step."
 Done in 0408208: an 'Install Bicep' step, then bash infra/tests/test-arm.sh; /bin/bash 3.2 run locally: all pass. This commit is after round 1's head (0cd3d9a), so it goes to the next round.
+
+2026-12-06 01:13 ET (Deploy, a4)
+
+## Review dispositions — round 1 (1a09eb2..0cd3d9a)
+Reviewer type: reviewer (confirmed). PR #31.
+- F1 test-arm.sh never checks the Key Vault, Blob or Service Bus grant scopes: FIXED in f8c686d. A per-role scope check (secret, container, queue); only AcrPull and the deployer's Secrets Officer may sit on a whole registry or vault. Guards proven: kv-secret-scope, blob-scope, sb-scope.
+- F2 the secret guards miss a {name, value} container secret and multi-line env entries: FIXED in f8c686d. perl over apps.bicep fails a lower-case secret name with value: (one line or several); any upper-case env name line not in one-line form fails. Proven: secret-with-value, env-multiline.
+- F3 provision not run at 0cd3d9a, and the template can't provision: FIXED in f8c686d and cda6e04. Event Hubs grants scope the created hubs (ARM rejected an existing copy: "defined multiple times"); Postgres pinned to centralus (B1ms refused in eastus2 by SkuNotAvailable, unpinned and in zone 1; centralus took it), server name pg-upd-<token>-cus. Re-proven: grant-ns-scope. Provision evidence follows on this card.
+- F4 every provision resets the job to the placeholder image (it exits 0, so nothing posts): FIXED in f8c686d. paymentProcessorExists plus an existing lookup; the azure.yaml postprovision hook sets PAYMENT_PROCESSOR_JOB_EXISTS. Proven: job-image-reset.
+- F5 http://mock-cis vs allowInsecure false may redirect: GAP. Check from inside the environment needs the real image (curl): written in infra/README.md for NIS-30. If we do nothing: CIS calls may fail on Azure until a one-line fix (https or allowInsecure on the internal hop).
+- F6 1-day source hubs with consumers at min 0: FIXED in f8c686d. Source hubs keep 7 days (Standard max, no extra cost).
+- F7 an empty AZURE_KEY_VAULT_NAME regenerates passwords: FIXED in the runbook (infra/README.md: azd env refresh before any retry); set before this card's second provision.
+- F8 role propagation can fail a first provision: GAP, recorded in the runbook. If we do nothing: one retry.
+- F9 queue rules with local auth left off fail silently: FIXED in f8c686d. test-arm checks every Service Bus deployment (Azure and dev): queue rules imply disableLocalAuth false. Proven: sas-rules-no-auth.
+- F10 App Insights connection string in app settings: FIXED. A row in ADR-009 names the exemption (an ingestion key, not a credential).
+- F11 budget start date in a later month: GAP. If we do nothing: a re-provision in January may fail on the subscription budget; the demo is in December.
+- Dropped: SEED/JAVA_OPTS on apps that don't read them (reviewer's own DROP).
+- CodeQL: configured, never analysed this PR (it didn't merge cleanly). Now merged with main in b0f7029 (no force push; the classifier refused one), so CI and CodeQL run on the new head.
+- examined (reviewer's list, verbatim): the card, the PR body, azure.yaml, infra/main.bicep, main.parameters.json, bicepconfig.json, resources.bicep, the six modules under infra/modules/, the dev-servicebus.bicep diff, test-arm.sh, the guard-proofs script and its output, the ADR-009 and ADR-002 diffs, architecture.md and the knowledge-base and journal diffs, topics.json, every service's application.yml, services/Dockerfile, ci.yml, the security counsel report; commands: git diff --stat on the range; test-arm.sh, test-servicebus.sh and the guard proofs at 0cd3d9a; 5 scope and secret mutations in scratch copies; a secret, GUID and email scan of the diff; gh pr checks and gh pr view; the CodeQL alerts and analyses calls; the inner /code-review high run.
+Region note: Postgres runs in centralus, everything else in eastus2. Told John.
 <!-- SECTION:NOTES:END -->
