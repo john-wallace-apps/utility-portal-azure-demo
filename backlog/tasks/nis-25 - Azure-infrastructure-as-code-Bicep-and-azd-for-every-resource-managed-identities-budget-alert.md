@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - deploy
 created_date: '2026-12-05T05:34:59Z'
-updated_date: '2026-12-06 05:13'
+updated_date: '2026-12-06 05:22'
 labels:
   - mon
 dependencies:
@@ -187,4 +187,92 @@ On the Mock CIS ingress, see Conflicts.
 2026-12-05 21:33 ET (Platform, 7a), from Services' NIS-14 counsel (never-exempt class 2/4): Event Hubs Send rights per topic by managed identity. Only payment-processor may Send on payments; only account-service on service-requests; only mock-cis on service-request-results. Consumers trust the topic, so if we do nothing anyone able to send on payments writes PAYMENT rows into any account's feed. No namespace-wide Send role.
 
 2026-12-05 21:41 ET (Platform, 7a), from Data's NIS-20 counsel (payment-file ingress on Blob): (a) isHnsEnabled on the storage account if Blob SFTP is demoed (one-way setting: decide before first deploy); (b) both containers payments-inbox and payments-archive in Bicep (the job does not create them); (c) Storage Blob Data Contributor for the job's user-assigned identity, scoped to those two containers; (d) AZURE_CLIENT_ID on the job (DefaultAzureCredential fails without it for a user-assigned identity); (e) blob soft delete on, so the inbox delete is undoable; (f) job env PAYMENT_SOURCE=blob, PAYMENT_STORAGE_ENDPOINT, PAYMENT_INBOX_CONTAINER, PAYMENT_ARCHIVE_CONTAINER, no connection string.
+
+2026-12-06 00:23 ET (Deploy, a4). Correction: the plan's header says 00:40 ET; it was written at 00:13 ET.
+
+## Senior Counsel — plan (2026-12-06)
+
+**Seats.** Investigator; the core four; Operator (Azure resources, a job, cost); Compliance and security (Key Vault, identity, endpoints exposed beyond the machine). Reports: `docs/evidence/NIS-25/counsel/*.md` (in the PR). Worktree checked before and after: only the report files changed.
+
+**Facts that changed the plan (Investigator).**
+- The subscription is **Pay-As-You-Go with no spending limit**, not a free trial. Remaining credit is unknown, and John's "ok" rested on the trial premise.
+- The subscription is not clean: it holds AccountSystem (a VM in eastus), NetworkWatcherRG and `rg-upd-dev`.
+- **`rg-upd-<env>` with env `dev` collides with `rg-upd-dev`**: NIS-33's dev Service Bus, needed by the tunnel fallback until 2026-12-09.
+- Seven resource providers are NotRegistered.
+- azd is installed (1.40.1; I installed it during the run).
+- CI already scans all of `infra/` via `test-servicebus.sh` (1a fails on `listKeys`).
+- The mock-cis Kafka env and all of notification-worker's env are not on main yet.
+- NIS-17 AC #5 and NIS-27 say account-service `/internal/**` is internal ingress only, the same conflict as the Mock CIS.
+- ADR-002 says "Spring Kafka only".
+
+**Agreement (every seat).**
+- The Bicep design is sound: send rights per hub, derived from `topics.json`.
+- Managed identity for Kafka is forced, since SAS would need a namespace-wide Send (never-exempt 2/4).
+- Fix the RG collision.
+- `dev-servicebus.bicep` must pass `disableLocalAuth: false` in the same PR.
+- Re-ask John on cost before any provision.
+- The Kafka OAUTHBEARER seam card is the real Monday risk: file it now.
+- External ingress is acceptable, because each service validates the token itself; no seat found a bypass.
+
+**Splits.**
+- **VALUE (John): cost.** Operator's estimate (±30%, list prices from memory): about $2/day with apps at min 0, about $6/day with real images at one replica, so Sunday to Tuesday night is $10-15. A budget only emails, late.
+- **VALUE (John): ingress for both apps.** External on account-service and mock-cis; APIM becomes a bypassable layer and the guard is each service's token check. Option (c), ops through account-service, only if Entra can't restrict internal roles (Security).
+- **FACT/VALUE: Postgres auth.** Architect: decide passwords-from-Key-Vault now, in an ADR. Pragmatist: keep passwords and record it, since NIS-34 has the question open. Compatible: ADR-009 records it; NIS-34 can still move to Entra by its own card.
+- **No SAFETY SPLIT.**
+
+**Slope.** The breadth is fine, since every resource has a consumer. The danger is the card absorbing other cards' decisions (Pragmatist). The Architect grades "how X authenticates to Y in Azure" **MAJOR** (4+ places across 5 cards): encapsulate it now.
+
+**Recommendation: the plan plus these changes.**
+1. RG name `rg-upd-app-<env>`, env `demo`. `main.bicep` fails on env `dev`; `test-arm.sh` asserts it.
+2. `dev-servicebus.bicep` passes `disableLocalAuth: false`; `test-servicebus.sh` asserts it. Tell the NIS-17 holder, who edits the same file.
+3. **RE-FRAME (Architect), recommended:** ADR-009 plus an auth table in architecture.md §4, in this PR. Its contents:
+   - data planes accept Entra only, with per-resource roles;
+   - Kafka uses the Azure OAuth callback, settings from env, and the jar added once in `services/messaging`;
+   - Postgres passwords live in Key Vault for the demo;
+   - ingress is external, with the token audience check as the guard.
+   
+   Amend ADR-002's "Spring Kafka only" by reference.
+4. Cost and capacity limits in Bicep, asserted:
+   - apps min 0 replicas until NIS-30, max 1;
+   - Event Hubs 1 TU, auto-inflate off;
+   - Log Analytics daily cap 1 GB;
+   - Key Vault soft-delete retention 7 days;
+   - an empty `BUDGET_EMAIL` fails the deploy.
+   
+   Plus a $25 subscription budget, kept after `azd down` (it sees the AccountSystem VM), beside the RG budget.
+5. Container Apps logs go to the `azure-monitor` destination with a diagnostic setting: no `listKeys` (Security, Risk).
+6. Hand back what other cards own:
+   - no Key Vault client-secret slots (NIS-26);
+   - no deployer-IP firewall rule (NIS-34);
+   - no env names that are not in a service's yml on main (each app's env is one array, so the card that adds a name adds a line).
+   
+   Also: identities keyed by `topics.json` service names, with a test; role GUIDs in one place; `AZURE_CLIENT_ID` on every app.
+7. `test-arm.sh` also checks names: any env matching `PASSWORD|SECRET|KEY` (except `AZURE_CLIENT_ID`) must be a Key Vault-backed secret. The App Insights connection string is a named exemption. Ask Platform for a one-line CI step.
+8. Password drift (Risk, Operator): azd keeps generated passwords in the checkout's `.azure/`. Mitigations:
+   - run azd from one recorded checkout;
+   - note to NIS-34: its bootstrap resets each role's password from Key Vault on every run.
+9. Evidence hygiene: never commit `azd env get-values`, `.azure/*`, `az keyvault secret show`, `--show-values`, a `--debug` run, the budget email or the subscription id.
+10. The placeholder deploy proves: provision, Key Vault references resolve, revisions start (read the restart counts). It does not prove ACR pull, Event Hubs, Service Bus, Blob or JWT: those are NIS-30's evidence.
+11. AC #1 reworded: "azd provision into rg-upd-app-<env> succeeds; azd down --purge removes the group (the subscription budget is kept on purpose)".
+12. Register the seven providers before the first provision.
+
+**Notes to other cards** (to write after John's answers):
+- NIS-17, NIS-27: ingress.
+- NIS-18: log the email command id, never the address or body (never-exempt 4).
+- NIS-28: the pipeline identity needs role-assignment rights.
+- NIS-34: passwords from Key Vault, reset every run.
+- NIS-26: "assignment required" on the internal apps.
+
+**Dropped.**
+- User advocate's "keep one replica always": the Operator's min 0 until NIS-30 wins on cost; NIS-30 sets one for the demo.
+- Operator's "stop Postgres when idle": saves about $0.40/day and makes apps crash-loop.
+- Architect's size estimate (600-800) vs the Pragmatist's (900-1,300): the band stays L, with the re-plan trigger at about 2,000.
+
+**Mechanism.** A gated-step premise ("free trial") was asked without checking it. One line in my own practice: read `az account show` (quotaId, spendingLimit) before any Azure cost question. No new rule.
+
+changed: RG naming, the dev Service Bus default, the cost question, ADR-009 with the auth table, the cost caps, the key-free log destination, the hand-backs, the name-based secret test, evidence hygiene, AC #1 wording.
+became: the plan plus items 1-12, pending John's answers on cost, ingress, Postgres auth and the seam card.
+counsel paid: yes. It caught the fallback's resource-group deletion, a false cost premise, the dev namespace breakage and a CI failure, all before code.
+
+Waiting on John: cost go-ahead on PAYG, ingress, Postgres auth, the Kafka seam card.
 <!-- SECTION:NOTES:END -->
