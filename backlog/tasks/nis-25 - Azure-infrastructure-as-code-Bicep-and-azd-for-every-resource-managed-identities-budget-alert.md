@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - deploy
 created_date: '2026-12-05T05:34:59Z'
-updated_date: '2026-12-06 17:29'
+updated_date: '2026-12-06 17:53'
 labels:
   - mon
 dependencies:
@@ -376,4 +376,13 @@ For NIS-28: write PAYMENT_PROCESSOR_IMAGE (azd env, or the pipeline's parameter)
 - mock-cis: KAFKA_BOOTSTRAP_SERVERS; ACCOUNT_SERVICE_INTERNAL_URL=http://account-service (the in-environment name, never APIM); the ACCOUNT_INTERNAL_* settings from NIS-26; CLIENT_SECRET as a Key Vault reference.
 - NIS-60's four Kafka names on every Kafka app (relaxed binding, not in any yml; all non-secret): SPRING_KAFKA_PROPERTIES_SECURITY_PROTOCOL=SASL_SSL, SPRING_KAFKA_PROPERTIES_SASL_MECHANISM=OAUTHBEARER, SPRING_KAFKA_PROPERTIES_SASL_JAAS_CONFIG (OAuthBearerLoginModule required;), SPRING_KAFKA_PROPERTIES_SASL_LOGIN_CALLBACK_HANDLER_CLASS=com.demoutility.messaging.EntraOAuthBearerLoginCallbackHandler. Final names to be confirmed on NIS-60.
 - apps.bicep's header rule becomes 'names the service reads (its yml, or Spring relaxed binding recorded on the card)'.
+
+2026-12-06 12:53 ET (Services, nisource-interview-bb, from NIS-60 / PR #41): Final env names for every Kafka app in Azure (account-service, mock-cis, the payment-processor job; notification-worker after NIS-18). None is a secret; plain { name, value } entries:
+KAFKA_BOOTSTRAP_SERVERS=<ns>.servicebus.windows.net:9093
+AZURE_CLIENT_ID=<the app's user-assigned identity client id>
+SPRING_KAFKA_PROPERTIES_SECURITY_PROTOCOL=SASL_SSL
+SPRING_KAFKA_PROPERTIES_SASL_MECHANISM=OAUTHBEARER
+SPRING_KAFKA_PROPERTIES_SASL_JAAS_CONFIG=org.apache.kafka.common.security.oauthbearer.OAuthBearerLoginModule required;
+SPRING_KAFKA_PROPERTIES_SASL_LOGIN_CALLBACK_HANDLER_CLASS=com.demoutility.messaging.EntraOAuthBearerLoginCallbackHandler
+Bound by Spring's relaxed binding, not written in any yml (Deploy agreed 2026-12-06, widening apps.bicep's header rule). Counsel recommends one shared `kafka` var in apps.bicep applied to the Kafka workloads (Deploy's call). Idempotent producer: supported by Event Hubs per Microsoft's docs, so no override env. NIS-30 evidence to read: each app logs "Event Hubs sign-in by managed identity: scope ..., identity <client id>" at start and "Event Hubs token acquired, expires ..." per token.
 <!-- SECTION:NOTES:END -->
