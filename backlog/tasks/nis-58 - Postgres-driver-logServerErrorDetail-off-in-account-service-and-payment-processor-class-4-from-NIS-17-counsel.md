@@ -7,7 +7,7 @@ status: Services
 assignee:
   - '@services'
 created_date: '2026-12-06 05:28'
-updated_date: '2026-12-06 06:35'
+updated_date: '2026-12-06 06:45'
 labels:
   - mon
 dependencies: []
@@ -37,4 +37,6 @@ If we do nothing: a constraint failure in account-service or payment-processor c
 (1) docs/knowledge-base.md, NIS-17 section: the DLT bullet should say EX_MSG and EX_STACKTRACE are dropped while EX_CAUSE (the root cause's class name, no data) is KEPT as the "why". The reset bullet should say spring-kafka 3.3.16 already defaults resetStateOnExceptionChange to true and DeadLetters' explicit line pins it. The back-off function receives the ROOT cause (FailedRecordTracker → findRootCause), not the wrapper.
 (2) docs/journal.md: one line on the reversal of counsel's "exclude EX_CAUSE".
 (3) services/mock-cis RequestConsumer.refused(): it logs "dead-lettered after 3 attempts" on every attempt; reword as a per-attempt line.
+
+(4) From NIS-17 review round 3 (R3-F1): RequestConsumer should refuse a requestId that is not ^SR-[0-9]{5,}$ BEFORE the lookup (Refused → DLT), with a test. An empty id otherwise gets a bare 404, which retries forever and stalls the consumer.
 <!-- SECTION:NOTES:END -->
