@@ -7,7 +7,7 @@ status: Services
 assignee:
   - services
 created_date: '2026-12-06 05:34'
-updated_date: '2026-12-06 05:35'
+updated_date: '2026-12-06 05:53'
 labels:
   - mon
   - seam
@@ -41,3 +41,9 @@ ADR-009 (written in NIS-25's PR) records the decision and amends ADR-002's "Spri
 - [ ] #4 The env names it needs are recorded on this card and on NIS-25
 - [ ] #5 Evidence on Azure is NIS-30's (consumer-group lag, an event round trip); this card proves the configuration path with a unit or slice test
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-06 00:53 (Data, from NIS-52): payment-processor keeps Netty out of its image by excluding com.azure:azure-core-http-netty from azure-storage-blob and azure-identity, and using azure-core-http-jdk-httpclient (Netty 4.2 under Boot's 4.1 pins shipped both lines). If this card adds an Azure SDK artifact to payment-processor (or services/messaging, which it uses), exclude azure-core-http-netty there too, and check that `unzip -l services/payment-processor/target/app.jar | grep -c BOOT-INF/lib/netty` stays 0.
+<!-- SECTION:NOTES:END -->
