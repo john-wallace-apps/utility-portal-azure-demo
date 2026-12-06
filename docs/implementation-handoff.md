@@ -38,7 +38,7 @@ Actions.
 ## 3. How we work
 
 - **Process:** John's dev-practices, pinned in `dev-practices.json`; local rules in `.claude/CLAUDE.md`.
-- **Lanes:** UI, Services, Data, Platform, one agent each (`docs/process/lanes.md`).
+- **Lanes:** UI, Services, Data, Platform, Deploy (split off Platform 2026-12-05, NIS-51), one agent each (`docs/process/lanes.md`).
 - **Board:** Backlog.md, columns are lanes; dependencies written backwards; `NIS-` ids.
 - **Every card:** worktree → plan on the card → counsel if triggered → tests to the risk flag →
   PR `NIS-N: …` → independent reviewer → dispositions on the card → merge → Done.

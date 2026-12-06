@@ -1,11 +1,11 @@
 ---
 id: NIS-26
 title: 'Entra ID: app registrations, app roles, portal and API configuration'
-status: Platform
+status: Deploy
 assignee:
-  - platform
+  - deploy
 created_date: '2026-12-05T05:35:00Z'
-updated_date: '2026-12-05 20:32'
+updated_date: '2026-12-06 02:46'
 labels:
   - mon
 dependencies:

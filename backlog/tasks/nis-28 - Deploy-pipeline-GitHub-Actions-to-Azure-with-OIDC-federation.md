@@ -1,11 +1,11 @@
 ---
 id: NIS-28
 title: 'Deploy pipeline: GitHub Actions to Azure with OIDC federation'
-status: Platform
+status: Deploy
 assignee:
-  - platform
+  - deploy
 created_date: '2026-12-05T05:35:01Z'
-updated_date: '2026-12-05 16:51'
+updated_date: '2026-12-06 02:46'
 labels:
   - mon
 dependencies:

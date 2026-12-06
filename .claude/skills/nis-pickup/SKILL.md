@@ -1,11 +1,11 @@
 ---
 name: nis-pickup
-description: "Take over a lane of this project (UI, Services, Data, Platform) from the agent that holds it: find the holder in the lane roster, ask it for its handoff doc, verify the doc, restate it back to the holder, then claim the lane. Falls back to the newest handoff doc when the holder is not running. Use for '/nis-pickup <Lane>', 'pick up the <Lane> lane', 'take over <Lane>'."
+description: "Take over a lane of this project (UI, Services, Data, Platform, Deploy) from the agent that holds it: find the holder in the lane roster, ask it for its handoff doc, verify the doc, restate it back to the holder, then claim the lane. Falls back to the newest handoff doc when the holder is not running. Use for '/nis-pickup <Lane>', 'pick up the <Lane> lane', 'take over <Lane>'."
 ---
 
 # Pick up a lane
 
-**Argument:** a lane: `UI`, `Services`, `Data` or `Platform` (any case). None, or anything else: say
+**Argument:** a lane: `UI`, `Services`, `Data`, `Platform` or `Deploy` (any case). None, or anything else: say
 so and stop; a misspelt lane reads as VACANT and would send you down the no-holder path for nothing.
 
 You are the INCOMING holder. The outgoing agent ran `/nis-wrapup` and keeps the lane until you claim

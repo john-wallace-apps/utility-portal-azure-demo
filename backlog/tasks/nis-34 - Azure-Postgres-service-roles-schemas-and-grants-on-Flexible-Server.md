@@ -1,11 +1,11 @@
 ---
 id: NIS-34
 title: 'Azure Postgres: service roles, schemas and grants on Flexible Server'
-status: Platform
+status: Deploy
 assignee:
-  - platform
+  - deploy
 created_date: '2026-12-05 16:42'
-updated_date: '2026-12-06 02:33'
+updated_date: '2026-12-06 02:46'
 labels:
   - mon
   - seam

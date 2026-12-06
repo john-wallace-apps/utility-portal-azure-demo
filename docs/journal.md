@@ -292,3 +292,7 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
 
 ## 2026-12-05 21:29 ET · NIS-45 (lanes.md: Services row gets service-security and test-support)
 - Platform (nisource-interview-7a, picked up from 6a). Added services/service-security/ and services/test-support/ to the Services row; also services/db-schema-tests/ (NIS-6, Data) to the Data row, found unowned while planning; and the Maven wrapper and .dockerignore to the Services shared clause (counsel: Architect).
+
+## 2026-12-05 21:47 ET · NIS-51 (split a Deploy lane off Platform) · Platform, nisource-interview-7a
+- John's "yes" (relayed by the Coordinator): Deploy owns infra/, azure.yaml and the deploy workflow; status Deploy after Platform; NIS-25, 26, 28, 34, 27, 30 moved to Deploy in this PR, order kept. Also the nis-pickup lane list (it refused unknown lanes) and ready.sh usage text.
+- NIS-45 follow-up (its review round 2 gap): NIS-45 also gave services/messaging/ (NIS-14) to Services and pointed architecture.md §8 at lanes.md.

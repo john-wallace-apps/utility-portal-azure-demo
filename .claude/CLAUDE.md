@@ -52,9 +52,9 @@ re-reads the changed file before its next plan or build step.
 
 Lanes, seams, the roster and handoff: `docs/process/lanes.md` (the one home). In short:
 
-- **Four lanes: UI, Services, Data, Platform.** One agent session per lane. Board columns are the
+- **Five lanes: UI, Services, Data, Platform, Deploy.** One agent session per lane. Board columns are the
   lanes, then `In Progress`, `Done`, `Later`; a card's `assignee` is its lane (`ui`, `services`,
-  `data`, `platform`) and stays when the card moves.
+  `data`, `platform`, `deploy`) and stays when the card moves.
 - **Queue = ordinal within the lane, top is next.** `tools/board/ready.sh <Lane>` lists the lane's
   cards whose dependencies are all Done, in queue order.
 - **Dependencies are written backwards** (Shoebox's rule): a card's `dependencies:` lists only the

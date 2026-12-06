@@ -3,11 +3,11 @@ id: NIS-27
 title: >-
   API Management (Consumption): import the OpenAPI spec, validate-jwt, rate
   limits, backends
-status: Platform
+status: Deploy
 assignee:
-  - platform
+  - deploy
 created_date: '2026-12-05T05:35:00Z'
-updated_date: '2026-12-06 02:33'
+updated_date: '2026-12-06 02:46'
 labels:
   - mon
 dependencies:

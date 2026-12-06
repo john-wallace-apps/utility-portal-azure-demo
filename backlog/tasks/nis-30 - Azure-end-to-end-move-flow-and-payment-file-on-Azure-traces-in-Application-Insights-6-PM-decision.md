@@ -3,11 +3,11 @@ id: NIS-30
 title: >-
   Azure end to end: move flow and payment file on Azure, traces in Application
   Insights, 6 PM decision
-status: Platform
+status: Deploy
 assignee:
-  - platform
+  - deploy
 created_date: '2026-12-05T05:35:02Z'
-updated_date: '2026-12-06 01:48'
+updated_date: '2026-12-06 02:46'
 labels:
   - mon
 dependencies:
