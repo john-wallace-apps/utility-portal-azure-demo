@@ -30,7 +30,7 @@ ordinal: 5000
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
 Blocks: NIS-31, NIS-32.
-Lane: Platform. Risk flag: unflagged. Counsel: no (S card or no trigger). Plan on this card before code.
+Lane: Deploy (moved from Platform by NIS-51). Risk flag: unflagged. Counsel: no (S card or no trigger). Plan on this card before code.
 
 Prove it on Azure with evidence, not a green pipeline: sign in with Entra on the Static Web App, submit a move, confirm it on the ops console, see the status and the notification log, drop a payment file and see the run. Record on this card, by Monday 6 PM, whether the demo runs on Azure or switches to the tunnel fallback (ADR-006), and why.
 <!-- SECTION:DESCRIPTION:END -->

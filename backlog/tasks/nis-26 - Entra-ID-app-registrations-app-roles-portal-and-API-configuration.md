@@ -19,7 +19,7 @@ ordinal: 4500
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
 Blocks: NIS-27, NIS-30.
-Lane: Platform. Risk flag: flagged. Counsel: no (S card or no trigger). Plan on this card before code.
+Lane: Deploy (moved from Platform by NIS-51). Risk flag: flagged. Counsel: no (S card or no trigger). Plan on this card before code.
 
 Free Entra tenant: an SPA registration for the portal, an API registration exposing a scope, app roles `customer` and `ops-admin`, an `account_id` optional or directory-extension claim for the demo customer, and test users. Services and portal switch from Keycloak to Entra by configuration only.
 <!-- SECTION:DESCRIPTION:END -->

@@ -53,6 +53,10 @@ the holder is not at a stopping place, tell John and let him decide.
    specific question (grep it), never a full read.
 3. Tell John in your step-6 message that this was a doc-only pickup with nobody to correct it, and
    list each item step 3 marked UNCHECKABLE.
+4. **No doc and no history: a new lane** (Deploy, split off Platform by NIS-51, started this way). Skip
+   steps 3 and 4: claim it (step 5), read the lane's row in `docs/process/lanes.md`, then take
+   `tools/board/ready.sh <Lane> 1` with `/nis-implement`; the card notes carry the seams. Tell John in
+   step 6 that it was a new-lane pickup.
 
 ## 3 · Read, then CHECK before you trust
 
