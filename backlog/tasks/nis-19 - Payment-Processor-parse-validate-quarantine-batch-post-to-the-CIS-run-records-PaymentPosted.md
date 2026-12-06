@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05T05:34:56Z'
-updated_date: '2026-12-05 22:16'
+updated_date: '2026-12-06 01:40'
 labels:
   - sat
 dependencies:
@@ -287,4 +287,8 @@ counsel paid: yes. The changed-file resume (Risk F1) and the stranded-chunk bran
 - CodeQL: #9 still open; WAITING on John (dismiss as a false positive, or tell me to).
 - examined: all 10 files in the range; CisPaymentsClient, CisPayments, ProcessorConfig in full; PaymentRunService 60-240; FileRow; parser detail and pattern lines; OutboxRelay logging; PaymentProcessorApplicationTest; Harness; the compose block and resolved config; the nginx template; lane-stack.sh profile and down lines; the card; the reviewer and process docs. Commands: gh pr view, git diff, the worktree suite (51/0), the F2 plant in a scratch clone, compose config --services, javap on KafkaAutoConfiguration, the CodeQL API, gh pr checks, /code-review high, git status.
 - Merge waits on: CodeQL #9 (John). Also asked John to confirm the 422 choice (the counsel's VALUE split); non-blocking.
+
+2026-12-05 (John, verbatim, to "Dismiss alert #9 (you, or me on your word), or should I switch RunIds to SHA-256?"): "1. yes (you take it)"
+- CodeQL #9 dismissed as a false positive (the reason above). 0 open alerts on refs/pull/17/merge; the CodeQL check passes.
+- The PR then conflicted with main (docs/journal.md only, append-only; both sides kept) at 4597721. Suite 51/0. Review round 3 (the last without John's word) is running on 08957e6..4597721.
 <!-- SECTION:NOTES:END -->
