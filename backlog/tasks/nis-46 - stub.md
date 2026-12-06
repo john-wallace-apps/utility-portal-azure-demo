@@ -12,7 +12,7 @@ labels:
   - sat
 dependencies: []
 priority: medium
-ordinal: 27000
+ordinal: 5300
 ---
 
 ## Description
