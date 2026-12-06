@@ -1,7 +1,7 @@
 ---
 id: NIS-12
 title: 'Ops console: Mock CIS work queue with confirm, reject and auto-confirm'
-status: In Progress
+status: Done
 assignee:
   - ui
 created_date: '2026-12-05T05:34:52Z'
@@ -25,10 +25,10 @@ A new screen (not in the design; follow its ops look): the pending work-queue it
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Confirm and reject call the ops endpoints and the row leaves the pending list
-- [ ] #2 Reject requires a reason
-- [ ] #3 Auto-confirm switch reflects and changes the CIS setting
-- [ ] #4 Only ops-admin can reach it (covered by the shell's gating test); screenshot in the PR
+- [x] #1 Confirm and reject call the ops endpoints and the row leaves the pending list
+- [x] #2 Reject requires a reason
+- [x] #3 Auto-confirm switch reflects and changes the CIS setting
+- [x] #4 Only ops-admin can reach it (covered by the shell's gating test); screenshot in the PR
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -171,7 +171,7 @@ changed:
 - kind: scope-add · else: user · seat: counsel-user-advocate · row and dialog show address and date; auto-confirm state visible; Save dirty-and-Saved
 - kind: scope-cut · else: code review · seat: counsel-pragmatist · no re-proving QueryPanel states on this page
 became: proposed rule line on table-driven guard proofs (to John)
-counsel paid: <written at Done>
+counsel paid: the risk seat's catch mattered: the planned guard proof could not fail; the pinned test was the one that failed when the guard was deleted (round 1 and round 2 both re-proved it). The user advocate's address-and-date lines and the visible auto-confirm state shaped the screen.
 
 ### Routed in from Data (NIS-19 review, unverified by Data; checked by UI 20:45). Not this card's; to put to John at card end:
 - Status page keeps polling after a permanent 4xx (already a NIS-11 GAP).
@@ -214,4 +214,14 @@ counsel paid: <written at Done>
 - CodeQL: analysed on merge commit 08fe504 (parents a97bc03, e19d9c2). javascript-typescript and java-kotlin both 0 results; 0 open alerts.
 - Checks: CI and CodeQL green at e19d9c2 (portal, services, stack, tools, analyze ×2).
 - examined: reviewer.md, code-review.md, card-review.md, the card, package.json, RejectDialog in full, WorkQueuePage, AutoConfirmPanel, routes (relevant parts), the journal diff, main's ci.yml and .env.example diffs. Commands: gh pr view, range diffstat, git range-diff of the card commits, the guard deletion proof in a clone (3 failed / 30 passed), npm test 215, typecheck, build, the CodeQL alerts and analyses API, /code-review high on the card commit.
+
+## Closing (2026-12-05 21:17 ET, UI / nisource-interview-e2)
+Shipped in PR #21, squash 268ee21:
+- The ops work queue: pending list with address and date, Confirm, Reject by reason code with "The customer will see:" (canned text generated from the rejected event's schema), and the auto-confirm switch and delay with Save, Unsaved and Saved.
+- gen-api's reason-text generator with four build-failing checks.
+- The guard test pinned to /ops/work-queue, with an ops-request recorder over all four non-ops states.
+Runs on the contract's mocks until NIS-17 lands; NIS-30 carries the real 403 evidence note.
+Size: planned L -> actual 280 code / 36 comment / 252 test.
+Review: 2 rounds. Round 1: one FIX NOW (a journal conflict blocked CI), fixed by rebase. Round 2: clean. GAPs for the follow-up card: F2, F3, R2-1, R2-2. R2-4 routed to NIS-13.
+Checks: CI and CodeQL green at e19d9c2; 0 open alerts.
 <!-- SECTION:NOTES:END -->
