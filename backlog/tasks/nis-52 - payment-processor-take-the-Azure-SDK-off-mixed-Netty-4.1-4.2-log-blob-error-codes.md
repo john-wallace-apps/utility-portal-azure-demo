@@ -3,17 +3,17 @@ id: NIS-52
 title: >-
   payment-processor: take the Azure SDK off mixed Netty 4.1/4.2; log blob error
   codes
-status: Later
+status: Data
 assignee:
   - '@data'
 created_date: '2026-12-06 03:43'
-updated_date: '2026-12-06 03:43'
+updated_date: '2026-12-06 03:47'
 labels:
   - mon
 dependencies:
   - NIS-20
 priority: medium
-ordinal: 31000
+ordinal: 17000
 ---
 
 ## Description
