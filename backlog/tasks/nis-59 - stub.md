@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-06 05:33'
-updated_date: '2026-12-06 06:32'
+updated_date: '2026-12-06 06:40'
 labels:
   - mon
 dependencies: []
@@ -55,4 +55,18 @@ Band: under 20 lines of code.
 
 Built (6894d5d). Tests: test-ports all pass; compose config --services per profile (data = postgres, kafka, azurite, sftp, keycloak, mock-cis, payment-watcher).
 Driven: data profile under project upd-platform (my volumes, not Data's DB): up -d --build --wait exit 0, payment-watcher Healthy; drop-file.sh --stack platform PAY-20261204.csv -> ARCHIVED; watcher "result=FINISHED ... posted=1842 quarantined=3 events_published=1842 exit=0". Memory (docker stats): mock-cis 151, watcher 168, sftp 26, postgres 42, kafka 356, keycloak 462, azurite 82 MiB = ~1.29 GiB. lane-stack up platform -> exit 0 (watcher Healthy; was "has no healthcheck configured"). Stack down after.
+
+## Review dispositions — round 1 (a03f715..6894d5d), reviewer agent type
+Never-exempt: none (the host-run vs watcher race is held by run.file_name UNIQUE and cis payment_id PK; dropped).
+- F1 README profile table and compose watcher comment contradict the change: FIXED — 63f1ebc (table row, comment "Profiles all and data").
+- F2 knowledge base not updated: FIXED — 63f1ebc (data-profile memory, Compose v5 --wait trap).
+- F3 AC1 names lane-stack up data, but the drive ran the data profile under upd-platform: GAP — AC1 is proven on the data profile under the platform project, not on upd-data itself; Data asked to confirm its first lane-stack up data (message sent). If we do nothing: a drifted upd-data volume could fail a migration on Data's first up, seen at once.
+- F4 kill -0 1 healthy before Spring fails fast: GAP — if we do nothing: up --wait exit 0 proves the watcher started, not that it posts; drop-file.sh shows the failure (NO OUTCOME). Planned on purpose; KB says so.
+- F5 watcher depends_on lacks keycloak, mock-cis, kafka (pre-existing on all): GAP — if we do nothing: a file already in the inbox at start is left and retried until keycloak is up (log noise; it still gets an outcome).
+- F6 lane-stack hides keycloak URL for data; memory note says 8 GB: FIXED — 63f1ebc (folded in: 2 lines in this card's file). Also README prerequisite now 6 GB / 4 CPUs.
+- F7 services/payment-processor/README.md:68 says watcher profile all: ROUTED Data (message sent).
+- F8 raw platform profile lacks the watcher (never used; lane-stack maps platform to all): DROPPED — the reviewer's reason.
+- CodeQL: [] at read time, java-kotlin then pending; re-read before merge.
+- Re-driven after fixes: lane-stack up platform -> exit 0, no memory note, keycloak URL printed; down.
+- examined: (reviewer's list) the diff; docker-compose.yml profiles, anchors, depends_on, resolved config; lane-stack.sh in full; ports.sh; drop-file.sh 1-80; services/Dockerfile; payment-processor and mock-cis V1 migrations; payment-processor README:68; README 50-80; lanes.md; reviewer.md, code-review.md, card-review.md, nis-implement §3, the card; test-ports, compose config x4, docker info, CodeQL api, gh pr checks, /code-review high.
 <!-- SECTION:NOTES:END -->
