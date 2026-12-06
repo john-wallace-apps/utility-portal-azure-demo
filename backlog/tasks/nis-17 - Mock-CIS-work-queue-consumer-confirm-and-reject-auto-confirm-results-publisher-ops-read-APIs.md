@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:54Z'
-updated_date: '2026-12-06 05:25'
+updated_date: '2026-12-06 05:29'
 labels:
   - sun
 dependencies:
@@ -25,7 +25,7 @@ ordinal: 6000
 Blocks: NIS-23.
 Lane: Services. Risk flag: flagged. Counsel: yes. Plan on this card before code.
 
-ADR-007. Consume `service-request.requested.v1` into `cis.work_item` (idempotent). Ops endpoints to list, confirm and reject (role ops-admin); each decision publishes the result through an outbox. Auto-confirm scheduler with the configured delay. Ops settings, payment-runs and quarantine read endpoints (reading payment_ops), dead-letter summary.
+ADR-007. Consume `service-request.requested.v1` into `cis.work_item` (idempotent). Ops endpoints to list, confirm and reject (role ops-admin); each decision publishes the result through an outbox. Auto-confirm scheduler with the configured delay. Ops settings, payment-runs and quarantine read endpoints (reading payment_ops). The dead-letter summary moved to NIS-57 (John, 2026-12-06).
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
@@ -212,4 +212,9 @@ ADR-007. Consume `service-request.requested.v1` into `cis.work_item` (idempotent
 changed: order number derived (no V2); notifyEmail from the event; problem-type 404 discrimination; token failures transient; cause-unwrapping classifier; class-4 hardening (driver detail, exception messages, DLT headers); guard proof by weakening; cross-decision tests; per-item auto-confirm; cut line.
 became: plan v2.
 counsel paid: yes. Two never-exempt leaks and a classifier that would have dead-lettered every outage were found before code.
+
+2026-12-06 00:28 ET (Services, nisource-interview-60), John's words on the counsel's two questions:
+- "1. yes" to "Split the dead-letter summary into its own card after NIS-18?" Carded as NIS-57 (ops dead-letter summary; depends on NIS-17, NIS-18). The description above is narrowed to match.
+- "2. yes" to "Fix the two customer-data leaks in this card, and card the same database-setting fix for account-service and payment-processor at high?" In this card: logServerErrorDetail=false (mock-cis), cause-free lookup exceptions, DeadLetters dropping the exception headers. Carded as NIS-58 (driver detail off in account-service and payment-processor), high.
+Next: build plan v2 in spine order (consumer, lookup, decide, publisher; then settings and auto-confirm; then the payment-ops reads).
 <!-- SECTION:NOTES:END -->
