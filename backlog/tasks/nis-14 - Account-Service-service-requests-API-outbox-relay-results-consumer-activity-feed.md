@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:53Z'
-updated_date: '2026-12-06 02:34'
+updated_date: '2026-12-06 04:05'
 labels:
   - sat
 dependencies:
@@ -289,4 +289,10 @@ counsel paid: one class-2 gap and one status-flip gap found before code.
 2026-12-05 21:34 ET (Services, nisource-interview-4c), agreements:
 - Platform (nisource-interview-7a) agreed that NIS-14's PR adds KAFKA_BOOTSTRAP_SERVERS=kafka:9092 and SEED=true to docker-compose.yml's account-service block. lanes.md is LEFT OUT of NIS-14: Platform adds services/messaging/ to the Services row in PR #22 (NIS-45). Platform recorded APIM's /internal refusal on NIS-27, per-topic Send rights on NIS-25, and search_path per role on NIS-34.
 - UI (nisource-interview-e2) filed NIS-50 (RejectDecision.reasonText contract wording), gated, in Later. For NIS-17: OneHomeTest should check each code→text pairing (only 2 of 4 are tested today).
+
+2026-12-05 23:05 ET (Services, nisource-interview-4c): built and driven; PR #26 open at 549c0f5. Review round 1 starting.
+- Tests at the head, rebased on main (NIS-20 merged): contracts-java 39, service-security 3, test-support 4, account-service 99, payment-processor 62; 0 failures.
+- Guard proofs: 11 deleted alone, each test red (docs/evidence/NIS-14/guard-proofs.md). processed_event needed its own test, because the effects are idempotent too.
+- Drive: docs/evidence/NIS-14/drive.md (wiped lane stack, real Keycloak, Mock CIS and Kafka; the topics created by hand). It found that the consumer group was named after the listener ids; fixed and tested.
+- Size: 1,212 code lines, inside John's 1,000-1,300.
 <!-- SECTION:NOTES:END -->
