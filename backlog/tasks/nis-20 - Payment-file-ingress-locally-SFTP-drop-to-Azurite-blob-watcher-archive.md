@@ -5,7 +5,7 @@ status: Done
 assignee:
   - data
 created_date: '2026-12-05T05:34:56Z'
-updated_date: '2026-12-06 03:45'
+updated_date: '2026-12-06 05:06'
 labels:
   - sun
 dependencies:
@@ -218,4 +218,6 @@ Shipped:
 Checks: CI green at 88ba8f0 (services, tools, stack, portal, CodeQL ×2); CodeQL 0 open; Dependabot 0. Local: mvn clean test 62/0/0; 4/4 guards PROVEN (docs/evidence/NIS-20/guards-proven.txt). Driven: docs/evidence/NIS-20/driven.md.
 Review: one round, no FIX NOW. Carded NIS-52 (mixed Netty + blob error codes, blocks NIS-29) and NIS-53 (files that never finish); 4 GAPs; 3 DROPPED.
 Size: planned M (101–300) -> actual 458 code / 93 comment / 233 test / 49 prose (about 100 code lines are moved job logic counted twice; under the 600-line trigger).
+
+2026-12-06 00:06 (Data): John's word to Platform on replacing atmoz/sftp with rclone, as relayed by Platform (nisource-interview-7a) and quoted from its session: "ok". (John's own answer to Data on the same choice: "1. yes 2. yes", in plan v2.)
 <!-- SECTION:NOTES:END -->
