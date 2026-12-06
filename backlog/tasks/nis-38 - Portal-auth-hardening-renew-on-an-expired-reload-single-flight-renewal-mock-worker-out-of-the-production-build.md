@@ -3,7 +3,7 @@ id: NIS-38
 title: >-
   Portal auth hardening: renew on an expired reload, single-flight renewal, mock
   worker out of the production build
-status: In Progress
+status: Done
 assignee:
   - ui
 created_date: '2026-12-05 17:39'
@@ -29,9 +29,9 @@ Three deferred findings from NIS-8's review (round 1). Each is small, and none i
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Expired-but-refreshable reload stays signed in (test; guard proven by deletion)
-- [ ] #2 Parallel 401s trigger one renew (test)
-- [ ] #3 vite build output has no mockServiceWorker.js; dev mocks still work
+- [x] #1 Expired-but-refreshable reload stays signed in (test; guard proven by deletion)
+- [x] #2 Parallel 401s trigger one renew (test)
+- [x] #3 vite build output has no mockServiceWorker.js; dev mocks still work
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -131,4 +131,13 @@ Reviewer: the `reviewer` agent type. Verdict: no FIX NOW, F1 ESCALATED (never-ex
 - Inner 4 (unhandled rejection in the handler): DROPPED. The reviewer's reason: needs corrupt sessionStorage, and it does not repeat.
 - CodeQL: 0 open on refs/pull/27/merge (analysis on merge cc109a6).
 - examined: the card, reviewer.md, the diff, oidcClient.ts, api/client.ts, demo-utility-realm.json, the oidc-client-ts dist (412-560, getUser, removeUser). Ran: vitest 245/245, tsc -b, the CodeQL GETs, gh pr checks, /code-review high, three real-library checks (scratch nis38-r4). Not run: live Keycloak.
+
+## Done (2026-12-06 01:32 ET, UI / nisource-interview-59)Shipped in PR #27, squash 4186b59, merged pinned to the reviewed head 984f039.
+- F3: currentUser() renews an expired user that holds a refresh token. F4: one in-flight renewal (renewUser()) serves every caller. F5: the MSW worker lives in public-dev/, and `vite build` copies no public dir, so dist has no worker (CodeQL #5 should close on main's next analysis).
+- From review: sign-out sets a latch, then awaits any renewal in flight before removeUser. The library's automaticSilentRenew timer is off. The accessTokenExpiring event renews through renewUser() (refresh token only), so an idle tab keeps its session.
+- Note items: the R2-1 navigation test; StrictMode on signInLanding (code redeemed once); safeReturnTo maps /auth/callback and /sign-in to /; gen-api throws on a duplicate example key.
+- Checks: CI and CodeQL success at 984f039, 0 open alerts on refs/pull/27/merge. Local: 24 files, 245/245 Vitest; tsc clean.
+- Review: four rounds (round 4 on John's word). Every finding is dispositioned above; there was no open FIX NOW at merge. The DEFERs are on NIS-49 (A1-A4), NIS-28 (the public dir) and NIS-26 (the Entra refresh token).
+- Size: planned S -> actual 35 code / 22 comment / 152 test (card-size.mjs, origin/main...HEAD).
+- Plan drift on the record: the plan kept the library timer and listed its overlap under NOT DOING. Review rounds 2 and 3 turned it off and added the latch and the pre-expiry renewal, all inside the S band.
 <!-- SECTION:NOTES:END -->
