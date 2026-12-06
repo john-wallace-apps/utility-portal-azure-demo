@@ -7,7 +7,7 @@ status: Platform
 assignee:
   - platform
 created_date: '2026-12-05T05:34:59Z'
-updated_date: '2026-12-06 02:33'
+updated_date: '2026-12-06 02:41'
 labels:
   - mon
 dependencies:
@@ -55,4 +55,6 @@ Gated: creating resources needs John's word. One `azd up` builds: resource group
 2026-12-05 20:54 ET, from NIS-33's review (F4), for reusing infra/modules/servicebus.bicep in Azure: (1) disableLocalAuth is empty(queueRules), so adding even one reader rule turns SAS (and the root Manage key) on for the whole namespace. Split it into its own parameter (default true) before adding any rule in Azure. (2) The module doesn't check rights values; tools/dev/test-servicebus.sh 1b greps single-line arrays and 'Manage' only. A multi-line rights array with Send and Listen together would pass. Add an @allowed-style check or tighten the grep if you add rules.
 
 2026-12-05 21:33 ET (Platform, 7a), from Services' NIS-14 counsel (never-exempt class 2/4): Event Hubs Send rights per topic by managed identity. Only payment-processor may Send on payments; only account-service on service-requests; only mock-cis on service-request-results. Consumers trust the topic, so if we do nothing anyone able to send on payments writes PAYMENT rows into any account's feed. No namespace-wide Send role.
+
+2026-12-05 21:41 ET (Platform, 7a), from Data's NIS-20 counsel (payment-file ingress on Blob): (a) isHnsEnabled on the storage account if Blob SFTP is demoed (one-way setting: decide before first deploy); (b) both containers payments-inbox and payments-archive in Bicep (the job does not create them); (c) Storage Blob Data Contributor for the job's user-assigned identity, scoped to those two containers; (d) AZURE_CLIENT_ID on the job (DefaultAzureCredential fails without it for a user-assigned identity); (e) blob soft delete on, so the inbox delete is undoable; (f) job env PAYMENT_SOURCE=blob, PAYMENT_STORAGE_ENDPOINT, PAYMENT_INBOX_CONTAINER, PAYMENT_ARCHIVE_CONTAINER, no connection string.
 <!-- SECTION:NOTES:END -->
