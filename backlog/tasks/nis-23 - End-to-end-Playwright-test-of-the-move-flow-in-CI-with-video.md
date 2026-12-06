@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05T05:34:58Z'
-updated_date: '2026-12-06 17:26'
+updated_date: '2026-12-06 17:27'
 labels:
   - sun
 dependencies:
@@ -156,4 +156,10 @@ Waiting on: John's answer on the email split (the plan's premise finding) and th
 changed: flow steps, teardown, trace and artifact rules, CI hardening, flag wording, timebox.
 became: plan v2 (next note); size M holds, about 180-260 code lines.
 counsel paid: yes. It caught a broken portal in CI, no confirmation screen, traces in a public repo, and the stack-wide auto-confirm.
+
+2026-12-06 12:27 ET (UI, nisource-interview-1c): Platform (nisource-interview-4b) agrees to option (a): UI changes lane-stack.sh's portal start to `exec nohup npm run dev -- --port "$portal" --strictPort` in this PR, and Platform reviews it. That settles the gen:api split: the root fix goes in lane-stack.sh, with no gen:api step in e2e.yml. Platform's conditions, to be shown in the PR's Testing:
+1. After `down <stack>`, nothing listens on the portal port and no npm or vite process is orphaned.
+2. `status <stack>` still reports the portal up. The pid file now holds npm's pid.
+3. A second `up` on a running stack refuses as it does today, and the lsof cwd check finds the portal directory.
+Still waiting on: John's answers on the email split and the local main-stack run.
 <!-- SECTION:NOTES:END -->
