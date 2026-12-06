@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:57Z'
-updated_date: '2026-12-06 17:39'
+updated_date: '2026-12-06 17:47'
 labels:
   - sun
 dependencies:
@@ -126,4 +126,15 @@ DRIVE (platform lane stack from wt/NIS-22, fresh: lane-stack down --wipe, up -> 
 - Stack down after.
 
 2026-12-06 12:39 ET, PR #40 open at 652d722 (main merged in, journal kept in time order). Suites: messaging 3, account-service 102, mock-cis 78, payment-processor 68, 0 failures (tools/dev/mvn -f services/pom.xml -pl messaging,account-service,mock-cis,payment-processor -am test). Size S band by code: 94 code / 37 comment / 137 test. Reviewer round 1 running. Data carded the payment-run gap as NIS-63.
+
+## Review dispositions — round 1 (merge-base..652d722) — clean
+- F1 root traces still pile up (health probes, AutoConfirm, the watcher's loop and payment runs); Jaeger's in-memory store is uncapped under 256m: GAP — if we do nothing: a lane stack left up for a day may lose or bury its Jaeger traces; re-drive a move before showing one. AutoConfirm routed to Services, the payment run carded by Data (NIS-63).
+- F2 once PR #31 deploys, the Azure apps run the agent on its defaults until NIS-30 sets OTEL_*: ROUTED Deploy (message: OTEL_JAVAAGENT_ENABLED=false per app until NIS-30, or the §6 list; and prove the protocol injection).
+- F3 AC3 unverified; §6 states the managed agent's gRPC injection as fact: GAP — AC3 is checked as "configuration only by design (the image reads endpoint and protocol from env only); proven live on NIS-30"; if we do nothing: a Monday debug if only the endpoint is injected (Deploy told).
+- F4 logs during a drain carry the fixed trace id 000…001: GAP — if we do nothing: relay warnings during a broker outage share one meaningless trace id.
+- F5 Trace.parent hard-codes the sampled flag: DROPPED — the reviewer's reason: no realistic path in the demo (no -00 client, default sampler).
+- F6 javadoc and test name say "untraced": DROPPED — the reviewer's reason: the same javadoc says "starts a fresh trace".
+- F7 payment events' synthetic parent span ids: DROPPED — the reviewer's reason: NOT DOING asserts no payment trace; same pattern as the routed ResultEvents gap.
+- CodeQL: no open alerts on refs/pull/40/merge at review; java-kotlin and the services job pending then; re-read at the merge gate.
+- examined: reviewer.md, code-review.md, card-review.md, nis-implement §3, the card (plan, counsel, notes), the full code diff (docker-compose.yml, services/Dockerfile, both poms, Trace.java, TraceTest.java, OutboxRelay.java in full, OutboxRelayTraceTest.java), the ServiceRequests caller and account-service MessagingConfig, the docs diff (ADR-010, architecture §4/§6, knowledge base, journal), the contracts' traceparent lines, PR #31's env; commands: git diff --stat and full diff, gh pr view 40, gh pr checks 40, the CodeQL alerts API, the four-module mvn test (3/102/78/68 green), the Maven Central sha256 fetch, gh pr diff 31 | grep OTEL_, greps for callers, MDC, query parameters and secret-shaped strings, git status (clean).
 <!-- SECTION:NOTES:END -->
