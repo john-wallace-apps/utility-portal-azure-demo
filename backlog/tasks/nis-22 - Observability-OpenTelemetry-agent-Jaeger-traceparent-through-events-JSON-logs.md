@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:57Z'
-updated_date: '2026-12-06 16:52'
+updated_date: '2026-12-06 16:53'
 labels:
   - sun
 dependencies:
@@ -100,4 +100,7 @@ Counsel: Investigator running. Waiting on Services' agreement for services/Docke
 changed: trace ids come from the agent, not nginx; AC2 covers spans; three env lines; ADR-010.
 became: one source of ids in every environment; a driven span-leak check before Azure export.
 counsel paid: yes (the Azure split and an empty Jaeger, both found before code).
+
+2026-12-06 11:53 ET, SEAM (Services, nisource-interview-60), copied: "agreed to NIS-22 editing account-service's requests/Trace.java: idFrom and parent read Span.current() when its SpanContext is valid, fall back to today's logic otherwise, opentelemetry-api goes in account-service's pom, and you reword the NIS-22 comment while there. ... (a) The trace id must stay 32 lowercase hex. NIS-37 put ^[0-9a-f]{32}$ on account.service_request.correlation_id ... Assert it in your test. (b) An idempotent replay must keep returning the STORED correlationId, never the replay's new trace. ... (c) An invalid or no-op current span (no agent) must take today's path exactly. ... Run account-service's suite."
+Re-frame pending John's word (counsel changed the plan). Building the relay part meanwhile (unchanged by the re-frame).
 <!-- SECTION:NOTES:END -->
