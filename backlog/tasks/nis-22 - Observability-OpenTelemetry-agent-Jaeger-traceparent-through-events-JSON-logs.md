@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:57Z'
-updated_date: '2026-12-06 17:28'
+updated_date: '2026-12-06 17:33'
 labels:
   - sun
 dependencies:
@@ -115,4 +115,13 @@ Options: (a) OTEL_INSTRUMENTATION_JDBC_ENABLED=false: the move trace loses its D
 2026-12-06 12:28 ET, SEAM (Services, nisource-interview-bb), copied: "agreed for NIS-22, the OutboxRelay polling under an unsampled parent, on one condition. The condition: a row with NO stored traceparent ... must not send under the poll's unsampled context. ... For such a row, open the row's Scope on Context.root(), so the send starts a fresh sampled trace. Add a test case for it beside your guard test. ... mock-cis AutoConfirm: recorded gap is fine; Services will take it or leave it later."
 BUILD: drain() wholly under the UNSAMPLED scope (batches and the pending count). OutboxRelayTraceTest asserts the relay's own SQL (update, count) runs under an unsampled parent, and sends under the event's trace or a fresh root ("none"), never the unsampled one. 3/3 green.
 Guards proven by deletion: G3 quiet scope -> Context.root(): 3 failures; G4 (Services' condition) a row without a traceparent returns Context.current(): 1 failure (aBadTraceparentSendsUntracedAndNeverInheritsThePreviousRow). Restored: 3/3.
+
+DRIVE (platform lane stack from wt/NIS-22, fresh: lane-stack down --wipe, up -> exit 0; images rebuilt with the agent). Scripts in the session scratchpad (drive22/move.py, confirm.py: jordan and ops via the portal's PKCE login, calls through the gateway :17400).
+- Agent: "opentelemetry-javaagent - version: 2.34.0" in each service's log.
+- AC1: jordan POST move (start.address.line1 = marker "Zelda Quill 12 Marker Lane") -> 202 SR-10482, correlationId e6f1457e98ef644c7e97495e60eab6b3; ops confirm -> 200. Jaeger /api/traces/<that id>: ONE trace, 35 spans, services account-service and mock-cis, with every hop: account-service POST /api/service-requests (and its mock-cis HTTP calls and SQL), service-requests publish, mock-cis service-requests process, mock-cis service-request-results publish, account-service service-request-results process. One span's parent is absent: the result publish (mock-cis ResultEvents derives the span id from the event id; Services' optional, as counsel noted). The correlationId equals the trace id (the agent's span), so Trace.java's change holds live.
+- AC2 logs: Spring JSON (logstash) with trace_id/span_id on every app line; 97 lines carry trace_id. grep of all four services' logs: 0 hits for the marker, j.rivera@example.com, "Rivera", "Lakeview", "Bearer ".
+- AC2 spans (Security/Risk): with a 400 (malformed body with the marker), a 422, the move, the confirm, a poison event on service-requests carrying the marker and marker@example.test (first stack), and a payment run (drop-file.sh PAY-20261204.csv -> ARCHIVED), every trace of every service from Jaeger's v3 API (about 20k spans over the two stacks): 0 hits for the markers, the emails, names, "Bearer ", "Failing row", "Detail:", "local-only-", the Postgres password. Exception events present: "ERROR: duplicate key value violates unique constraint \"payment_pkey\"", "... violates foreign key constraint \"payment_account_id_fkey\"" (mock-cis, no Detail line), "?: unreadable JSON" (the poison event, canned). Account ids appear (allowed: ids).
+- Noise, after the re-plan (relay polls unsampled), idle 1.4 min: account-service 12 roots (6 health, 3 moves...), notification-worker 8 (health), mock-cis 79 (64 SELECT ops_setting = AutoConfirm, Services' gap). Before: about 5 roots/s per relay. A payment run is a burst: payment-watcher 1842 root "INSERT utility.outbox" (the watcher's loop runs outside a span, Data's code): routed to Data as a gap.
+- Memory under a move and a payment run (limits then 320m / watcher 256m): account-service 270 MiB, mock-cis 278, notification-worker 175, payment-watcher 251 of 256, jaeger 55. No OOM kill, no restart. Raised: service 384m, watcher 320m (the Operator's 30 MiB rule).
+- Stack down after.
 <!-- SECTION:NOTES:END -->
