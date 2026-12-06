@@ -3,10 +3,11 @@ id: NIS-22
 title: >-
   Observability: OpenTelemetry agent, Jaeger, traceparent through events, JSON
   logs
-status: Platform
+status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:57Z'
+updated_date: '2026-12-06 16:44'
 labels:
   - sun
 dependencies:
