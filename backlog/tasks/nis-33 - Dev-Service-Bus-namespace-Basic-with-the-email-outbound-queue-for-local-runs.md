@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T06:20:06Z'
-updated_date: '2026-12-06 01:41'
+updated_date: '2026-12-06 01:48'
 labels:
   - sat
 dependencies: []
@@ -121,4 +121,6 @@ counsel paid: <written at Done>
 WAITING ON JOHN: (1) brew install azure-cli + az login + AZURE_SUBSCRIPTION_ID in the worktree's .env; (2) his word for the GATED first 'up' (rg-upd-dev + one Basic namespace in eastus2, about $0.05 per million operations, no hourly charge). Then: az bicep build evidence, up, show read-back, env, one SDK send/receive, PR, review.
 
 2026-12-05 20:41 ET: John's word for the gated first create, verbatim: "1. yes" (to: create resource group rg-upd-dev in East US 2 with one Basic Service Bus namespace, email-outbound queue, send and listen rules, in Azure subscription 1).
+
+2026-12-05 20:48 ET: created (John's word above): rg-upd-dev / sb-upd-dev-xouse22rctjw4 (Basic, eastus2). Read back from Azure: matches the template. env wrote both strings to wt/NIS-33/.env (mode 600, checked by count). Live: send/receive OK; send can't receive and listen can't send; listen can PEEK the DLQ (NIS-17's read, no Manage needed); test messages cleaned (0/0). Evidence: docs/evidence/NIS-33/drive.md. PR #20 opened at 7b34138; reviewer round 1 running. Services (NIS-18) can now run: tools/dev/servicebus-dev.sh env <their .env>.
 <!-- SECTION:NOTES:END -->
