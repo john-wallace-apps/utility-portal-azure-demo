@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-06 02:45'
-updated_date: '2026-12-06 02:46'
+updated_date: '2026-12-06 02:51'
 labels:
   - sat
 dependencies: []
@@ -40,3 +40,20 @@ For the implementer: stay in Platform paths (all are); CLAUDE.md change means ro
 Size band: S (0 code; ~15 prose/config lines + 6 frontmatter edits). Re-plan trigger: a seventh file, or review round 3.
 Counsel: rules mode, core four (Operator not triggered: no Azure resource touched).
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+## Senior Counsel — rules (2026-12-05 21:51 ET)
+- Seats: Investigator; core four. No Operator (no Azure resource touched). Reviewed 8c7b7e4; reports in docs/evidence/NIS-51/counsel/.
+- Facts: Investigator confirmed config, the six moves (order kept: 4200..5000), ready.sh Deploy -> NIS-25, nis-pickup refusing unknown lanes. UNCHECKABLE: John's "yes" first-hand (relayed by the Coordinator; John pasted the relay into this session himself). Plan's "6 places" was incomplete: architecture.md:26 and :178, CLAUDE.md:117 (Playwright card, stale before this card), dev-practices.json (synced).
+- Agreement: ship; shape right; lanes.md stays the one home; no contract/ADR; never-exempt untouched (the flagged cards keep their flags and notes).
+- Kept (all seats converged, d0b0daf): architecture.md Gateway row "Platform (nginx), Deploy (APIM)" and infra/ tag -> Deploy (Pragmatist, Architect); NIS-28 note with Platform's agreement for codeql.yml and the ruleset check name, ruleset re-apply John's gated step (Risk, Architect: else a Deploy workflow with Azure rights could ship unscanned); CLAUDE.md:117 -> NIS-23 in UI (User advocate; file already in the diff).
+- Re-plan trigger ("a seventh file") passed on paper (journal, architecture.md): amended here, not re-planned; no design decision changed (Architect, Pragmatist).
+- Splits: none.
+- Deferred: NIS-17's "ask Platform" about infra/ -> told to Services with the rule-change notice (not editing another lane's card). Review cards created by dev-practices.json land in Platform (synced file): author moves them; if we do nothing they sit in Platform's column. Deploy workflow filename in lanes.md: at NIS-28.
+- After merge (Risk): confirm the six cards changed only status/assignee/updated_date in the squash.
+- To John with the "ready" message (User advocate): the exact first step for a Deploy session; the 6 PM call spans NIS-30 (Deploy) and NIS-24 (Platform, needs NIS-26's redirect URI).
+- Slope: flat. Mechanism: none. Review: one round.
+changed: + architecture 2 lines, CLAUDE.md 1 line, NIS-28 note. became: lane split with its cross-lane edges named. counsel paid: caught an unscanned-deploy-workflow gap and a stale gateway owner.
+<!-- SECTION:NOTES:END -->
