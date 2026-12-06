@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05 20:26'
-updated_date: '2026-12-06 16:45'
+updated_date: '2026-12-06 16:50'
 labels:
   - later-ok
 dependencies: []
@@ -92,4 +92,43 @@ Size band: S (about 4 code lines, in the portal; the rest is prose). Re-plan tri
 - DUPLICATE_PAYMENT_ID shows "Duplicate payment ID". The detail cell still tells the cases apart ("Repeats row N" or "Already posted <date> in <run id>"). The text no longer claims a posting for an in-file repeat that never posted.
 - ACCOUNT_NOT_FOUND shows "Account ID is malformed or not in billing system". It covers stage-1 rule 5 (bad pattern) and the CIS's not-found answer.
 UI is content with this wording on the ops screen; no other portal holder exists (checked with grep over apps/portal/src). If the counsel changes either text, the restatement is void: tell UI, and UI restates again. The design mock's "(already posted Dec 3)" is a picture, not a holder (agreed with Data's NOT DOING).
+
+## Senior Counsel — plan (2026-12-06 11:49 ET)
+Seats: Investigator; core four (User advocate, Risk steward, Architect, Pragmatist). No situational seat: no Azure resource, schedule, auth or customer data. Reports: docs/evidence/NIS-43/counsel/ (with the PR). Worktree clean apart from the reports (checked before and after).
+
+Facts (Investigator, changed the plan):
+- "Nothing is read" for a refused name is WRONG: both job paths read the bytes first (PaymentPass:41, InboxRun:35-37). Nothing is parsed, posted or quarantined.
+- services/payment-processor/README.md is Data's (lanes.md:12), not Services'.
+- The design mock is John's private claude.ai artifact, not docs/design.
+- docs/journal.md is "appended to, never rewritten" (lanes.md:18-19).
+- No test binds PaymentRunService.FILE_NAME to the event schema or to drop-file.sh.
+
+Agreement: build it, S band holds, no never-exempt path reachable (Risk walked resume, rename-and-redrop, repeat-after-ANF, stored texts), slope flat. Every seat: promise only what the code does.
+
+Splits:
+- VALUE (John, optional): row 212 on the demo has a well-formed id, so the screen reads "Account ID is malformed or not in billing system" next to a valid id. User advocate keeps the new text anyway (the old one is wrong for the malformed case); its own change-my-mind: keep the old text if the demo script needs 212 to read plainly. Recommendation: the new text.
+- Architect's binding test (about 10 test lines, Data's path) vs Pragmatist's "about an hour". Not a real split: test lines are not banded and no Java behaviour changes, so the re-plan trigger is not crossed. Kept.
+
+Recommendation (plan v2, ranked):
+1. Contract states outcomes, not mechanisms: refused before a run exists; nothing parsed, posted or quarantined; no run appears to ops; way out: rename and drop again. Exit code and logging stay in the processor README (Architect, Risk, Pragmatist, User advocate).
+2. Name the run's date so it is not read as postedOn: "the run's business date (payment_run.started_at in America/New_York)", citing database.md (Architect).
+3. Keep "sent" in the repeat sentence: a repeat of a row that was SENT is DUPLICATE_PAYMENT_ID whatever the CIS answered for the first copy; it does not contradict stage-1 rule 6 (Risk).
+4. Fix services/payment-processor/README.md:26: a bad name is fixed by renaming, not re-running (Pragmatist, Architect).
+5. The contract is the file-name rule's home; add a Java test in payment-processor that FILE_NAME equals the contract's regex and the payment.posted.v1 schema's pattern (Architect).
+6. Journal: append a correction line in NIS-43's entry instead of rewriting NIS-37's header (Investigator, Pragmatist, Architect).
+7. quarantineReasons.test.ts:7-8 stale comment: fix if UI agrees (Architect, Pragmatist).
+
+Dropped: generating display.ts from the contract (Architect himself: costlier than the drift); a screenshot unless a stack is already up (User advocate); telling the two ACCOUNT_NOT_FOUND causes apart in `detail` (a Java behaviour change, past the trigger).
+Mechanism: none new. The Investigator caught the wrong claims; the plan template already asks "what already knows this".
+
+changed:
+- kind: defect · else: code review · seat: investigator · "nothing is read" is false; contract now says nothing parsed, posted or quarantined
+- kind: wording · else: nobody · seat: counsel-architect · contract states outcomes, not exit codes or logging; mechanisms stay in the processor README
+- kind: wording · else: nobody · seat: counsel-architect · the run's business date named apart from postedOn
+- kind: defect · else: code review · seat: counsel-risk · the repeat sentence keeps "sent", or it contradicts stage-1 rule 6
+- kind: scope-add · else: nobody · seat: counsel-pragmatist · processor README:26 fixed in this card (Data's file)
+- kind: test · else: nobody · seat: counsel-architect · test binds FILE_NAME to the contract and the event schema
+- kind: wording · else: code review · seat: investigator · journal fix appended, not rewritten
+became: nothing
+counsel paid: <written at Done>
 <!-- SECTION:NOTES:END -->
