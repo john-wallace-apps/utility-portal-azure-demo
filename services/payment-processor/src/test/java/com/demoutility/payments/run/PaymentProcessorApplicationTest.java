@@ -57,4 +57,28 @@ class PaymentProcessorApplicationTest {
                 String.class)).isEqualTo("NEEDS_REVIEW 1842");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM outbox WHERE published_at IS NULL", Integer.class)).isZero();
     }
+
+    /**
+     * Class 4 (NIS-58): a database refusal never quotes the refused row. A test-only CHECK makes an insert
+     * through the APP's own datasource fail on a marker; with logServerErrorDetail off the message names the
+     * constraint and never the row ("Failing row contains (...)"). Proven by deleting the property.
+     */
+    @Test
+    void aRefusedInsertNeverQuotesTheRow() {
+        String marker = "MARKER-5821-ELM";
+        JdbcTemplate owner = new JdbcTemplate(new org.springframework.jdbc.datasource.DriverManagerDataSource(
+                ServiceDatabase.jdbcUrl(), "payment_svc", ServiceDatabase.password("payment_svc")));
+        owner.execute("ALTER TABLE outbox ADD CONSTRAINT test_refuse_marker CHECK (payload::text NOT LIKE '%" + marker + "%')");
+        try {
+            org.springframework.dao.DataAccessException e = org.assertj.core.api.Assertions.catchThrowableOfType(
+                    org.springframework.dao.DataAccessException.class, () -> jdbc.update(
+                            "INSERT INTO outbox (id, topic, key, payload) VALUES (?, 'payments', '0000-1234-56', ?::jsonb)",
+                            java.util.UUID.randomUUID(), "{\"line1\":\"" + marker + " Street\"}"));
+            assertThat(e).as("the test constraint refused the row").isNotNull();
+            assertThat(e.getMostSpecificCause().getMessage()).contains("test_refuse_marker").doesNotContain(marker);
+            assertThat(e.getMessage()).doesNotContain(marker);
+        } finally {
+            owner.execute("ALTER TABLE outbox DROP CONSTRAINT test_refuse_marker");
+        }
+    }
 }

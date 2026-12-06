@@ -387,3 +387,13 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
 - kafka-init: a one-shot on the Kafka image that reads topics.json with Jackson and the AdminClient; creates the six (3 partitions, .dlt retention 7 days), raises a narrower stale topic, fails on a wider one. Broker auto-create off (events.md: nothing is auto-created). account-service, payment-watcher and the payment-processor job wait for it.
 - Re-plan mid-build: the Kafka image's JRE cannot run a .java source file (no jdk.compiler), so local/kafka/Dockerfile compiles it in a temurin JDK stage.
 - Driven on the platform lane stack: fresh wipe + lane-stack up exit 0 (13 containers, kafka-init Exited 0); second up a no-op; a hand-made 1-partition payments raised to 3; a 4-partition topic fails with the wipe line; a producer to an unknown topic times out and nothing is created.
+
+## 2026-12-06 11:34 ET · NIS-58 (Postgres driver detail off in account-service and payment-processor, plus NIS-17's review follow-ups) · Services, nisource-interview-60
+- Taken as a follow-on to NIS-17. `logServerErrorDetail: false` is now set in all three services that have a datasource. Each is proven through the app's own datasource: a test-only CHECK plus a marker; the message names the constraint, never the row. Data agreed to the payment-processor lines.
+- NIS-17's review gaps are closed here:
+  - the KB now says EX_CAUSE is KEPT. This reverses counsel Risk F1's "exclude EX_CAUSE": the cause class is the only "why" and holds no data;
+  - resetStateOnExceptionChange is spring-kafka's default, pinned;
+  - the "refused" log line reads per attempt;
+  - a requestId outside `^SR-[0-9]{5,}$` is refused before the lookup;
+  - the compose comment says the data profile has no lookup target;
+  - PaymentRunsTest applies every payment-processor migration (NIS-37's V2 dropped reason_text).

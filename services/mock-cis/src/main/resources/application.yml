@@ -35,7 +35,7 @@ spring:
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
     listener:
-      # A topic not created yet (compose creates none) must not stop startup.
+      # Compose creates the topics (kafka-init, NIS-62); a broker without them must still not stop startup.
       missing-topics-fatal: false
   flyway:
     # Flyway runs as the owning login; db/seed is added only when SEED=true (FlywaySeedConfig).
