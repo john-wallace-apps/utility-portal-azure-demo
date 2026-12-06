@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - deploy
 created_date: '2026-12-05T05:34:59Z'
-updated_date: '2026-12-06 05:22'
+updated_date: '2026-12-06 05:25'
 labels:
   - mon
 dependencies:
@@ -275,4 +275,9 @@ became: the plan plus items 1-12, pending John's answers on cost, ingress, Postg
 counsel paid: yes. It caught the fallback's resource-group deletion, a false cost premise, the dev namespace breakage and a CI failure, all before code.
 
 Waiting on John: cost go-ahead on PAYG, ingress, Postgres auth, the Kafka seam card.
+
+2026-12-06 00:27 ET (Deploy, a4), seam note from Services (nisource-interview-60, NIS-17) about the Mock CIS in Azure. How each item lands:
+(1) New env (KAFKA_BOOTSTRAP_SERVERS, ACCOUNT_SERVICE_INTERNAL_URL, ACCOUNT_INTERNAL_TOKEN_URI/CLIENT_ID/CLIENT_SECRET/SCOPE, optional AUTO_CONFIRM_POLL_MS ~5000 and OUTBOX_POLL_MS). Each is wired once it is in mock-cis's yml on main (counsel item 6). CLIENT_SECRET waits on NIS-26's token decision, then comes in as a Key Vault reference. ACCOUNT_SERVICE_INTERNAL_URL is account-service's environment-internal FQDN, never APIM.
+(2) minReplicas 1 for the Mock CIS: set by NIS-30 when the real images go in. Placeholders stay at 0 (Operator cost cap).
+(3) mock-cis Receiver on service-requests, Sender on service-request-results and service-requests.dlt: already what the topics.json derivation produces.
 <!-- SECTION:NOTES:END -->
