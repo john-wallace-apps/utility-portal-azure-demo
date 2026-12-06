@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05T05:34:52Z'
-updated_date: '2026-12-06 02:50'
+updated_date: '2026-12-06 02:55'
 labels:
   - sun
 dependencies:
@@ -181,4 +181,17 @@ counsel paid: <written at Done>
 - Local: typecheck clean, vitest 230/230, build ok. Size 215 code / 17 comment / 142 test.
 - Beyond the plan, small: PlaceholderPage deleted (no users left); StatCard and StatNote take an opt-in warn.
 - Waiting on John: where the live ops landing check goes, since it needs NIS-14 /me (In Progress). Put to him: move it to NIS-49 with a dependency on NIS-14 (recommended), or hold this card.
+
+## Review dispositions — round 1 (dfeb489..7bf4cf1)
+- F1 the tiles (newest run) and the quarantine panel (newest run with quarantined rows) can describe different files: GAP. If we do nothing: after a clean file posts, the tile says "0 rows" while the panel below shows an older file's 3 rows (its heading names the file). To NIS-49.
+- F2 a REJECTED newest run shows a normal finish time and "took 0 s" in the tiles, though the plan said dashes: GAP. If we do nothing: a bad-header file reads as a 0-row run until the eye reaches the table's chip. To NIS-49, with a test.
+- F3 "undefined rows" if the API omits rowsQuarantined (it is required by the contract): GAP, one character. To NIS-49.
+- F4 the pinned ops-admin control test lacks a trailing settle(): GAP. The reviewer ran the file 12 times, 12 green. To NIS-49 (it replaces settle() file-wide anyway).
+- F5 the display.ts comment names display.test.ts instead of quarantineReasons.test.ts: GAP, one line. To NIS-49.
+- F6 Download's snackbar is never clicked in a test: GAP. To NIS-49.
+- F7 the knowledge-base code span for the row pattern renders broken: GAP. To NIS-49.
+- Dropped (the reviewer's reasons): no polling (on NOT DOING); statusReason ignored (BAD_HEADER is the contract's only reason); "three stat cards" comment (misleads no one).
+- CodeQL: 0 open alerts on refs/pull/23/merge; both analyses passed.
+- Checks: all green at 7bf4cf1 (portal, services, stack, tools, analyze ×2, CodeQL).
+- examined: display.ts and quarantineReasons.test.ts in full, ops/queries.ts, PaymentRunsPage and its test, panels.tsx, guard.test.tsx, routes.tsx, the PlaceholderPage deletion, the journal and knowledge-base diffs, the screenshot, payment-file.md's reason table and "Run status", the contract's PaymentRun, QuarantinedRow and DeadLetterSummary schemas and three ops paths, QueryPanel 404, queryClient defaults, the card, the PR body. Commands: gh pr view and checks, the CodeQL API, git diff, npm test 230, typecheck, two deletion proofs (guard 9 failed; AC #2 1 failed), a rejected-run probe, 12 guard runs, /code-review high. Not run: npm run build (the author ran it; CI portal job green).
 <!-- SECTION:NOTES:END -->
