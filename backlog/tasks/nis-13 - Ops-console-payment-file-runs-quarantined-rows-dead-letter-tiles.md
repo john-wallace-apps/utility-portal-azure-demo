@@ -138,7 +138,7 @@ Done means: AC 1-3 checked, driven on MSW, screenshot in the PR. Plus the carrie
    - Null fields show "—".
    - QUARANTINED shows "Need review below" only when the count is above 0.
    - No run with quarantined rows: "No rows need review." in place of the table.
-   - The contract's  example is tested once (User advocate, Pragmatist).
+   - The contract's `running` example is tested once (User advocate, Pragmatist).
 2. The reason-text test ties all three holders together:
    - parse payment-file.md's table with the Java test's row pattern;
    - assert exactly six rows;
