@@ -149,4 +149,15 @@ Recommendation: plan v2. v1 minus item 13 (now a recorded run), plus the CIS see
 Dropped: none silently. Item 12 (column privileges and relkind m/f) stays only if it is a short query edit (Pragmatist).
 Mechanism: none needed. The plan template's "What already knows this" did its job; the seed-copy gap was a missed second instance.
 changed: 6 additions, 1 swap (item 13 becomes a recorded run), 1 question to John. became: plan v2. counsel paid: yes (CIS seed, masked guard, broken tests).
+
+2026-12-06 10:18 ET (Data, nisource-interview-10): Plan v2 = plan v1 with these changes (counsel above):
++ 9b. The mock-cis seed's SR-10311 work_item payload gains the same meterAccess. Both seed rows use DO UPDATE for their payload (and correlation_id in account), limited to these named demo rows. database.md:55-56 is amended to say so.
++ 11b. SeedTest: the CIS SR-10311 payload validates against WorkItem.details' schema (or NewStartRequest, whichever the spec names).
++ 14. Enum drift test: read each enum CHECK's allowed set from pg_constraint and compare it with account-api.openapi.yaml's RejectReasonCode and PaymentRun.statusReason.
++ 15. Existing tests the checks break, fixed to conform, never weakened: BillingReadsTest:112 (Services' file, a one-line correlation id change, told in the PR), ConstraintsTest :21-24, :112, :119, :145. The decided_by tests (:126-138) are re-pointed so each one still fails only on its own guard (deletion-proven).
+~ 13. Replaced by a recorded run: the branch images on Data's existing V1 volume (upd-data). Check flyway_schema_history in all 3 schemas for V2 success; GET /api/service-requests/SR-10311 with a real token (32-hex correlationId, meterAccess); drop a sample file that quarantines rows and see the run reach a terminal status.
+~ 4. Waiting on John (a value split). Built last. If yes: drop the column, delete PaymentReason's texts, PaymentReasonContractTest compares codes only, roster note at merge. If no: leave as is.
+~ 12. Kept only if it is a short query edit.
+Build order: 9/9b/7 + tests first, then 1-3, 5, 6, 8, then 12, 14, 15, then item 4 per John.
+Size: M. Re-plan trigger: ~400 code lines, or review round 3.
 <!-- SECTION:NOTES:END -->
