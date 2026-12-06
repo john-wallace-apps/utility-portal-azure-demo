@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:53Z'
-updated_date: '2026-12-06 01:45'
+updated_date: '2026-12-06 01:50'
 labels:
   - sat
 dependencies:
@@ -199,4 +199,62 @@ Correction (16:13 ET): the notes above headed 16:30 ET and 17:40 ET (from NIS-15
 2026-12-05 20:41 ET (Services, nisource-interview-4c): Data (nisource-interview-3a) agreed the relay lift. Whichever PR merges second switches payment-processor to services/outbox. Data gave its go-ahead for NIS-14's PR to edit payment-processor's pom, its imports, ProcessorConfig and OutboxRelay.java. Data's two asks: run the whole payment-processor suite (RelayAndLogsTest especially), and keep drain()'s no-throw contract, because PaymentFileJob's exit code reads Drained.pending. Data will say when NIS-19 merges. Plan written (83e159a); counsel running.
 
 2026-12-05 20:45 ET (Services, nisource-interview-4c): NIS-19 merged (PR #17, f2572bc, verified on origin/main). NIS-14 is now the second to merge, so its PR switches payment-processor to services/outbox and deletes payment-processor's OutboxRelay.java (Data's go-ahead, above). The worktree rebases on main before the build.
+
+## Senior Counsel — plan (2026-12-05)
+**Seats:** the Investigator; the core four; Compliance and security (auth, roles, tokens, customer data). No Operator (nothing in Azure). Reports: docs/evidence/NIS-14/counsel/*.md (in the PR). The plan was read at 83e159a.
+
+**Facts that changed the plan:**
+- contracts-java has NO RequestStatus enum.
+- The quiet ProducerListener (NIS-19 F7) lives in ProcessorConfig, not in OutboxRelay.
+- Seed data is Data's lane (lanes.md), and NIS-37 already carries both SR-10311 fixes (meterAccess, 32-hex correlation id).
+- account-service has no Kafka dependency or compose Kafka env yet.
+- Compose creates no topics.
+- The event's traceparent needs a full `00-<trace>-<span>-<flags>` value.
+- The CIS check's 422 pointers are `/address/...`.
+- NIS-19 merged (f2572bc) during the run.
+- NIS-17 does not depend on NIS-14.
+
+**Agreement (all seats):**
+- One card: no split (b), because CONFIRMED is the demo's payoff.
+- Authorization design sound: the account from the token, every query binds account_id, idempotency per account, the identical 422, results checked against the stored request's account.
+- /me must read roles from ONE claim path (JWT_ROLE_CLAIM, through AudienceAndRole), not "realm_access.roles or roles".
+- The quiet producer listener must move with the relay.
+- 503 at submit: keep NIS-15's existing handler, nothing new; the contract wording goes to NIS-41.
+- The zone is a constant, not new env.
+
+**Splits:**
+- Seed fixes in NIS-14 (Pragmatist, User advocate) or NIS-37 (Architect). FACT, settled by lanes.md: Data owns seed data and NIS-37 has the fix. NIS-14 adds only the SEED switch. If NIS-37 cannot land before the demo, NIS-14 fixes the row with Data's written agreement.
+- Shared module: services/outbox, relay plus listener (plan, Pragmatist), or services/messaging (Architect): relay, quiet listener, a dead-letter error handler using Topics.deadLetter (Spring's default suffix is `.DLT`), a tolerant-reader mapper; NIS-17 and notification-worker reuse it. VALUE, low stakes. Recommend messaging, as plain beans, not auto-configuration: about +40 lines, and the dead-letter suffix and log hygiene are what a copy gets wrong.
+- Size: the plan says 750-900; the Pragmatist expects 1,000-1,300. An estimate over 1,000 before code is a gated step: John.
+
+**SAFETY (class 2), for John at plan time.** Risk: the portal shows the ops console from /me's roles (session.tsx:44), so a second role-claim path could show an ops screen to a non-ops-admin. Fix in this card (about 15 lines, guard proven by deletion); every seat recommends it.
+
+**Added to the plan:**
+- R1. "Decided stays decided": a decision applies only when the status is open (OpenRequests.CLOSED_STATUSES), and the activity upsert only when that row changed. The same goes for the relay hook. Test: CONFIRMED, then REJECTED with another id, changes once. NIS-17 told to de-duplicate `requested` on its id.
+- R2. AC #3 test: the broker acks, then the transaction is lost. Re-sent with the same id; SENT_TO_BILLING once, one step.
+- R3. The hook gets the payload (the requestId is in data); one idempotent statement; a throwing hook leaves published_at null.
+- R4. AC #6: account-internal + role cis.internal gives 403; audience cis-internal gives 401. Never widen the decoder.
+- R5. RequestStatus in contracts-java, tested against the yaml. A BusinessZone constant there; a card to move the other five copies.
+- R6. The validator judged by ContractOracle in a table test. 422 messages are fixed customer copy (shown verbatim, NewRequestPage.tsx:134). CIS `/address` pointers remapped to `/start/address`.
+- R7. LogSafetyTest: a poison event, a failed send, a 400 parse error with an address, a 422, the internal response.
+- R8. Drive as a demo rehearsal from a wiped stack (topics created by hand, said so); screenshots in the PR.
+- R9. Fallback split: build A (submit, read, internal, relay, /me) then B (consumers, activity). If review has not converged by Sun 14:00 ET, or the code passes about 1,300 lines with B not started, merge A and card B.
+
+**Routed:**
+- Platform: Event Hubs Send rights per producer; APIM never routes /internal; outbox search_path for NIS-34.
+- NIS-41: /me has no listed 403; POST has no listed 503.
+- NIS-17: add the dependency on NIS-14.
+
+**Dropped:**
+- DEMO_ZONE as env: no source asks for it.
+- A new 503 path: NIS-15's covers it.
+- Auto-configuration for messaging: magic for three services.
+- Cutting the payments consumer now: kept until the fallback trigger.
+
+**Slope:** flat to down (two relays become one; one role parser instead of two).
+**Mechanism:** none new; the Investigator caught each fact.
+
+changed: /me roles on one path; decided stays decided; real AC #3 window; seed to NIS-37; shared messaging module; RequestStatus and BusinessZone homes.
+became: plan v2 (below), band L, estimate 1,000-1,300 (gated).
+counsel paid: one class-2 gap and one status-flip gap found before code.
 <!-- SECTION:NOTES:END -->
