@@ -3,7 +3,7 @@ id: NIS-44
 title: >-
   Portal query defaults: no retry on 4xx, keep shown data when a background
   refetch fails
-status: In Progress
+status: Done
 assignee:
   - ui
 created_date: '2026-12-05 20:36'
@@ -29,8 +29,8 @@ If we do nothing: during the demo, a backend blip can swap a loaded panel for it
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 QueryPanel keeps showing data when a refetch fails (test: data, then a failing refetch, data still shown)
-- [ ] #2 The production QueryClient does not retry 4xx and retries 5xx at most once (test on the defaults)
+- [x] #1 QueryPanel keeps showing data when a refetch fails (test: data, then a failing refetch, data still shown)
+- [x] #2 The production QueryClient does not retry 4xx and retries 5xx at most once (test on the defaults)
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -90,4 +90,10 @@ Reviewer: the `reviewer` agent type. It found no FIX NOW and proved all three gu
 - CodeQL: configured; 0 open alerts on refs/pull/18/merge (javascript-typescript 0, java-kotlin 0).
 - Checks: CI green at 7978be3 (portal, services, stack, tools, CodeQL).
 - examined: "Range origin/main...7978be3, 9 files, +130/-20 (one PNG). Read in full: queryClient.ts and test, main.tsx, panels.tsx, renderApp.tsx, the OverviewPage.test diff, the journal and knowledge-base diffs, the screenshot, client.ts (401 path), account/queries.ts, auth/useSession.ts, AddressFields.tsx, DetailsStep.tsx; the card, code-review.md, card-review.md, nis-implement §3, reviewer.md. Commands: gh pr view 18, git diff, npm test (175 passed) and typecheck in the worktree, three guard deletions in a scratch clone, gh pr checks, CodeQL alerts and analyses (GET), /code-review high, git status and rev-parse before and after."
+
+2026-12-05 19:41 (UI / nisource-interview-77): Done. PR #18, squash 5e72d35.
+Shipped: `createQueryClient()` / `shouldRetry` in apps/portal/src/api/queryClient.ts (no retry on a 4xx ApiError; a 5xx or network failure retried once), used by main.tsx and the tests' renderApp. QueryPanel shows its error state only with no data; with data, a failed refresh keeps it under "Couldn't refresh your <what>." with Try again. Driven in the browser (notes above). The drive caught an off-by-one in the retry count, now tested through the real client.
+Size: planned S -> actual 32 code / 11 comment / 64 test / 0 prose
+Review: one round, no FIX NOW. Two GAPs: 4xx refetch keeps stale data; 408/429 not retried. CI green; CodeQL 0 alerts.
+Unblocks NIS-11 (request status page), which is next.
 <!-- SECTION:NOTES:END -->
