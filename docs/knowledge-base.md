@@ -202,6 +202,17 @@ during implementation; group by topic.
   counting them.
 - zsh does not word-split a command held in a variable (`$DC up` is "command not found", exit 127).
   Use bash -c, or an array.
+- **A refusal test must name the guard it expects (NIS-37).** SQLSTATE 23514 is every CHECK, so once a
+  table has several checks, a row built to break one can be refused by another and the test still
+  passes; deleting its own guard then proves nothing. `SchemaFixture.assertRefused(login, sql, state,
+  guard)` compares the constraint (or, for NOT NULL, the column) from PSQLException's
+  ServerErrorMessage. Inline V1 checks are auto-named `<table>_<column>_check`; UNIQUE is `_key`, FK `_fkey`.
+- **Flyway runs every versioned migration before any repeatable one.** A `V2__` that adds a CHECK an
+  old seed value breaks must repair that row itself (NIS-37: `md5(correlation_id)`); the changed
+  `R__seed.sql` re-runs only afterwards. Seed rows the fix corrects use `ON CONFLICT (<key>) DO UPDATE`
+  of just those columns, or a database seeded earlier keeps the old values.
+- To drive an upgrade, put the OLD images on the lane volume first (from the root checkout at main,
+  `--env-file <worktree>/.env`: the root has no .env), then `up --build` the branch.
 
 ## Portal: tests and driving (NIS-10)
 

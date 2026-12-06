@@ -11,6 +11,8 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Map;
 import org.flywaydb.core.Flyway;
+import org.postgresql.util.PSQLException;
+import org.postgresql.util.ServerErrorMessage;
 
 /**
  * The schema tests' layer over test-support's {@link ServiceDatabase}, which alone prepares the database the
@@ -84,13 +86,28 @@ final class SchemaFixture {
         }
     }
 
-    /** Asserts sql, run as login and rolled back, fails with the given SQLSTATE. */
+    /** A refusal with no guard to name, e.g. permission denied (42501). An integrity violation must name its guard. */
     static void assertRefused(String login, String sql, String sqlState) {
+        assertThat(sqlState).as("an integrity violation (class 23) names its guard").doesNotStartWith("23");
+        assertRefused(login, sql, sqlState, null);
+    }
+
+    /**
+     * Asserts sql, run as login and rolled back, fails with the given SQLSTATE on the named guard: the
+     * constraint for a CHECK, UNIQUE or FK violation, the column for NOT NULL. Naming the guard keeps a
+     * test from passing because some OTHER check refused its row (NIS-37), so deleting a guard fails its
+     * own test.
+     */
+    static void assertRefused(String login, String sql, String sqlState, String guard) {
         assertThatThrownBy(() -> inRolledBackTx(login, sql))
                 .as("%s: %s", login, sql)
-                .isInstanceOf(SQLException.class)
-                .extracting(e -> ((SQLException) e).getSQLState())
-                .isEqualTo(sqlState);
+                .isInstanceOf(PSQLException.class)
+                .satisfies(e -> {
+                    PSQLException p = (PSQLException) e;
+                    ServerErrorMessage m = p.getServerErrorMessage();
+                    String named = m == null ? null : (m.getConstraint() != null ? m.getConstraint() : m.getColumn());
+                    assertThat(p.getSQLState() + " on " + named).as(p.getMessage()).isEqualTo(sqlState + " on " + guard);
+                });
     }
 
     static String queryOne(String login, String sql) throws SQLException {

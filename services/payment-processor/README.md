@@ -65,7 +65,7 @@ One path for a blob, `InboxRun`, used by the Azure job (`PAYMENT_SOURCE=blob`) a
    A crash between the copy and the delete leaves a second archive copy on the next pass (a duplicate
    run). That is harmless.
 
-**The watcher** (`PAYMENT_WATCH=true`, compose service `payment-watcher`, profile `all`) polls the inbox
+**The watcher** (`PAYMENT_WATCH=true`, compose service `payment-watcher`, profiles `all` and `data`) polls the inbox
 and runs each blob whose name is `PAY-YYYYMMDD.csv`, in name order. It never reads another name. In
 particular it skips an upload still under its `.PAY-….csv.part` name: a partial file must never become a
 run, because its missing rows could then never post (the full file would be a duplicate run). Uploaders

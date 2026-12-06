@@ -1,15 +1,18 @@
 -- Seed for schema `account`: SAMPLE DATA, the demo customer's Overview feed before the live demo.
 -- Account ids here must exist in mock-cis's seed (tested). No SR-10482: the demo creates it live, and
--- service_request_number starts at 10482 so it gets the design's id. Idempotent: ON CONFLICT DO NOTHING.
+-- service_request_number starts at 10482 so it gets the design's id. Idempotent: ON CONFLICT DO NOTHING,
+-- except SR-10311's payload and correlation_id, which NIS-37 corrected to conform to account-api
+-- (NewStartRequest, the 32-hex correlationId): DO UPDATE, so a database seeded earlier gets them too.
 INSERT INTO service_request (id, account_id, type, status, payload, correlation_id, idempotency_key,
                              created_at, updated_at)
 VALUES ('SR-10311', '0000-1234-56', 'START', 'CONFIRMED',
         '{"type": "START",
           "start": {"address": {"line1": "42 Elm Street", "city": "Columbus", "state": "OH", "postalCode": "43215"},
                     "date": "2026-11-20"},
+          "meterAccess": {"phone": "(614) 555-0142", "notes": "Side gate, meter on the left"},
           "notifyEmail": true}',
-        'corr-2b81d0e4-5c1a', 'seed-sr-10311', '2026-11-15 09:02:10-05', '2026-11-15 09:12:30-05')
-ON CONFLICT DO NOTHING;
+        'a0d0ccba98935e6313174bb8db4a5ade', 'seed-sr-10311', '2026-11-15 09:02:10-05', '2026-11-15 09:12:30-05')
+ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload, correlation_id = EXCLUDED.correlation_id;
 
 INSERT INTO service_request_step (request_id, step, at) VALUES
     ('SR-10311', 'SUBMITTED',       '2026-11-15 09:02:10-05'),
