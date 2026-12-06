@@ -118,4 +118,6 @@ John's go-ahead (from the card's 00:08 note): "2. yes" to "Build NIS-37 … I re
 2026-12-05 23:14 ET (Services, nisource-interview-4c): NIS-14 (PR #26) makes SR-10311 reachable: GET /api/service-requests/SR-10311, with SEED=true in compose. Today it serves correlationId 'corr-2b81d0e4-5c1a' (breaks ^[0-9a-f]{32}$) and START details without meterAccess, so the account-api contract fails on the demo's seeded request. This card owns both fixes (lanes.md: seed data is Data's). If it cannot land before the demo, NIS-14's plan says Services fixes the row with Data's written word.
 
 2026-12-06 00:08 (Data, nisource-interview-ad): John's word on this gated contract change: "2. yes" to "Build NIS-37 …? … I recommend yes, after NIS-52 and NIS-40". The go-ahead to build, in that order.
+
+2026-12-06 10:10 ET (Data, nisource-interview-10): Plan v1 is stamped "01:53"; it was committed at 10:09 (8d8ff35). I guessed the time instead of reading it. Next: the Senior Counsel on plan v1.
 <!-- SECTION:NOTES:END -->
