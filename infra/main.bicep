@@ -98,7 +98,7 @@ module resources 'resources.bicep' = {
 // The subscription budget sees everything on the card that pays (the AccountSystem VM too) and stays after
 // azd down, on purpose (Operator seat). A budget only emails; it never stops spend.
 resource subscriptionBudget 'Microsoft.Consumption/budgets@2023-11-01' = {
-  name: 'budget-upd-subscription'
+  name: 'upd-demo-budget-subscription' // in the alert email: John filters on 'upd-demo-budget'
   properties: {
     category: 'Cost'
     amount: budgetAmount

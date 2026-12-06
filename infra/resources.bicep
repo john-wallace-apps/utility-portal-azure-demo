@@ -267,7 +267,7 @@ resource portal 'Microsoft.Web/staticSites@2023-12-01' = {
 
 // --- the resource-group budget: goes with azd down (the subscription one in main.bicep stays)
 resource budget 'Microsoft.Consumption/budgets@2023-11-01' = {
-  name: 'budget-upd-${environmentName}'
+  name: 'upd-demo-budget-rg-${environmentName}' // in the alert email: John filters on 'upd-demo-budget'
   properties: {
     category: 'Cost'
     amount: budgetAmount
