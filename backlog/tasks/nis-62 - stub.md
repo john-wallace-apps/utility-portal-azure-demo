@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-06 06:23'
-updated_date: '2026-12-06 15:59'
+updated_date: '2026-12-06 16:02'
 labels:
   - mon
 dependencies: []
@@ -66,3 +66,9 @@ If we do nothing: every fresh stack, and the demo's first run, needs topics crea
 
 **Size band.** S (about 70 code lines). **Re-plan trigger:** about 150 code lines, a design decision not above (e.g. `up --wait` rejects the one-shot), or review round 3.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-06 11:02 ET, RE-PLAN (Platform, 4b). The plan's premise was wrong: apache/kafka:4.3.2's JRE is jlinked without jdk.compiler, so `java CreateTopics.java` fails ("Module jdk.compiler not in boot Layer"; my check grepped "compiler" and counted java.compiler). Options: (a) shell in the Kafka image, grep/awk over topics.json plus kafka-topics.sh per topic: no JSON parser, breaks on a reformat, about 12 JVM starts; (b) compile the same Java at image build: local/kafka/Dockerfile, stage 1 eclipse-temurin:21-jdk (cached, the services build's own base) compiles against /opt/kafka/libs copied from apache/kafka:4.3.2, stage 2 apache/kafka:4.3.2 plus the class. Chosen (b): a real JSON parser, one JVM, topics.json still read at run time (mounted), both base images already pulled. kafka-init gets `build: ./local/kafka` instead of `image:`. Everything else in the plan stands. Size still S (about 10 lines added).
+<!-- SECTION:NOTES:END -->
