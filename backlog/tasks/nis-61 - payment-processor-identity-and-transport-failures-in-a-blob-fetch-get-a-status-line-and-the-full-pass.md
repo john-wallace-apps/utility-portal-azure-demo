@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@data'
 created_date: '2026-12-06 05:38'
-updated_date: '2026-12-06 05:47'
+updated_date: '2026-12-06 05:53'
 labels:
   - mon
 dependencies:
@@ -46,3 +46,9 @@ If we do nothing: on Monday, an identity or network failure reads as a bare clas
 **Tests.** (a) A transport failure (an injected HttpClient that errors) makes fetch throw IOException and log `(UncheckedIOException)`. (b) An identity failure (a TokenCredential that errors, https endpoint, no network) makes fetch throw IOException and log `(ClientAuthenticationException)`. (c) describe of an HttpResponseException with a 401 response logs `status=401`. (d) InboxRunTest's log test asserts no "RequestId". Guards proven: remove the RuntimeException catch, and (a)/(b) fail. Plant e.getMessage() into the log, and (d) fails.
 **Size band.** S. **Re-plan trigger:** about 200 lines, or review round 3.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-06 00:53 (Data): built, PR #30 at 454de4d, review round 1 running. 66 tests green after clean; 2 guards proven (docs/evidence/NIS-61/proof.md). Size S: 21 code. Next: dispositions, merge, Done, then the Data handoff (John: "1 yes" to this follow-on, then wrap up).
+<!-- SECTION:NOTES:END -->
