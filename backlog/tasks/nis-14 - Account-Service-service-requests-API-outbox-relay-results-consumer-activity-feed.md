@@ -257,4 +257,6 @@ Correction (16:13 ET): the notes above headed 16:30 ET and 17:40 ET (from NIS-15
 changed: /me roles on one path; decided stays decided; real AC #3 window; seed to NIS-37; shared messaging module; RequestStatus and BusinessZone homes.
 became: plan v2 (below), band L, estimate 1,000-1,300 (gated).
 counsel paid: one class-2 gap and one status-flip gap found before code.
+
+2026-12-05 20:50 ET (Services, nisource-interview-4c): WAITING on John before code: (1) the class-2 /me fix in this card or carded at high; (2) the size estimate of 1,000-1,300 code lines, over the 1,000 gate; (3) services/messaging versus services/outbox. The plan is revised to v2 on his answers.
 <!-- SECTION:NOTES:END -->
