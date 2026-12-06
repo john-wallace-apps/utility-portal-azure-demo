@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05T05:34:58Z'
-updated_date: '2026-12-06 17:20'
+updated_date: '2026-12-06 17:26'
 labels:
   - sun
 dependencies:
@@ -109,4 +109,51 @@ Platform's runner notes:
 - A cold image build takes minutes, so keep the 30 min timeout.
 - NIS-22 (observability) adds the OTel agent and changes nothing here.
 Waiting on: John's answer on the email split (the plan's premise finding) and the counsel.
+
+## Senior Counsel — plan (2026-12-06 12:26 ET)
+**Seats:** Investigator; the core four; Operator (a CI workflow that runs the whole stack); Compliance and security (workflow permissions, and artifacts downloadable from a public repo). The reports are in docs/evidence/NIS-23/counsel/ in the PR. The Investigator broke read-only once: a `git pull --ff-only` in the root, board commits only, and the root is clean (checked). No seat touched the worktree beyond its report.
+**Facts that changed the plan:**
+- There is no confirmation screen. Submit goes straight to /requests/<id>. CONFIRMED shows as the "Confirmed" timeline step and a "Completed" chip, never the word CONFIRMED.
+- No compose profile is called main. main maps to `all`, about 3.8 GB of limits.
+- The generated API types are gitignored, and lane-stack.sh starts `npx vite`, skipping the `predev` gen:api. So a fresh worktree or runner serves a broken portal.
+- Auto-confirm is stack-wide (ADR-007).
+- The repo is PUBLIC, so artifacts can be downloaded.
+- NIS-18 is behind NIS-60 in the Services queue, not next.
+- implementation-handoff §6 has no email step.
+- card-review §1 flags `.github/workflows/**` permissions.
+**Agreement (every seat):** go. Stop at CONFIRMED; the email check goes to a follow-on card that depends on NIS-18 (John to decide). No never-exempt finding. The flow steps change to match the screens. The teardown reads the prior auto-confirm values and restores both. Local testing first; CI in a separate e2e.yml on Platform's terms.
+**Splits:**
+- Where the local run goes. Risk: the ui stack. Operator: main, with care. FACT: the ui profile has no containers (lane-stack.sh profile ui = nothing), so only main or a compose change can run it. Taken: main, which is down and idle now. Its images build from this branch, which changes no service code. Bring main down after; John's word asked.
+- gen:api. Architect: fix the root in lane-stack.sh (`npm run dev`). Pragmatist and Operator: a step in e2e.yml. FACT, settled by Platform's answer: asked Platform for (a) the lane-stack line in this PR.
+- CI timebox. Pragmatist: 3 red runs or 18:00. User advocate: about 90 min. VALUE, minor. Taken: 3 red runs or 18:00, whichever comes first. Then the local test and video land, and CI goes to a Later card.
+- The "Completed" chip on a future-dated confirmed move (User advocate): copy, outside this card's scope. VALUE: John decides whether to card it.
+**Slope:** flat. Additive, no app code, no new rule.
+**Recommendation, as plan v2 deltas:**
+1. Flow:
+   - ops signs in and lands on the work queue, reads the auto-confirm values, then sets on, 3 s.
+   - jordan signs in and lands on the Overview heading, with no error-page text.
+   - jordan files a move with run-time dates (today + 30 and today + 31), takes the SR id from the /requests/<id> URL, and waits for the "Confirmed" step, timeout 60 s.
+   - Drop the unique-per-run data.
+   - The sign-in goes in one helper, signIn(page, user).
+   - Labels: import from display.ts where display.ts holds them.
+2. Teardown: restore both prior values, in afterAll. After an interrupted run, check the ops panel shows the seed values.
+3. Security:
+   - Set `trace: 'off'`. Commit only the jordan .webm.
+   - Upload only apps/portal/test-results/, plus on failure `docker compose logs --no-color` and portal.log. Never config, env or inspect.
+   - Artifacts: retention-days 14.
+   - Header comment in e2e.yml: "public artifacts: never pull_request_target, never secrets.* here".
+4. CI:
+   - A concurrency group with cancel-in-progress.
+   - Add tools/dev/** and .env.example to the path filter.
+   - lsof: `command -v lsof || sudo apt-get install -y lsof`.
+   - Print `docker compose version`.
+   - Step timeouts: stack-up 20 min, test 10 min.
+5. Type-check e2e with a small tsconfig.e2e.json (or state that it isn't type-checked).
+6. Risk flag: the workflow file is flagged, the spec is not. The guard is Platform's terms, checked by inspection. The PR quotes the run's "GITHUB_TOKEN Permissions" section (Contents: read, Metadata: read).
+7. Re-plan trigger: also add the calendar timebox (above).
+**Dropped:** a required check, a lint gate or approval on the permissions (Risk: ceremony; the repo default is already read). A build cache (Operator: only if the first run is over 20 min, on a follow-up card). A Playwright webServer (Architect: a third way to start the portal).
+**Mechanism:** none new. The gen:api gap gets fixed at its one home, lane-stack.sh.
+changed: flow steps, teardown, trace and artifact rules, CI hardening, flag wording, timebox.
+became: plan v2 (next note); size M holds, about 180-260 code lines.
+counsel paid: yes. It caught a broken portal in CI, no confirmation screen, traces in a public repo, and the stack-wide auto-confirm.
 <!-- SECTION:NOTES:END -->
