@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-06 05:33'
-updated_date: '2026-12-06 06:24'
+updated_date: '2026-12-06 06:25'
 labels:
   - mon
 dependencies: []
@@ -32,6 +32,21 @@ If we do nothing: Data keeps bypassing lane-stack.sh with a bigger stack than it
 - [ ] #3 README's lane-stack section says which stack posts payments
 - [ ] #4 compose up --wait succeeds on profile all and on the data stack (payment-watcher has a healthcheck)
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Plan (2026-12-06 01:25 ET, Platform, nisource-interview-03). S, unflagged (compose and a dev script; no auth, payment or customer-data code). Counsel: no (S, no contract, no .claude/ or docs/process/).
+Still wanted? Yes: README's start command and lane-stack up main/platform exit 1 today, and Data bypasses lane-stack.sh to post a file.
+Scope:
+1. docker-compose.yml payment-watcher: a healthcheck that holds for a worker with no web server: test ["CMD-SHELL", "kill -0 1"] (PID 1 is java: the image's ENTRYPOINT execs it), interval 10s. It says "running", not "posting"; a comment says so. This makes up --wait accept it.
+2. Data profile: add data to the profiles of keycloak, mock-cis (override of the x-service default) and payment-watcher, so lane-stack up data = postgres, kafka, azurite, sftp, keycloak, mock-cis, payment-watcher: what a drop needs, nothing else (no account-service, notification-worker, gateway, jaeger, mailpit).
+3. lane-stack.sh header comment (what each lane starts) and README lane-stack section: the data stack posts payment files.
+Options weighed: a separate payments profile (Data pays keycloak's ~460 MiB only when posting) vs adding to data. Chosen: data. Posting a file is the Data lane's own pipeline, Docker is now 6 GB / 4 CPUs (John, via the Coordinator), and a second profile means a lane-stack flag nobody remembers. Measure and write the stack's memory on the card.
+Tests: tools/dev/test-ports.sh (compose container_name guard) under /bin/bash; docker compose config for each profile. Drive: lane-stack up data from this worktree (exit 0 is the --wait proof), drop-file.sh posts local/sample-files PAY-20261204.csv to an outcome, docker stats for memory, then down; lane-stack up platform (exit 0), then down. One stack at a time (Coordinator).
+Out of scope: Kafka topics (NIS-62); compose's "Docker Desktop has 8 GB" comment is stale (now 6 GB) — fixed in passing, one line.
+Band: under 20 lines of code.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
