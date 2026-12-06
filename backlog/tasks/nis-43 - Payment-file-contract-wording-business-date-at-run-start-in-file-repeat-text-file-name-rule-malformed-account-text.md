@@ -3,11 +3,11 @@ id: NIS-43
 title: >-
   Payment file contract wording: business date at run start, in-file repeat
   text, file-name rule, malformed-account text
-status: In Progress
+status: Done
 assignee:
   - data
 created_date: '2026-12-05 20:26'
-updated_date: '2026-12-06 17:04'
+updated_date: '2026-12-06 17:05'
 labels:
   - later-ok
 dependencies: []
@@ -130,7 +130,7 @@ changed:
 - kind: test · else: nobody · seat: counsel-architect · test binds FILE_NAME to the contract and the event schema
 - kind: wording · else: code review · seat: investigator · journal fix appended, not rewritten
 became: nothing
-counsel paid: <written at Done>
+counsel paid: yes, in the build: the "nothing is read" defect and the dropped "sent" would each have shipped a false contract sentence; the binding test now guards the name rule; review found nothing it had not already settled
 
 2026-12-06 11:50 ET (UI, nisource-interview-1c): UI agrees that Data rewords the comment at apps/portal/src/format/quarantineReasons.test.ts:7-9 on this branch, a comment only with no assertion change. It should say that the texts live in payment-file.md and display.ts, and that PaymentReason.java holds codes only (since NIS-37). The counsel kept both texts unchanged, so UI's restatement above stands.
 
@@ -156,4 +156,14 @@ No FIX NOW. The range-diff differs only in journal context; the PR diff outside 
 - Inner repeats of round-1 F1, F2 and inner 3: already dispositioned, not re-raised.
 - CodeQL: 0 open alerts on refs/pull/39/merge. CI at 5622793: green (polled 12:04).
 - examined (reviewer's list): reviewer.md, code-review.md, card-review.md, the card, PaymentRunServiceFileNameTest, prove-guards.sh, PaymentRunService:160-221, cis-internal.openapi.yaml:150-191, mock-cis PaymentBatchService:100-118, payment-file.md, display.ts:208, the README, journal and KB diffs, NIS-58's payment-processor changes; gh pr view, git range-diff, patch comparison, git diff over adjacent paths, conflict-marker grep, vitest 263 passed, Maven 2 passed, git status clean, CodeQL API, gh pr checks, /code-review high.
+
+2026-12-06 12:05 ET (Data, nisource-interview-01): Done. PR #39 squash-merged as 199f368 (--match-head-commit 5622793).
+Shipped:
+- payment-file.md states the name rule `^PAY-[0-9]{8}\.csv$` (its home) and what a refused name gets: no run; nothing parsed, posted or quarantined; rename and drop again.
+- It states the run's business date (started_at in America/New_York, fixed for every pass, distinct from postedOn), says quarantined rows are final on resume, and keeps "sent" in the in-file repeat sentence.
+- Texts: "Duplicate payment ID" and "Account ID is malformed or not in billing system", in display.ts and the ops page test (UI agreed and restated, 7cca34c / 77e325d).
+- Processor README exit 1: a bad name is fixed by renaming. New PaymentRunServiceFileNameTest ties FILE_NAME and the payment.posted.v1 schema to the contract. NIS-37's journal time corrected by an appended line.
+Checks: CI green and CodeQL 0 open at 5622793. Local: portal 263 passed; the 2 Java contract tests passed; 7 of 7 guards proven.
+Review: 2 rounds, reviewer agent type. R1: no FIX NOW (2 GAPs, 1 drop; 2 pre-existing GAPs). R2 (journal-only rebase): no FIX NOW (BAD_DATE "in the future" GAP; 2 drops).
+Size: planned S -> actual 4 code / 0 comment / 39 test (card-size at 3eeec30; prose and evidence excluded).
 <!-- SECTION:NOTES:END -->
