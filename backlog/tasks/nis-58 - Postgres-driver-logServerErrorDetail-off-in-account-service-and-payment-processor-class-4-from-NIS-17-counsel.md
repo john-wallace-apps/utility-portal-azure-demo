@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@services'
 created_date: '2026-12-06 05:28'
-updated_date: '2026-12-06 16:35'
+updated_date: '2026-12-06 16:49'
 labels:
   - mon
 dependencies: []
@@ -75,4 +75,10 @@ If we do nothing: a constraint failure in account-service or payment-processor c
 (6) From Data after NIS-37 merged (82cc5aa): mock-cis PaymentRunsTest.paymentOps() applies only payment_ops V1__ and inserts quarantined_row.reason_text. Since NIS-37's V2 that column is gone and started_at is NOT NULL, so the test passes against a schema that no longer exists. Apply every payment-processor migration file in version order, and drop reason_text from the inserts.
 
 2026-12-06 11:35 ET (Services, nisource-interview-60): taken on John's "yes" (follow-on to NIS-17). Plan written; S, so no counsel (counsel.md: M+, seams, contracts, rules). Asked Data (nisource-interview-10) for its word on the payment-processor yml line and test.
+
+2026-12-06 11:49 ET (Services, nisource-interview-60):
+- Data (nisource-interview-10) agreed in writing to both payment-processor changes: (a) logServerErrorDetail: false in application.yml; (b) the PaymentProcessorApplicationTest method with the test-only test_refuse_marker CHECK on payment_ops.outbox, proven by deleting (a). Their check: the job never reads a Postgres error's detail. Their ask (drop the CHECK in a finally) is done.
+- Small addition to the plan: the "compose creates none" topic comments in account-service's and mock-cis's application.yml are reworded now that NIS-62 (#37) creates the topics (Platform's ask).
+- PR #38 open at e7f5961, review round 1 running. Tests 40/3/4/100/78/67 green. 3 guard proofs (docs/evidence/NIS-58/guard-proofs.md). Driven (drive.md). Size S, 12 code.
+- Told Platform on NIS-22 (OTel): agreed to its Dockerfile and OutboxRelay edits, with two notes (scope per send; read only the traceparent, never log the payload). Promised: reword Trace.java's NIS-22 comment when next in that file.
 <!-- SECTION:NOTES:END -->
