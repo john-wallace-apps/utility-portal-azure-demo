@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T06:20:06Z'
-updated_date: '2026-12-06 01:48'
+updated_date: '2026-12-06 01:54'
 labels:
   - sat
 dependencies: []
@@ -123,4 +123,16 @@ WAITING ON JOHN: (1) brew install azure-cli + az login + AZURE_SUBSCRIPTION_ID i
 2026-12-05 20:41 ET: John's word for the gated first create, verbatim: "1. yes" (to: create resource group rg-upd-dev in East US 2 with one Basic Service Bus namespace, email-outbound queue, send and listen rules, in Azure subscription 1).
 
 2026-12-05 20:48 ET: created (John's word above): rg-upd-dev / sb-upd-dev-xouse22rctjw4 (Basic, eastus2). Read back from Azure: matches the template. env wrote both strings to wt/NIS-33/.env (mode 600, checked by count). Live: send/receive OK; send can't receive and listen can't send; listen can PEEK the DLQ (NIS-17's read, no Manage needed); test messages cleaned (0/0). Evidence: docs/evidence/NIS-33/drive.md. PR #20 opened at 7b34138; reviewer round 1 running. Services (NIS-18) can now run: tools/dev/servicebus-dev.sh env <their .env>.
+
+## Review dispositions — round 1 (0c37d09..7b34138)
+- F1 PR conflicts with main (docs/journal.md), so CI and CodeQL never ran: FIXED — merged main, kept both lanes' journal entries; 312ef7d; PR now MERGEABLE; CI and CodeQL to be read before merge.
+- F2 no .env, so servicebus-dev.sh exits 1 silently (sed fails under pipefail before die): GAP — if we do nothing: a fresh worktree gets a silent exit 1 instead of the "set AZURE_SUBSCRIPTION_ID" hint (README says to set it first).
+- F3 docs/evidence/NIS-33/sb_check.py acts on every message in the queue, and the plan said it would not be committed: GAP — if we do nothing: someone rerunning an evidence script while NIS-18's worker has messages queued could complete or dead-letter them (dev sample data only; nobody is told to run it). Kept as the drive's reproducible record.
+- F4 module: rights values unchecked on multi-line arrays; disableLocalAuth tied to empty(queueRules), so one reader rule turns SAS on in Azure: CARDED as a seam note on NIS-25 (Azure Bicep), which owns the Azure-shaped use.
+- F5 error paths: a failed az account show prints an empty name and carries on; down says "lacks tag" when the group is gone or the token expired; a quoted AZURE_SUBSCRIPTION_ID keeps its quotes: GAP — if we do nothing: a confused minute; it cannot hit the wrong group (tag check, every call pins --subscription).
+- F6 the mode-600 check uses stat -f first, which is wrong on GNU/Linux: GAP — if we do nothing: a false red only if the tools job moves off macOS.
+- F7 subscription id and namespace name in public evidence: DROPPED — the reviewer's reason: not a credential, already in history.
+- F8 export-prefixed .env lines; compiled JSON as a third copy: DROPPED — the reviewer's reasons: no such lines exist; a dated snapshot, not a source.
+- CodeQL: no analysis existed (the merge ref was never built); to be read on 312ef7d.
+- examined: infra/modules/servicebus.bicep, infra/dev-servicebus.bicep, tools/dev/servicebus-dev.sh, tools/dev/test-servicebus.sh, .github/workflows/ci.yml, .env.example, .gitignore, README.md, docs/journal.md, docs/knowledge-base.md, docs/evidence/NIS-33/{drive.md, sb_check.py, guard-proofs.md, bicep-build.md}, docker-compose.yml Service Bus env lines, the card, reviewer.md, code-review.md, card-review.md, nis-implement §3; counsel reports and compiled JSON grepped for secrets only. Commands: gh pr view, git diff --stat/--numstat, git log -p key-shape grep, git check-ignore -v, git merge-tree, git ls-remote, gh pr checks, gh run list, code-scanning and secret-scanning APIs, both test scripts, a no-.env probe in a scratch copy. .env never read; worktree unchanged.
 <!-- SECTION:NOTES:END -->
