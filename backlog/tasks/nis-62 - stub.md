@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-06 06:23'
-updated_date: '2026-12-06 16:09'
+updated_date: '2026-12-06 16:10'
 labels:
   - mon
 dependencies: []
@@ -83,4 +83,6 @@ If we do nothing: every fresh stack, and the demo's first run, needs topics crea
 - AC3: grep for the topic names in docker-compose.yml and local/kafka/* -> no match.
 Size: 78 code / 14 comment / 0 test (S).
 Seam: mock-cis gains Kafka in Services' NIS-17 (PR #32). Whichever of PR #32 and this PR lands second gives mock-cis `kafka-init: { condition: service_completed_successfully }`; Services told.
+
+2026-12-06 11:10 ET, PR #37 open at 11edd1b; reviewer (reviewer type) round 1 running. Next: dispositions, CI, merge.
 <!-- SECTION:NOTES:END -->
