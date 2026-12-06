@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05 22:09'
-updated_date: '2026-12-06 05:35'
+updated_date: '2026-12-06 05:43'
 labels:
   - sat
 dependencies:
@@ -63,4 +63,12 @@ Verdict: no FIX NOW. Never-exempt: none touched.
 - CodeQL: configured, check green, open alerts on refs/pull/28/merge: [].
 - CI: all checks pass at 8ec6798.
 - examined: range origin/main...8ec6798, 7 files +20/-7; .env.example, README.md, docs/journal.md, docs/knowledge-base.md, local/nginx/templates/default.conf.template, tools/dev/ports.sh, tools/dev/test-gateway.sh; card, PR body, template in full, test-gateway setup, test-ports; reviewer.md, code-review.md, card-review.md, nis-implement §3; test-ports, test-gateway, bite run on main's templates, live curls on upd-platform, docker inspect, lsof 17413, scratchpad mount check, git grep for payment-processor / PAYMENT_PROCESSOR_PORT / 17413 / 17N13 / 17013.
+
+## Review dispositions — round 2 (8ec6798..4205c40), reviewer agent type
+Verdict: no FIX NOW; converged. Never-exempt: none touched.
+- R2-F1 knowledge-base.md:71-72 "never showing nginx's error" is too strong (timing: if docker port wins the race, the script prints nginx's logs): DROPPED — the reviewer's reason: PLAUSIBLE, near-zero cost, the other outcome is the more helpful one; round 2 FIX NOW needs CONFIRMED.
+- CodeQL: open alerts on refs/pull/28/merge: [].
+- CI at 4205c40: services job red on payment-processor RelayAndLogsTest (netty "Connection reset by peer", the flake NIS-52 targets; passed at 8ec6798; docs-only delta). Failed job re-run requested.
+- Note: the reviewer's chained test-gateway runs continued past the Coordinator's Docker-restart hold; the kill was denied by the permission classifier for both of us, so the runs were waited out.
+- examined: range 8ec6798..4205c40 (+3/-3, docs/journal.md, docs/knowledge-base.md); test-gateway.sh setup lines 1-60; reviewer.md; code-review.md; the card; test-ports, test-gateway x2, missing-include run; CodeQL alerts; gh pr checks 28; gh run view 47613818584 --log-failed; /code-review high.
 <!-- SECTION:NOTES:END -->
