@@ -397,3 +397,10 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
   - a requestId outside `^SR-[0-9]{5,}$` is refused before the lookup;
   - the compose comment says the data profile has no lookup target;
   - PaymentRunsTest applies every payment-processor migration (NIS-37's V2 dropped reason_text).
+
+## 2026-12-06 11:44 ET · NIS-43 (payment-file contract wording: the run's business date, the file-name rule, two ops texts) · Data, nisource-interview-01
+- Picked up Data from nisource-interview-10 (live handoff); took NIS-43 on John's "yes" to "Wrap up now? The fresh agent takes NIS-43".
+- No behaviour change: the processor already pinned the date to started_at and refused bad names before a run. The contract now says so, as outcomes only (exit codes and logs stay in the processor README, which now says a bad name is fixed by renaming, not re-running).
+- Texts: "Duplicate payment ID" (an in-file repeat never posted, so "already posted" was false) and "Account ID is malformed or not in billing system". UI agreed and restated on the card; Data edited display.ts and the ops page test.
+- Counsel (five seats): the Investigator caught "nothing is read" (both job paths read the bytes first). The Architect added PaymentRunServiceFileNameTest, which ties the processor's FILE_NAME and the event schema to the contract, the rule's home. 7 of 7 deletion plants fail.
+- Correction to the NIS-37 entry above: its header says 01:47 ET; that work started at 10:06 ET (board commit d8ae31f). Appended here rather than rewritten (lanes.md: the journal is appended to, never rewritten).

@@ -357,6 +357,12 @@ during implementation; group by topic.
   `serve sftp` (measured: a killed client left 32 KB of 116 KB), and an upload closed early is all
   committed. Guard: upload as `.NAME.part`, rename when complete, and have the processor take only
   `PAY-YYYYMMDD.csv` names. NIS-29's Event Grid filter needs the same name rule.
+- **The file-name rule's home is payment-file.md "The name rule" (NIS-43).** Its copies (the processor's
+  `FILE_NAME`, the payment.posted.v1 schema) are held to it by `PaymentRunServiceFileNameTest`;
+  `drop-file.sh` and NIS-29's Event Grid filter are not tested against it, so change them by hand with it.
+- **A contract states outcomes, not mechanisms.** Exit codes and logging live in the component's README;
+  the contract says what ops and the ledger see. NIS-43's counsel caught "nothing is read" for a bad
+  name: both job paths read the bytes before the name check. Promise only what the code does.
 - **expect: a one-line `expect { pat {} timeout {exit 1} }` is ONE literal pattern.** A single braced
   argument is read as a pattern list only if it spans lines. Each step then silently waits out its
   timeout, and the failure branches never run. Write multi-line blocks.

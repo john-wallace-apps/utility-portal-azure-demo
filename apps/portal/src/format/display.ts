@@ -202,8 +202,8 @@ export function detailLines(d: ServiceRequestDetails): string[] {
  * and reason codes" (the contract: "the portal maps them to its texts"). the test parses that
  * table and fails if this map, the doc or the API's enum disagree: quarantineReasons.test.ts (NIS-13). */
 export const QUARANTINE_REASON_TEXT: Record<QuarantineReasonCode, string> = {
-  DUPLICATE_PAYMENT_ID: 'Duplicate payment ID (already posted)',
-  ACCOUNT_NOT_FOUND: 'Account not found in billing system',
+  DUPLICATE_PAYMENT_ID: 'Duplicate payment ID',
+  ACCOUNT_NOT_FOUND: 'Account ID is malformed or not in billing system',
   BAD_AMOUNT: "Amount is missing or isn't a valid positive amount",
   BAD_DATE: 'Payment date is missing, malformed or in the future',
   BAD_METHOD: 'Unknown payment method',

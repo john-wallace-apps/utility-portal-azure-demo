@@ -49,8 +49,8 @@ describe('PaymentRunsPage', () => {
     const table = await screen.findByRole('table', { name: 'Quarantined rows' });
     const rows = within(table).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell').map((c) => c.textContent));
     expect(rows).toEqual([
-      ['212', '0000-9981-02', '54.10', 'Account not found in billing system'],
-      ['877', '0000-4410-77', '120.00', 'Duplicate payment ID (already posted)Already posted 2026-12-03 in 00000000-0000-4000-8000-000000001203'],
+      ['212', '0000-9981-02', '54.10', 'Account ID is malformed or not in billing system'],
+      ['877', '0000-4410-77', '120.00', 'Duplicate payment IDAlready posted 2026-12-03 in 00000000-0000-4000-8000-000000001203'],
       ['1,503', '0000-2307-15', '12O.50', "Amount is missing or isn't a valid positive amount"],
     ]);
   });
