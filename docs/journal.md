@@ -345,3 +345,8 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
 - Found: an unused `mockResolvedValueOnce` leaks into the next test after `vi.clearAllMocks()`, so one deleted guard failed four tests. `mockReset()` in beforeEach keeps each failure on its own guard.
 - Found: the chrome-devtools MCP saves screenshots only under the root checkout; move the file into the worktree.
 - Review: three rounds, then a fourth on John's word. Each round narrowed one class-4 question (a live token surviving sign-out): a renewal in flight (sign-out awaits it), then the library's timer (now off), then a renewal asked for in the same task (a synchronous latch). Turning the timer off cost the idle tab its 2 h SSO idle limit, so the tab now renews on the library's expiring event, through the shared path.
+
+## 2026-12-06 01:25 ET · NIS-40 (db-schema-tests moves onto test-support's ServiceDatabase; SchemaDatabase deleted) · Data, nisource-interview-10
+- Picked up Data from nisource-interview-ad (live handoff). The test-database bootstrap now has one holder. db-schema-tests keeps only its own extras in SchemaFixture: the intruder login, a second bootstrap run, and Flyway as each login. Same 73 tests as main.
+- ServiceDatabase (Services agreed on the card): it rethrows the first failure; it has a public runBootstrap(); a later call naming an uncreated extra login throws. A broken bootstrap.sql now reports the psql error in every class, not "role azure_admin already exists".
+- Gotcha: `-pl db-schema-tests` without `-am` compiles against the stale test-support jar in ~/.m2 ("cannot find symbol runBootstrap"). Build with `-am`.

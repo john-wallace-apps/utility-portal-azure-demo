@@ -17,7 +17,7 @@ import org.testcontainers.utility.MountableFile;
 
 /**
  * One Postgres 16 per test JVM, prepared the way Azure will be (docs/contracts/database.md, "Bootstrap"),
- * the same steps as db-schema-tests' SchemaDatabase (which NIS-40 moves onto this class):
+ * shared by the services' tests and db-schema-tests (NIS-40), so the test bootstrap has one holder:
  *
  * <ol>
  *   <li>as the container's superuser, only: an admin role with CREATEROLE and CREATEDB but NOT superuser
@@ -43,12 +43,27 @@ public final class ServiceDatabase {
             .withCopyFileToContainer(MountableFile.forHostPath(BOOTSTRAP), "/bootstrap.sql");
     private static final Map<String, String> PASSWORD = new LinkedHashMap<>();
     private static boolean prepared;
+    /** The first preparation's failure, rethrown on every later call so each class reports the real cause. */
+    private static IllegalStateException firstFailure;
 
     private ServiceDatabase() {}
 
-    /** Starts and prepares the database once; extraLogins (no attributes) are created on the first call. */
+    /**
+     * Starts and prepares the database once; extraLogins (no attributes) are created on the first call. A
+     * later call naming a login the first call did not create fails, rather than leaving a test to connect
+     * with no password. A failed first preparation is rethrown, unchanged, by every later call.
+     */
     public static synchronized void ensurePrepared(String... extraLogins) {
+        if (firstFailure != null) {
+            throw firstFailure;
+        }
         if (prepared) {
+            for (String extra : extraLogins) {
+                if (!PASSWORD.containsKey(extra)) {
+                    throw new IllegalStateException("Login " + extra
+                            + " was not created: extra logins must be named on the first ensurePrepared call");
+                }
+            }
             return;
         }
         try {
@@ -67,14 +82,23 @@ public final class ServiceDatabase {
                     createLogin(admin, login, "");
                 }
             }
-            ExecResult r = PG.execInContainer("psql", "--no-psqlrc", "-v", "ON_ERROR_STOP=1",
-                    "-U", ADMIN, "-d", DB, "-f", "/bootstrap.sql");
-            if (r.getExitCode() != 0) {
-                throw new IllegalStateException("bootstrap.sql as " + ADMIN + " failed: " + r.getStderr());
-            }
+            runBootstrap();
             prepared = true;
         } catch (Exception e) {
-            throw new IllegalStateException("Could not prepare the test database", e);
+            firstFailure = new IllegalStateException("Could not prepare the test database", e);
+            throw firstFailure;
+        }
+    }
+
+    /**
+     * Runs the real {@code local/postgres/bootstrap.sql} through psql as the non-superuser admin. Preparation
+     * runs it once; db-schema-tests runs it again to prove it is idempotent.
+     */
+    public static void runBootstrap() throws Exception {
+        ExecResult r = PG.execInContainer("psql", "--no-psqlrc", "-v", "ON_ERROR_STOP=1",
+                "-U", ADMIN, "-d", DB, "-f", "/bootstrap.sql");
+        if (r.getExitCode() != 0) {
+            throw new IllegalStateException("bootstrap.sql as " + ADMIN + " failed: " + r.getStderr());
         }
     }
 

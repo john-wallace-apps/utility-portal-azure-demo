@@ -1,7 +1,7 @@
 package com.demoutility.dbschema;
 
-import static com.demoutility.dbschema.SchemaDatabase.SERVICES;
-import static com.demoutility.dbschema.SchemaDatabase.queryOne;
+import static com.demoutility.dbschema.SchemaFixture.SERVICES;
+import static com.demoutility.dbschema.SchemaFixture.queryOne;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
@@ -34,7 +34,7 @@ class SampleFilesTest {
 
     @BeforeAll
     static void prepare() throws Exception {
-        SchemaDatabase.ensurePrepared();
+        SchemaFixture.ensurePrepared();
     }
 
     static List<String> lines(String file) throws Exception {

@@ -1,8 +1,8 @@
 package com.demoutility.dbschema;
 
-import static com.demoutility.dbschema.SchemaDatabase.SERVICES;
-import static com.demoutility.dbschema.SchemaDatabase.connect;
-import static com.demoutility.dbschema.SchemaDatabase.queryOne;
+import static com.demoutility.dbschema.SchemaFixture.SERVICES;
+import static com.demoutility.dbschema.SchemaFixture.connect;
+import static com.demoutility.dbschema.SchemaFixture.queryOne;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Files;
@@ -20,7 +20,7 @@ class SeedTest {
 
     @BeforeAll
     static void prepare() throws Exception {
-        SchemaDatabase.ensurePrepared();
+        SchemaFixture.ensurePrepared();
     }
 
     @Test
@@ -145,7 +145,7 @@ class SeedTest {
     @ParameterizedTest
     @ValueSource(strings = {"account_svc", "cis_svc", "payment_svc"})
     void reapplyingTheSeedChangesNothing(String login) throws Exception {
-        String schema = SchemaDatabase.SCHEMA_OF.get(login);
+        String schema = SchemaFixture.SCHEMA_OF.get(login);
         String count = """
                 SELECT string_agg(c, ',' ORDER BY c) FROM (
                   SELECT table_name || '=' || (xpath('/row/n/text()',
@@ -153,7 +153,7 @@ class SeedTest {
                   FROM information_schema.tables WHERE table_schema = '%s' AND table_name <> 'flyway_schema_history') t"""
                 .formatted(schema);
         String before = queryOne(login, count);
-        String seed = Files.readString(SERVICES.resolve(SchemaDatabase.SERVICE_OF.get(login))
+        String seed = Files.readString(SERVICES.resolve(SchemaFixture.SERVICE_OF.get(login))
                 .resolve("src/main/resources/db/seed/R__seed.sql"));
         try (Connection c = connect(login); Statement st = c.createStatement()) {
             st.execute("SET search_path TO " + schema);
