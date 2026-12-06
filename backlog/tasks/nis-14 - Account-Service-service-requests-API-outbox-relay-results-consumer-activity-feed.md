@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:53Z'
-updated_date: '2026-12-06 01:50'
+updated_date: '2026-12-06 02:32'
 labels:
   - sat
 dependencies:
@@ -175,6 +175,30 @@ Done = AC #1-#8 checked; driven on the lane stack with a real Keycloak token (PO
 **Re-plan trigger.** About 2,000 code lines, or review not converging by round 3.
 
 **Counsel.** Yes (L, flagged, seams with Data and NIS-17). Situational seat: Compliance and security (auth, roles, tokens, customer data). No Operator: nothing in Azure.
+
+---
+## Plan v2 (after counsel; John 2026-12-05: "1. yes 2. yes 3. agreed"). Where v2 and the plan above differ, v2 wins.
+- **/me roles:** one claim path only. AudienceAndRole's claim reader is made public in service-security, and /me uses it for both the matcher (audience account-api AND customer or ops-admin) and the body. Tests: a role found only in an unconfigured path gives no role; an account-internal token on /me gives 403. The guard is proven by deletion. (John: fix in this card.)
+- **Shared module `services/messaging`** (not services/outbox), as plain beans, no auto-configuration (John: agreed):
+  - OutboxRelay lifted from payment-processor, its no-throw drain() kept, plus an onPublished(row with payload) hook in the publish transaction;
+  - the quiet ProducerListener;
+  - a dead-letter error handler (3 attempts, then `Topics.deadLetter(topic)`);
+  - a tolerant-reader ObjectMapper.
+
+  payment-processor switches to it (Data's go-ahead; its full suite run). lanes.md gets the module (Platform asked).
+- **Decided stays decided:** a decision applies only while the status is open (CLOSED_STATUSES); the activity upsert only when that update changed a row. The relay hook does the same with `WHERE status = 'CHECKED'`. Test: CONFIRMED, then REJECTED with another id, changes once.
+- **AC #3:** the broker acks, then the transaction is lost. The event is re-sent with the same id, and SENT_TO_BILLING happens once with one step. Also: a throwing hook leaves published_at null.
+- **AC #6 tokens:** account-internal + role cis.internal gives 403; audience cis-internal gives 401 (the decoder is never widened).
+- **contracts-java:** a RequestStatus enum (tested against the yaml) and a BusinessZone constant (America/New_York); no DEMO_ZONE env. A card moves the other zone copies.
+- **Validator:** a table test judged by ContractOracle. 422 messages are fixed customer copy, never values, regexes or zone names. The CIS `/address/...` pointers are remapped to `/start/address/...`.
+- **503 at submit:** NIS-15's existing handler; nothing new. NIS-41 gets the notes (POST 503, /me 403).
+- **Event:** notifyEmail defaults to true; the traceparent is `00-<correlationId>-<16 hex span>-01`.
+- **Seed:** NIS-14 adds only the SEED switch; the SR-10311 row fixes stay on NIS-37 (Data). If NIS-37 is not in by the demo, NIS-14 fixes the row with Data's written word.
+- **Kafka:** account-service gets spring-kafka, plus `KAFKA_BOOTSTRAP_SERVERS` and the `spring.kafka.properties.*` passthrough from env. Compose env goes in one block (Platform told). Topics are created by hand for the drive, and the drive says so.
+- **LogSafetyTest:** a poison event, a failed send, a 400 parse error carrying an address, a 422, the internal response.
+- **Drive:** a demo rehearsal from a wiped stack with the real portal and a Keycloak user; screenshots in the PR.
+- **Fallback split:** build A (messaging, submit, read, internal, relay, /me), then B (consumers, activity). If review has not converged by Sun 14:00 ET, or the code passes about 1,300 lines with B not started, merge A and card B.
+- **Size:** L, estimate 1,000-1,300 code lines (John: yes, past the 1,000 gate). The re-plan trigger is about 2,000.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
@@ -259,4 +283,6 @@ became: plan v2 (below), band L, estimate 1,000-1,300 (gated).
 counsel paid: one class-2 gap and one status-flip gap found before code.
 
 2026-12-05 20:50 ET (Services, nisource-interview-4c): WAITING on John before code: (1) the class-2 /me fix in this card or carded at high; (2) the size estimate of 1,000-1,300 code lines, over the 1,000 gate; (3) services/messaging versus services/outbox. The plan is revised to v2 on his answers.
+
+2026-12-05 21:32 ET (Services, nisource-interview-4c): John's words, verbatim, to the three questions (the /me class-2 fix here; 1,000-1,300 lines; services/messaging): "1. yes 2. yes 3. agreed". Plan v2 written. Building part A.
 <!-- SECTION:NOTES:END -->
