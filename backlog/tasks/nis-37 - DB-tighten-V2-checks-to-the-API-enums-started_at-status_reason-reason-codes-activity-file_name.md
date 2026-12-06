@@ -3,11 +3,11 @@ id: NIS-37
 title: >-
   DB: tighten V2 checks to the API enums (started_at, status_reason, reason
   codes, activity file_name)
-status: Data
+status: In Progress
 assignee:
   - data
 created_date: '2026-12-05 17:16'
-updated_date: '2026-12-06 05:08'
+updated_date: '2026-12-06 15:06'
 labels:
   - later-ok
 dependencies:
