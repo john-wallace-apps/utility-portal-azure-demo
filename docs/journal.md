@@ -362,3 +362,15 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
 - Polling: one `isPermanent` (401/403/404) stops both the status page and the ops queue. An open request slows to 30 s after 100 polls.
 - Ops: the reject dialog stays open while in flight; the auto-confirm inputs are disabled while saving. guard.test's 50 ms settle became act() plus "no query fetching", with a control that fails if settle does not wait.
 - Found: a disabled button drops focus to the body, so Escape never reaches an MUI Dialog in a test. The first deletion proof passed vacuously until the test focused inside the dialog.
+
+## 2026-12-06 00:09 ET · NIS-17 (Mock CIS: work-queue consumer, confirm and reject, auto-confirm, results publisher, ops read APIs) · Services, nisource-interview-60
+- Picked up Services from nisource-interview-4c; it was live, and every claim in its doc checked out. Counsel (core four plus Operator and Security) found five problems before code.
+  - Two class-4 leaks: the Postgres driver quotes the failing row; the lookup's exceptions quote its body.
+  - A retry classifier that would never match: Spring hands the error handler ListenerExecutionFailedException, so the transient type must be found down the cause chain.
+  - A guard proof that proved nothing: deleting the /api matcher falls through to denyAll, still 403.
+  - A V2 migration that would collide with NIS-37's.
+  John: "1. yes" (the dead-letter summary split into NIS-57), "2. yes" (fix the leaks here; NIS-58 for the other services).
+- The order number is derived from the request id (CIS-8 + digits), so there is no migration. A 404 is poison only when it is account-service's own not-found problem type; any other 404, 401, 403, 5xx, timeout or token failure retries forever (1/10/60 s) and never dead-letters.
+- DeadLetters now drops the exception message, cause and stack-trace headers from every DLT record, for every consumer.
+- Found: ServiceTokens caches the token, so a test of "the token endpoint is down" must first get a 401 from the lookup to evict it.
+- Platform agreed the compose lines. Deploy has the Azure env names and minReplicas: 1 for NIS-25.

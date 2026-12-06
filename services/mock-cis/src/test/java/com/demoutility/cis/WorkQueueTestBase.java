@@ -148,6 +148,10 @@ abstract class WorkQueueTestBase extends MockCisTest {
         exec("""
                 INSERT INTO work_item (request_id, account_id, type, payload, submitted_at, status, received_at)
                 VALUES ('%s', '%s', 'MOVE', '{"type":"MOVE","notifyEmail":false,
+                  "stop":{"serviceAddressId":"SA-0001","date":"2026-12-19",
+                   "address":{"line1":"42 Elm Street","city":"Columbus","state":"OH","postalCode":"43215"}},
+                  "start":{"address":{"line1":"118 Lakeview Drive","city":"New Albany","state":"OH","postalCode":"43054"},
+                   "date":"2026-12-19"},
                   "traceparent":"00-11111111111111111111111111111111-2222222222222222-01"}',
                   now() - interval '1 minute', 'PENDING', now() - interval '1 minute')""".formatted(requestId, account));
     }

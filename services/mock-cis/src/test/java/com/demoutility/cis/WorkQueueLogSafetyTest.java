@@ -9,9 +9,12 @@ import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.header.Header;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
  * Class 4 on the work-queue path (NIS-17 counsel, Risk F1 and Security #2): the lookup's answer (addresses),
@@ -23,6 +26,9 @@ class WorkQueueLogSafetyTest extends WorkQueueTestBase {
 
     private static final String MARKER = "MARKER-3318-OAK";
     private static final String DLT = Topics.deadLetter(Topics.SERVICE_REQUESTS);
+
+    @Autowired
+    JdbcTemplate jdbc;
 
     private static void assertNoMarkerInHeaders(String requestId) {
         for (ConsumerRecord<String, String> r : records(DLT, requestId)) {
@@ -70,8 +76,10 @@ class WorkQueueLogSafetyTest extends WorkQueueTestBase {
     }
 
     /**
-     * A database refusal of a payload holding an address: the Postgres driver quotes the failing row unless
-     * logServerErrorDetail is off. A test-only constraint makes the insert fail on the marker.
+     * A database refusal of a payload holding an address: the Postgres driver quotes the failing row ("Failing
+     * row contains (...)") unless logServerErrorDetail is off. A test-only constraint makes the insert fail on
+     * the marker, once through the consumer (DLT headers and logs) and once straight through the app's own
+     * datasource, whose exception message must name the constraint and never the row.
      */
     @Test
     void aRefusedInsertNeverQuotesTheRow(CapturedOutput output) throws Exception {
@@ -81,10 +89,18 @@ class WorkQueueLogSafetyTest extends WorkQueueTestBase {
             stubLookup(id, json(200, lookupBody(id, A, MARKER + " Street")));
             publish(A, requested(id, A));
             await("the dead letter", Duration.ofSeconds(15), () -> !records(DLT, id).isEmpty());
+            try {
+                jdbc.update("INSERT INTO work_item (request_id, account_id, type, payload, submitted_at, status, received_at) "
+                        + "VALUES (?, ?, 'MOVE', ?::jsonb, now(), 'PENDING', now())",
+                        newRequestId(), A, "{\"line1\":\"" + MARKER + "\"}");
+                throw new AssertionError("the test constraint did not refuse the row");
+            } catch (DataAccessException e) {
+                assertThat(e.getMostSpecificCause().getMessage()).contains("test_refuse_marker").doesNotContain(MARKER);
+                assertThat(e.getMessage()).doesNotContain(MARKER);
+            }
         } finally {
             exec("ALTER TABLE work_item DROP CONSTRAINT test_refuse_marker");
         }
-        assertThat(output.getAll()).contains("test_refuse_marker"); // it really failed on the constraint
         assertNoMarkerInHeaders(id);
         assertThat(output.getAll()).doesNotContain(MARKER);
     }

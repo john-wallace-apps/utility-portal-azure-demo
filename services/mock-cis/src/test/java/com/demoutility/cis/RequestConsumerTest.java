@@ -53,6 +53,8 @@ class RequestConsumerTest extends WorkQueueTestBase {
         assertThat(sql("SELECT count(*) FROM work_item WHERE request_id = '" + id + "'")).isEqualTo("1");
         assertThat(sql("SELECT count(*) FROM processed_event WHERE event_id = '" + eventId + "'")).isEqualTo("1");
         assertThat(lookups(id)).as("the re-send is skipped before the lookup").isEqualTo(2);
+        // The second event for the same request met the request-id conflict quietly, not as a failure.
+        assertNoDeadLetter(id);
     }
 
     /** AC #5 and #7: a lookup that is down is retried, never dead-lettered, and goes through once it answers. */

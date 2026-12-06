@@ -78,9 +78,11 @@ public class RequestConsumer {
         } catch (LookupUnavailable u) {
             log.warn("requests: {}; retrying (event {})", u.getMessage(), e.id());
             throw u;
+        } catch (Refused x) {
+            throw refused(x);
         }
         if (!found.accountId().equals(e.accountid())) {
-            throw new Refused(e.id(), "the lookup's account differs from the event's");
+            throw refused(new Refused(e.id(), "the lookup's account differs from the event's"));
         }
         ObjectNode payload = found.details().deepCopy();
         // One home for notifyEmail: the event's required boolean (the details hold it only if the customer sent it).
@@ -94,6 +96,13 @@ public class RequestConsumer {
             return fresh == 1 && queue.receive(r.requestId(), e.accountid(), r.type(), r.submittedAt(), payload, clock.instant());
         }));
         log.info("requests: event {} for request {} {}", e.id(), r.requestId(), created ? "queued" : "already queued");
+    }
+
+    /** Spring logs nothing about a record it dead-letters, so say why here (ids and a fixed reason only). */
+    private static Refused refused(Refused x) {
+        log.warn("requests: refused, dead-lettered after {} attempts: {}", com.demoutility.messaging.DeadLetters.ATTEMPTS,
+                x.getMessage());
+        return x;
     }
 
     private boolean seen(UUID eventId) {
