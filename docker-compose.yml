@@ -19,7 +19,7 @@ x-service: &service
   build:
     context: ./services
   profiles: [all, platform]
-  mem_limit: 320m
+  mem_limit: 384m   # NIS-22: +64m for the OTel agent (measured 270-278 MiB of 320 under a move)
   restart: unless-stopped
   environment: &service-env
     JAVA_OPTS: -Xmx192m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k
@@ -321,7 +321,7 @@ services:
   payment-watcher:
     <<: *service
     profiles: [all, data]
-    mem_limit: 256m
+    mem_limit: 320m   # NIS-22: the agent took it to 251 MiB of 256 on a payment run
     build: { context: ./services, args: { MODULE: payment-processor } }
     # No web server, so not the image's actuator check. This says RUNNING, not posting: PID 1 is java
     # (the ENTRYPOINT execs it). It exists so `up --wait` accepts the watcher (NIS-59: Compose v5 fails
