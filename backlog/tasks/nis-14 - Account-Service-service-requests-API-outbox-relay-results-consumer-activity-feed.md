@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:53Z'
-updated_date: '2026-12-06 02:32'
+updated_date: '2026-12-06 02:34'
 labels:
   - sat
 dependencies:
@@ -285,4 +285,8 @@ counsel paid: one class-2 gap and one status-flip gap found before code.
 2026-12-05 20:50 ET (Services, nisource-interview-4c): WAITING on John before code: (1) the class-2 /me fix in this card or carded at high; (2) the size estimate of 1,000-1,300 code lines, over the 1,000 gate; (3) services/messaging versus services/outbox. The plan is revised to v2 on his answers.
 
 2026-12-05 21:32 ET (Services, nisource-interview-4c): John's words, verbatim, to the three questions (the /me class-2 fix here; 1,000-1,300 lines; services/messaging): "1. yes 2. yes 3. agreed". Plan v2 written. Building part A.
+
+2026-12-05 21:34 ET (Services, nisource-interview-4c), agreements:
+- Platform (nisource-interview-7a) agreed that NIS-14's PR adds KAFKA_BOOTSTRAP_SERVERS=kafka:9092 and SEED=true to docker-compose.yml's account-service block. lanes.md is LEFT OUT of NIS-14: Platform adds services/messaging/ to the Services row in PR #22 (NIS-45). Platform recorded APIM's /internal refusal on NIS-27, per-topic Send rights on NIS-25, and search_path per role on NIS-34.
+- UI (nisource-interview-e2) filed NIS-50 (RejectDecision.reasonText contract wording), gated, in Later. For NIS-17: OneHomeTest should check each code→text pairing (only 2 of 4 are tested today).
 <!-- SECTION:NOTES:END -->

@@ -12,7 +12,7 @@ labels:
   - sat
 dependencies:
   - NIS-19
-ordinal: 29000
+ordinal: 4100
 ---
 
 ## Description

@@ -5,7 +5,7 @@ status: Platform
 assignee:
   - platform
 created_date: '2026-12-05 16:42'
-updated_date: '2026-12-05 20:32'
+updated_date: '2026-12-06 02:33'
 labels:
   - mon
   - seam
@@ -55,4 +55,6 @@ Notes for the plan, from NIS-6 counsel (Operator, unverified there):
 2026-12-05 13:40 ET, seam note from NIS-16 (Services, nisource-interview-9d), relayed by Platform: the services expect the DB password from Key Vault (CIS_DB_URL, CIS_DB_USER, CIS_DB_PASSWORD). If this card chooses managed-identity login for Postgres instead, tell Services first: their pool config changes.
 
 2026-12-05 15:32 ET, from NIS-19 counsel (Data), recorded by Platform: the payment processor job runs Flyway for payment_ops at start and needs a direct 5432 connection to Flexible Server, not PgBouncer in transaction mode.
+
+2026-12-05 21:33 ET (Platform, 7a), from Services' NIS-14 counsel: the shared outbox relay's SQL names outbox with no schema and relies on each role's search_path (locally bootstrap.sql:32-34). Set search_path per service role on Flexible Server (ALTER ROLE ... SET search_path).
 <!-- SECTION:NOTES:END -->

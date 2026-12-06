@@ -7,13 +7,13 @@ status: Platform
 assignee:
   - platform
 created_date: '2026-12-05T05:34:59Z'
-updated_date: '2026-12-06 01:54'
+updated_date: '2026-12-06 02:33'
 labels:
   - mon
 dependencies:
   - NIS-2
 priority: medium
-ordinal: 8000
+ordinal: 4200
 ---
 
 ## Description
@@ -53,4 +53,6 @@ Gated: creating resources needs John's word. One `azd up` builds: resource group
 2026-12-05 16:28 ET, note from NIS-33 (dev Service Bus namespace; Platform). Reuse infra/modules/servicebus.bicep (sku 'Standard'), don't write a second module: it is the one home of the email-outbound queue settings. Leave queueRules empty (its default): that turns disableLocalAuth on, so the namespace takes managed identity only. It outputs namespaceHost. Pick the worker's Azure env names with NIS-18 (namespace host plus queue name; the dev SAS strings carry EntityPath). Region and names go in the env's own params, never module defaults. Mock CIS (NIS-17) may need a data-plane reader for the dead-letter count.
 
 2026-12-05 20:54 ET, from NIS-33's review (F4), for reusing infra/modules/servicebus.bicep in Azure: (1) disableLocalAuth is empty(queueRules), so adding even one reader rule turns SAS (and the root Manage key) on for the whole namespace. Split it into its own parameter (default true) before adding any rule in Azure. (2) The module doesn't check rights values; tools/dev/test-servicebus.sh 1b greps single-line arrays and 'Manage' only. A multi-line rights array with Send and Listen together would pass. Add an @allowed-style check or tighten the grep if you add rules.
+
+2026-12-05 21:33 ET (Platform, 7a), from Services' NIS-14 counsel (never-exempt class 2/4): Event Hubs Send rights per topic by managed identity. Only payment-processor may Send on payments; only account-service on service-requests; only mock-cis on service-request-results. Consumers trust the topic, so if we do nothing anyone able to send on payments writes PAYMENT rows into any account's feed. No namespace-wide Send role.
 <!-- SECTION:NOTES:END -->
