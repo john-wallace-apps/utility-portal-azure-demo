@@ -42,3 +42,11 @@ ops GET /api/ops/payment-runs/not-a-uuid/quarantine: 404
 ## Checks on the containers
 - The consumer group the Mock CIS joined, from its log: `groupId=mock-cis`.
 - Customer data in the Mock CIS log (`42 Elm`, `Lakeview`, the clerk's note): 0 lines.
+
+## Round 1 re-drive: a dead letter names its cause (2026-12-06 01:25 ET, at 87b716f)
+An event for an unknown request (SR-99999901) was produced with `kafka-console-producer.sh`. Account-service answered its own not-found, the Mock CIS made 3 attempts and dead-lettered the event. The record's exception headers, read with `kafka-console-consumer.sh --formatter-property print.headers=true`:
+```
+kafka_dlt-exception-fqcn:org.springframework.kafka.listener.ListenerExecutionFailedException
+kafka_dlt-exception-cause-fqcn:com.demoutility.cis.requests.Refused
+```
+No message or stack-trace header. The Mock CIS log: `requests: refused, dead-lettered after 3 attempts: SR-99999901: unknown to the Account Service` (one line per attempt, ids only).
