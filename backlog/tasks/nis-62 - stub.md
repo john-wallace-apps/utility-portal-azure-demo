@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-06 06:23'
-updated_date: '2026-12-06 16:02'
+updated_date: '2026-12-06 16:09'
 labels:
   - mon
 dependencies: []
@@ -71,4 +71,16 @@ If we do nothing: every fresh stack, and the demo's first run, needs topics crea
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-06 11:02 ET, RE-PLAN (Platform, 4b). The plan's premise was wrong: apache/kafka:4.3.2's JRE is jlinked without jdk.compiler, so `java CreateTopics.java` fails ("Module jdk.compiler not in boot Layer"; my check grepped "compiler" and counted java.compiler). Options: (a) shell in the Kafka image, grep/awk over topics.json plus kafka-topics.sh per topic: no JSON parser, breaks on a reformat, about 12 JVM starts; (b) compile the same Java at image build: local/kafka/Dockerfile, stage 1 eclipse-temurin:21-jdk (cached, the services build's own base) compiles against /opt/kafka/libs copied from apache/kafka:4.3.2, stage 2 apache/kafka:4.3.2 plus the class. Chosen (b): a real JSON parser, one JVM, topics.json still read at run time (mounted), both base images already pulled. kafka-init gets `build: ./local/kafka` instead of `image:`. Everything else in the plan stands. Size still S (about 10 lines added).
+
+2026-12-06 11:09 ET, DRIVE (Platform, 4b), upd-platform project from wt/NIS-62 (compose = docker compose -p upd-platform with .env and the platform stack env):
+- Stale case: down -v; up --wait kafka; kafka-topics --create payments --partitions 1; run --rm kafka-init -> "created" x5, "raised payments from 1 to 3 partitions", "6 topics as topics.json states", exit 0.
+- kafka-topics --describe: all six PartitionCount 3; the three .dlt have retention.ms=604800000 (7 d), sources none. AC1.
+- Second run: "exists" x6, exit 0. AC2.
+- Auto-create off: kafka-console-producer to no-such-topic -> "TimeoutException: Topic no-such-topic not present in metadata after 5000 ms"; --list shows only the six.
+- Too wide: alter service-requests to 4 partitions; kafka-init exit 1 "service-requests has 4 partitions, topics.json says 3; Kafka cannot shrink a topic: run tools/dev/lane-stack.sh down <stack> --wipe".
+- Fresh, up --wait kafka-init account-service: exit 0 in 37 s; kafka-init "Exited", account-service Healthy after it; its log "partitions assigned: [payments-0, payments-1, payments-2]" and the same for service-request-results. A second up: exit 0, kafka-init re-ran as a no-op (6 "created" lines in all, two "6 topics" lines).
+- Real entry point: lane-stack.sh down platform --wipe; lane-stack.sh up platform -> exit 0 in 2:12; 12 services healthy, kafka-init Exited (0). Stack down after.
+- AC3: grep for the topic names in docker-compose.yml and local/kafka/* -> no match.
+Size: 78 code / 14 comment / 0 test (S).
+Seam: mock-cis gains Kafka in Services' NIS-17 (PR #32). Whichever of PR #32 and this PR lands second gives mock-cis `kafka-init: { condition: service_completed_successfully }`; Services told.
 <!-- SECTION:NOTES:END -->
