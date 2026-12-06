@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05T05:34:52Z'
-updated_date: '2026-12-06 01:43'
+updated_date: '2026-12-06 01:48'
 labels:
   - sun
 dependencies:
@@ -119,4 +119,63 @@ For this card: the description's "Reject with a reason code and customer-facing 
 - The ratified yaml still has `RejectDecision.reasonText` required, free text of 1-500 characters (account-api.openapi.yaml), while the rejected event pins the standard text per reasonCode. NIS-5 R2-F3 routed the difference to NIS-17 (Services): the clerk's reasonText is stored for ops only and never enters the event. The customer always sees the canned text. So this form must still send a reasonText the contract accepts. Settle in the plan whether it is pre-filled from the code's standard text or hidden, without changing the contract (a contract change is its own gated card).
 - QueryPanel (pages/shared/panels.tsx) now has a `notFound` option and NIS-44's refresh-failed notice. Use it for the queue's loading, error and empty states rather than writing new ones.
 - The ops landing check (Avery signs in through Keycloak and lands on the console) is NIS-13's, not this card's (NIS-13's note).
+
+## Senior Counsel — plan (2026-12-05)
+2026-12-05 20:48 ET (UI / nisource-interview-e2). Correction first: the plan's stamp reads "21:05 ET", but it was written at about 20:43. I did not read the clock.
+
+**Seats:** Investigator; the core four; Compliance and security, triggered by the ops-admin role and service addresses in work items. Reports are in docs/evidence/NIS-12/counsel/ (they ride in the PR). Plan read at 6ed533a.
+
+**Facts that changed something (Investigator):**
+- The code-to-text pairs sit at `properties.data.allOf`, not the top-level `allOf`.
+- The guard regex `/arrives with NIS-1[23]/` is shared with NIS-13. One assertion requires every ops route to show it.
+- The nav test omits "Service requests".
+- No `useMutation` exists yet: this card sets the pattern.
+- Only 2 of the 4 code/text pairings are tested anywhere.
+
+**Agreement (all five):** option A, the canned text generated from the rejected event's schema. Size stays L, about 450-600 lines. Slope flat. The server-side 403 belongs to NIS-17 AC #1 and NIS-16's gate. The cache is cleared on a user change and on sign-out. Mutations don't retry except after a 401, and a duplicate decision gets a 409.
+
+**Splits:** none on values, no safety split.
+- Risk found the plan's proof by deletion would not fail: moving the route into the customer section moves it in the table-driven test too, and every /ops mock answers 200. Fix accepted, so no split.
+- On QueryPanel copy: User advocate wanted "the work queue"; Pragmatist said accept "your work queue". Kept as is, since changing it means changing panels.tsx for every screen.
+
+**Plan changes (kept), ranked:**
+1. A guard test pinned to the literal `/ops/work-queue`, independent of the route table. For customer and noRoles: the not-authorised heading shows, no work-queue heading, and no request to `/api/ops/`, recorded with `server.events.on('request:start')`. The no-/ops request check runs for all four non-ops states. The proof by deletion runs against this test (Risk, Security).
+2. Guard test: narrow the regex to NIS-13, add the work-queue heading to "no ops screen", add "Service requests" to the nav test (Investigator, Risk, Security, Pragmatist).
+3. gen-api reads `properties.data.allOf` and fails generation unless: exactly one pair per code, every text is in `data.properties.reasonText.enum`, and the event's reasonCode list equals the yaml's RejectReasonCode. `rejectReasons.ts` holds only the map. The header names the second file read (Architect).
+4. Reuse `POLL_MS`. Type ops labels as `Record<RejectReasonCode, string>` (Architect).
+5. Settings: Save is disabled until a change; a save puts the PUT's 200 body in the cache (no refetch) and shows "Saved". While auto-confirm is on, the queue shows "Auto-confirm is on: requests confirm N s after they arrive." (User advocate, Pragmatist, Architect).
+6. Row summary shows the service address(es) and requested date per type. The reject dialog repeats the request's type, account and address (User advocate).
+7. Mutation errors use fixed copy only, never error.message or problem detail; no console.* in the new files (Security, Risk).
+8. Tests: drop re-proving QueryPanel's loading and refresh states; keep the empty state plus one error render (Pragmatist).
+
+**Dropped:**
+- Snackbar on success: the row leaving is enough, and nothing should go beyond the plan.
+- Moving the request id to the last column: ids are short (SR-10482), not uuids (fact).
+- Proof by deletion for the double-click guard: not never-exempt; the test stays.
+- An ops-specific QueryPanel copy: a change to a shared panel for wording.
+- A confirm dialog on Confirm: Risk advised against.
+
+**Routed:**
+- A note to NIS-30 (Platform): evidence that a customer token gets 403 and an ops-admin gets 200 on /api/ops/work-queue through APIM (Security).
+- Services: extending OneHomeTest to the per-code pairings is theirs (Architect).
+- Contract mismatch (reasonText is "Customer-facing" in the yaml, used as an ops note by NIS-17): a Later contract card, put to John.
+- NIS-13 and NIS-38 share routes.tsx, the guard regex and gen-api. Both are UI's own cards, so nobody else needs telling.
+
+**Mechanism:** the guard proof that could not fail is the general trap of a table-driven guard test (moving a route moves the test). Cheapest fix: a sentence in card-review.md §1 or the reviewer checklist ("prove a role guard against a test that names the path, not one derived from the table"). Proposed to John, not done here.
+
+changed:
+- kind: test · else: nobody · seat: counsel-risk · the guard proof by deletion would pass with the route moved; a literal-path test with a request recorder replaces it
+- kind: test · else: nobody · seat: counsel-security · no-/ops-request check across all four non-ops states, plus Service requests in the nav test
+- kind: defect · else: code review · seat: investigator · pairs are at properties.data.allOf, not the top-level allOf
+- kind: test · else: nobody · seat: counsel-architect · gen-api checks one pair per code, texts in enum, and event codes equal yaml codes
+- kind: scope-add · else: user · seat: counsel-user-advocate · row and dialog show address and date; auto-confirm state visible; Save dirty-and-Saved
+- kind: scope-cut · else: code review · seat: counsel-pragmatist · no re-proving QueryPanel states on this page
+became: proposed rule line on table-driven guard proofs (to John)
+counsel paid: <written at Done>
+
+### Routed in from Data (NIS-19 review, unverified by Data; checked by UI 20:45). Not this card's; to put to John at card end:
+- Status page keeps polling after a permanent 4xx (already a NIS-11 GAP).
+- Polling has no limit on a long-open request.
+- "Confirmed · email sent" reflects notifyEmail, not a sent email.
+- Final bill "By email" fallback for MAIL with no address (unreachable: contract 422).
 <!-- SECTION:NOTES:END -->
