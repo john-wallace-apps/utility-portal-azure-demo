@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-06 05:33'
-updated_date: '2026-12-06 06:46'
+updated_date: '2026-12-06 06:47'
 labels:
   - mon
 dependencies: []
@@ -85,4 +85,6 @@ Verdict: clean; converged (8 -> 3 -> 0 blocking). Author's own delta (remerge-di
 - Inner nits (double blank line, line wrap, edits inside the merge commit, merge subject): DROPPED — the reviewer's reasons (formatting; remerge-diff read; squash subject is the PR title).
 - CodeQL: java-kotlin and javascript-typescript analysed at this head; open alerts on refs/pull/33/merge: 0. CI at 7a2d55d: all green.
 - examined: reviewer.md, code-review.md, card-review.md, nis-implement §3, the card; journal tail, KB NIS-59 lines, handoff:63 at 7a2d55d; gh pr view x2, diff --stat, log --graph, remerge-diff, merge-tree vs origin/main, git grep for markers / 8 GB / 1.29, test-ports, compose config x3, bash -n, code-scanning and run APIs, gh pr checks x2, /code-review high.
+
+2026-12-06 01:47 ET (Platform, 03): merge refused again: NIS-40 (#34) appended to docs/journal.md after round 3. Merged main again (72601ed); git diff origin/main HEAD = the 6 NIS-59 files, journal only +NIS-59's entry. A review of 72601ed would be round 4 (gated): WAITING on John — round 4 (journal-only check) or merge on the self-check above.
 <!-- SECTION:NOTES:END -->
