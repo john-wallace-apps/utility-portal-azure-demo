@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05 17:16'
-updated_date: '2026-12-06 15:09'
+updated_date: '2026-12-06 15:16'
 labels:
   - later-ok
 dependencies:
@@ -120,4 +120,33 @@ John's go-ahead (from the card's 00:08 note): "2. yes" to "Build NIS-37 … I re
 2026-12-06 00:08 (Data, nisource-interview-ad): John's word on this gated contract change: "2. yes" to "Build NIS-37 …? … I recommend yes, after NIS-52 and NIS-40". The go-ahead to build, in that order.
 
 2026-12-06 10:10 ET (Data, nisource-interview-10): Plan v1 is stamped "01:53"; it was committed at 10:09 (8d8ff35). I guessed the time instead of reading it. Next: the Senior Counsel on plan v1.
+
+## Senior Counsel — plan (2026-12-06, 10:16 ET), plan v1 at 99ef969
+Seats: Investigator, then the core four, plus the Operator (trigger: migrations that every service's Flyway applies at deploy, and the Azure database to come). Security did not sit: no auth, secrets or real customer data. All agent types were loaded. Reports: docs/evidence/NIS-37/counsel/ (in the PR).
+
+Facts that changed the plan (Investigator):
+- The mock-cis seed's SR-10311 work_item also lacks meterAccess, and NIS-17 (Mock CIS work queue, PR #32) serves it as WorkItem.details.
+- A fourth copy of the reason texts: apps/portal/src/format/display.ts:204.
+- Existing tests the new checks break: BillingReadsTest:112 ('c-%s'), ConstraintsTest:21-24, :112 (no started_at), :119 (reason_text), :145 ('corr-test').
+- ConstraintsTest:126-138's decided_by tests would be masked by item 8.
+- database.md:55-56 says the seed is DO NOTHING "so it never blocks a later V2__".
+- No Azure database is at V1: NIS-34 (Azure Postgres roles and schemas) is not Done, per the board at 10:16.
+
+Agreement (all seats): build it. Items 1-3 and 5-9 match every write in today's code and seeds (Risk walked each one). Item 3 is itself a class-3 fix: re-running a run stuck by the overflow recovers it with no double post. Add the CIS seed fix and a schema test for it. Fix the broken tests and re-point the decided_by tests. Amend database.md:55-56.
+
+Splits:
+- Item 4 (drop quarantined_row.reason_text): VALUE.
+  - Architect and Risk: drop it, and delete PaymentReason's texts with it; the portal copy stays as the display home.
+  - Operator: drop only with a roster note at merge (an old processor image on a V2 volume leaves the run RUNNING until it is re-run on the new image); otherwise make it nullable.
+  - Pragmatist: defer it. It is the plan's only Java, on a flagged path, with no demo effect, and PaymentReasonContractTest already keeps the copy honest.
+- Item 13 (an automated upgrade-path test): VALUE, decided here. Pragmatist, Risk and Operator: replace it with one recorded run on an existing V1 volume. Architect: keep it. Chosen: the recorded run, since no Azure database is at V1 and a volume wipe undoes a bad local run.
+- Enum drift test: Architect and Risk add it; nobody opposed. Kept, about 20 lines.
+
+Slope: flat to falling. One copy of the reason texts goes (if item 4 is done), and the two new enum copies are guarded by the drift test.
+
+Recommendation: plan v2. v1 minus item 13 (now a recorded run), plus the CIS seed fix, the drift test, the broken and masked tests, database.md:55-56, and the Operator's evidence and roster note. Build order: seed and correlation first (the only on-screen effect), then the rest. Item 4 is drop + roster note, but I'm putting it to John (a value split) and building it last.
+
+Dropped: none silently. Item 12 (column privileges and relkind m/f) stays only if it is a short query edit (Pragmatist).
+Mechanism: none needed. The plan template's "What already knows this" did its job; the seed-copy gap was a missed second instance.
+changed: 6 additions, 1 swap (item 13 becomes a recorded run), 1 question to John. became: plan v2. counsel paid: yes (CIS seed, masked guard, broken tests).
 <!-- SECTION:NOTES:END -->
