@@ -1,9 +1,8 @@
 import { Alert, Box, Button, Card, Container, Link, Skeleton, Typography } from '@mui/material';
 import { Link as RouterLink, useParams } from 'react-router-dom';
-import type { components } from '../../api/generated/schema';
 import { useSessionState } from '../../auth/session';
 import { useNotInDemo } from '../../feedback/NotInDemo';
-import { formatDay, formatInstantLong, isOpen, REQUEST_TYPE_TITLES, requestChip } from '../../format/display';
+import { formatInstantLong, isOpen, placeLine, REQUEST_TYPE_TITLES, requestChip } from '../../format/display';
 import { useServiceRequest } from '../../requests/queries';
 import { timelineRows, type RowState, type ServiceRequest, type TimelineRow } from '../../requests/timeline';
 import { QueryPanel, StatusChip } from '../shared/panels';
@@ -12,7 +11,6 @@ import { QueryPanel, StatusChip } from '../shared/panels';
 // polled every 3 s until the request is confirmed or rejected (requests/queries.ts). Loading, not
 // found and failed states are QueryPanel's; the back link sits outside it, so every state has a way out.
 
-type Address = components['schemas']['Address'];
 
 export function RequestStatusPage() {
   const { id = '' } = useParams();
@@ -113,16 +111,14 @@ function Icon({ d }: { d: string }) {
   );
 }
 
-const place = (a: Address, day: string) => `${a.line1}, ${a.city} · ${formatDay(day)}`;
-
 function Details({ sr }: { sr: ServiceRequest }) {
   const notInDemo = useNotInDemo();
   const state = useSessionState();
   const email = state.status === 'ready' ? state.session.email : null; // the route guard guarantees ready
   const d = sr.details;
   const lines: [string, string][] = [];
-  if (d.type === 'STOP' || d.type === 'MOVE') lines.push(['Stop service', place(d.stop.address, d.stop.date)]);
-  if (d.type === 'START' || d.type === 'MOVE') lines.push(['Start service', place(d.start.address, d.start.date)]);
+  if (d.type === 'STOP' || d.type === 'MOVE') lines.push(['Stop service', placeLine(d.stop.address, d.stop.date)]);
+  if (d.type === 'START' || d.type === 'MOVE') lines.push(['Start service', placeLine(d.start.address, d.start.date)]);
   if (d.type === 'STOP') {
     const bill = d.finalBill;
     lines.push(['Final bill', bill.delivery === 'MAIL' && bill.address ? `By mail to ${bill.address.line1}, ${bill.address.city}` : 'By email']);

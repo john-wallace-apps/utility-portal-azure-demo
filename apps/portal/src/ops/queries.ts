@@ -1,0 +1,59 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useApi } from '../api/ApiProvider';
+import type { components } from '../api/generated/schema';
+import { REJECT_REASON_TEXT } from '../api/generated/rejectReasons';
+import { POLL_MS } from '../requests/queries';
+
+// The Mock CIS work queue and its settings (NIS-12), all ops-admin only: the route guard decides who
+// sees the screen, the server's 403 decides who gets the data (NIS-17 AC #1, NIS-16).
+
+export type WorkItem = components['schemas']['WorkItem'];
+export type OpsSettings = components['schemas']['OpsSettings'];
+export type RejectReasonCode = components['schemas']['RejectReasonCode'];
+
+const QUEUE_KEY = ['ops', 'work-queue'] as const;
+const SETTINGS_KEY = ['ops', 'settings'] as const;
+
+/** The PENDING items, oldest first, refreshed every 3 s like the status page. */
+export function useWorkQueue() {
+  const api = useApi();
+  return useQuery({
+    queryKey: QUEUE_KEY,
+    queryFn: () => api.request<WorkItem[]>('GET', '/ops/work-queue'),
+    refetchInterval: POLL_MS,
+  });
+}
+
+/**
+ * Confirm or reject one item. A reject sends the code and the code's canned customer text, generated
+ * from the rejected event's schema: the clerk never types text (John, NIS-5). Settled either way, the
+ * queue is refetched, so a decided row leaves and an already-decided one (409) disappears too.
+ */
+export function useDecision() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (decision: { requestId: string } & ({ action: 'confirm' } | { action: 'reject'; reasonCode: RejectReasonCode })) => {
+      const path = `/ops/work-queue/${encodeURIComponent(decision.requestId)}/${decision.action}`;
+      return decision.action === 'confirm'
+        ? api.request<WorkItem>('POST', path)
+        : api.request<WorkItem>('POST', path, { body: { reasonCode: decision.reasonCode, reasonText: REJECT_REASON_TEXT[decision.reasonCode] } });
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: QUEUE_KEY }),
+  });
+}
+
+export function useOpsSettings() {
+  const api = useApi();
+  return useQuery({ queryKey: SETTINGS_KEY, queryFn: () => api.request<OpsSettings>('GET', '/ops/settings') });
+}
+
+/** PUT replaces both fields; the 200 body is the stored settings, so it goes straight into the cache. */
+export function useSaveOpsSettings() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (settings: OpsSettings) => api.request<OpsSettings>('PUT', '/ops/settings', { body: settings }),
+    onSuccess: (stored) => queryClient.setQueryData(SETTINGS_KEY, stored),
+  });
+}
