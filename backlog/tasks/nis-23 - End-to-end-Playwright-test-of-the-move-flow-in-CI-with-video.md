@@ -1,11 +1,11 @@
 ---
 id: NIS-23
 title: 'End-to-end Playwright test of the move flow, in CI, with video'
-status: UI
+status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05T05:34:58Z'
-updated_date: '2026-12-06 16:12'
+updated_date: '2026-12-06 17:18'
 labels:
   - sun
 dependencies:
