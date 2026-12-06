@@ -215,7 +215,7 @@ counsel paid: the risk seat's catch mattered: the planned guard proof could not 
 - Checks: CI and CodeQL green at e19d9c2 (portal, services, stack, tools, analyze ×2).
 - examined: reviewer.md, code-review.md, card-review.md, the card, package.json, RejectDialog in full, WorkQueuePage, AutoConfirmPanel, routes (relevant parts), the journal diff, main's ci.yml and .env.example diffs. Commands: gh pr view, range diffstat, git range-diff of the card commits, the guard deletion proof in a clone (3 failed / 30 passed), npm test 215, typecheck, build, the CodeQL alerts and analyses API, /code-review high on the card commit.
 
-## Closing (2026-12-05 21:17 ET, UI / nisource-interview-e2)
+## Closing (2026-12-05 21:11 ET, stamp corrected from a guessed 21:17; UI / nisource-interview-e2)
 Shipped in PR #21, squash 268ee21:
 - The ops work queue: pending list with address and date, Confirm, Reject by reason code with "The customer will see:" (canned text generated from the rejected event's schema), and the auto-confirm switch and delay with Save, Unsaved and Saved.
 - gen-api's reason-text generator with four build-failing checks.
