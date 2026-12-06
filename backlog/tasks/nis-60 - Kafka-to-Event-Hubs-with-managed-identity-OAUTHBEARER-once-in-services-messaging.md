@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-06 05:34'
-updated_date: '2026-12-06 17:31'
+updated_date: '2026-12-06 17:53'
 labels:
   - mon
   - seam
@@ -192,4 +192,14 @@ Plan read at dfb30c4. Reports: docs/evidence/NIS-60/counsel/*.md (ride in the PR
 changed: 10 plan items above (≈+25 code lines, still M).
 became: final env names for Deploy are the four SPRING_KAFKA_PROPERTIES_* in the plan, plus KAFKA_BOOTSTRAP_SERVERS and AZURE_CLIENT_ID (confirmed after the build's binding test).
 counsel paid: yes. Found a start-up failure on Azure (mock-cis bootstrap), a token-in-toString trap and a stuck-listener trap, before code.
+
+2026-12-06 12:53 ET (Services, nisource-interview-bb): built; PR #41 at 5e78e1d. Size M: 170 code / 41 comment / 260 test. Suites green (account 100, mock-cis 78, payment 68, messaging 22); 7 guards proven (docs/evidence/NIS-60/guard-proofs.md); drive in docs/evidence/NIS-60/drive.md. No Event Hubs namespace exists yet, so no live probe. Next: review round 1.
+Final env names for every Kafka app in Azure (account-service, mock-cis, the payment-processor job; notification-worker after NIS-18). None is a secret; plain { name, value } entries:
+KAFKA_BOOTSTRAP_SERVERS=<ns>.servicebus.windows.net:9093
+AZURE_CLIENT_ID=<the app's user-assigned identity client id>
+SPRING_KAFKA_PROPERTIES_SECURITY_PROTOCOL=SASL_SSL
+SPRING_KAFKA_PROPERTIES_SASL_MECHANISM=OAUTHBEARER
+SPRING_KAFKA_PROPERTIES_SASL_JAAS_CONFIG=org.apache.kafka.common.security.oauthbearer.OAuthBearerLoginModule required;
+SPRING_KAFKA_PROPERTIES_SASL_LOGIN_CALLBACK_HANDLER_CLASS=com.demoutility.messaging.EntraOAuthBearerLoginCallbackHandler
+Bound by Spring's relaxed binding, not written in any yml (Deploy agreed 2026-12-06, widening apps.bicep's header rule). Counsel recommends one shared `kafka` var in apps.bicep applied to the Kafka workloads (Deploy's call). Idempotent producer: supported by Event Hubs per Microsoft's docs, so no override env. NIS-30 evidence to read: each app logs "Event Hubs sign-in by managed identity: scope ..., identity <client id>" at start and "Event Hubs token acquired, expires ..." per token.
 <!-- SECTION:NOTES:END -->
