@@ -3,11 +3,11 @@ id: NIS-61
 title: >-
   payment-processor: identity and transport failures in a blob fetch get a
   status line and the full pass
-status: Data
+status: In Progress
 assignee:
   - '@data'
 created_date: '2026-12-06 05:38'
-updated_date: '2026-12-06 05:38'
+updated_date: '2026-12-06 05:46'
 labels:
   - mon
 dependencies:
