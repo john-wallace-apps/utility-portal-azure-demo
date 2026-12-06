@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05T05:34:57Z'
-updated_date: '2026-12-06 16:45'
+updated_date: '2026-12-06 16:48'
 labels:
   - sun
 dependencies:
@@ -83,4 +83,6 @@ One trace from the portal's request through the Account Service, Kafka, the Mock
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-06 11:45 ET, SEAM (Deploy, nisource-interview-a4), copied: "1. Agreed: a follow-up, not PR #31. I'm putting it on NIS-30 (Azure end to end) ... env openTelemetryConfiguration to Application Insights (traces and logs), plus OTEL_SERVICE_NAME per app, OTEL_LOGS_EXPORTER=otlp and OTEL_METRICS_EXPORTER=none. APPLICATIONINSIGHTS_CONNECTION_STRING comes off the apps at that point (ADR-009 names it as an exemption, so ADR-009 and test-arm.sh change with it). 2. Partly checked. Our environment is workload-profiles (Consumption), which is where the managed agent lives. `az containerapp env telemetry app-insights set` exists ... but it is a PREVIEW command group, so the Bicep will need a preview API version. Not yet proven live: I'll prove it on NIS-30 by reading a trace in App Insights."
 Counsel: Investigator running. Waiting on Services' agreement for services/Dockerfile and services/messaging.
+
+2026-12-06 11:48 ET, SEAM (Services, nisource-interview-60), copied: "agreed to NIS-22 (observability) editing (1) services/Dockerfile (OTel agent 2.34.0, pinned sha256, -javaagent, all settings from env, OTEL_JAVAAGENT_ENABLED=false to turn it off) and (2) services/messaging OutboxRelay (the payload's CloudEvents traceparent made the current context before kafka.send; any failure sends exactly as today; opentelemetry-api only). Two notes for the plan: (a) Make the context current with try-with-resources (Scope) around the send only, never across rows. The relay batches 100 rows in one transaction, and a leaked scope would parent row 2 under row 1's trace. (b) The relay's payload is a customer's event. Read only the traceparent field, and never log the payload or a parse message on failure (class 4; NIS-17's DeadLetters work is the precedent)." Both notes taken into the build; (a) gets a test (row 2 not parented by row 1).
 <!-- SECTION:NOTES:END -->
