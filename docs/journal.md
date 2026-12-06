@@ -362,3 +362,10 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
 - Polling: one `isPermanent` (401/403/404) stops both the status page and the ops queue. An open request slows to 30 s after 100 polls.
 - Ops: the reject dialog stays open while in flight; the auto-confirm inputs are disabled while saving. guard.test's 50 ms settle became act() plus "no query fetching", with a control that fails if settle does not wait.
 - Found: a disabled button drops focus to the body, so Escape never reaches an MUI Dialog in a test. The first deletion proof passed vacuously until the test focused inside the dialog.
+
+## 2026-12-06 01:47 ET · NIS-37 (DB: V2 checks to the API enums; SR-10311 seed conforms; quarantined_row.reason_text dropped) · Data, nisource-interview-10
+- One V2 per schema. payment_run: started_at NOT NULL; status_reason exactly when REJECTED and in [BAD_HEADER]; amount_posted numeric(18,2) (a class-3 overflow). account: correlation_id 32 hex; reject code in the enum; a PAYMENT feed row needs file_name. work_item: reason code in the enum; rejection exactly when REJECTED; order number exactly when CONFIRMED.
+- Counsel (five seats) added the CIS seed copy of SR-10311, an enum drift test against the openapi, and fixes for the broken and masked tests. It swapped the automated upgrade test for a recorded run. John said yes to dropping reason_text (a value split).
+- Found: every refusal test asserted only SQLSTATE, so a new CHECK could mask an old one. assertRefused now names the guard; 15 of 15 deletion plants fail exactly their own test.
+- Drove V2 on upd-data after putting main's account-service on it first: V2 applied in all 3 schemas, SR-10311 served with a 32-hex correlationId and meterAccess to a real token, and a quarantining file reached NEEDS_REVIEW.
+- A note to every lane at merge: rebuild your stack, and never run a pre-NIS-37 payment-watcher on a volume that has run V2.

@@ -83,10 +83,13 @@ VALUES ('SR-10311', '0000-1234-56', 'START',
         '{"requestId": "SR-10311", "accountId": "0000-1234-56", "type": "START",
           "start": {"address": {"line1": "42 Elm Street", "city": "Columbus", "state": "OH", "postalCode": "43215"},
                     "date": "2026-11-20"},
+          "meterAccess": {"phone": "(614) 555-0142", "notes": "Side gate, meter on the left"},
           "notifyEmail": true, "submittedAt": "2026-11-15T14:02:10Z"}',
         '2026-11-15 09:02:10-05', 'CONFIRMED', '2026-11-15 09:02:31-05', '2026-11-15 09:12:04-05', 'AUTO',
         'CIS-771093')
-ON CONFLICT DO NOTHING;
+-- NIS-37: the payload gained meterAccess (account-api's WorkItem.details is a NewStartRequest), so a
+-- database seeded earlier gets it too.
+ON CONFLICT (request_id) DO UPDATE SET payload = EXCLUDED.payload;
 
 -- The clerk confirms live in the demo, so auto-confirm starts off; its delay is ADR-007's 10 s.
 INSERT INTO ops_setting (key, value) VALUES
