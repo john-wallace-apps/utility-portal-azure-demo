@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:54Z'
-updated_date: '2026-12-06 15:55'
+updated_date: '2026-12-06 16:04'
 labels:
   - sun
 dependencies:
@@ -280,4 +280,11 @@ Converged: round 1 had 2 FIX NOW, rounds 2 and 3 none.
 2026-12-06 10:14 ET: the merge at 0fa5c41 was refused for conflicts again. NIS-59 (#33, Platform) landed: it puts mock-cis in the data profile and edits the compose comment, the journal and the KB. Rebased to da147db (journal append conflict, both sides kept). The merged mock-cis block has NIS-59's profiles plus NIS-17's env. compose config -q passes for the data and all profiles; mock-cis 77 green. Round 5 needs John's word.
 
 2026-12-06 10:55 ET John's word: "yes" to "Allow round 5 now, plus any further rounds that only rebase (no change to this PR's own lines), so I can merge the moment one comes back clean?"
+
+## Review dispositions — round 5 (rebase onto NIS-59: range-diff f14e8f4..0fa5c41 vs 99ef969..da147db)
+- The PR's 34 patches are byte-identical. compose config -q passes for data, all, services and platform; the full reactor (364 tests) is green; CI and CodeQL green (0 alerts).
+- R5-F1 After the rebase, mock-cis runs in the data profile, where account-service (its lookup target) does not run: GAP, folded into NIS-58 (a comment line in compose, or add account-service to data if Data drives the move flow). If we do nothing: a hand-produced requested event on the data stack stalls the Mock CIS consumer, with a WARN every 60 s, until the stack comes down.
+- R5-F2 NIS-59's data-profile memory figure predates mock-cis's Kafka clients: ROUTED to Platform (their KB line). If we do nothing: the figure understates mock-cis by tens of MiB.
+- Inner 2 (KB EX_CAUSE): round 2 F1, already on NIS-58. Inner 4 (duplicate guard-proof bullet, blank lines): DROPPED, no new evidence.
+2026-12-06 11:04 ET: the merge at da147db was refused for conflicts again (NIS-49 #35: portal plus journal and KB). Rebased; then commit 71bdfa1 moves the NIS-17 journal entry to its start-time position (00:09, above 00:11) and the KB section beside NIS-14's, so later appends by other lanes no longer conflict with this PR. Content is unchanged. Round 6 running under John's rebase-only allowance (the placement moves the PR's doc lines without changing them; said to John).
 <!-- SECTION:NOTES:END -->
