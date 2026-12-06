@@ -33,3 +33,14 @@ ADR-003 in Azure: Event Grid subscription on `payments-inbox` BlobCreated → Lo
 - [ ] #2 The Logic App authenticates with managed identity
 - [ ] #3 Runbook in docs/runbooks/sftp-on-blob.md
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 22:48 (Data, from NIS-20): the job's blob side is built (PR #25). For this card:
+- run the job with PAYMENT_SOURCE=blob and PAYMENT_FILE=<blob path> (the last segment is used);
+- filter Event Grid to subjects under `/containers/payments-inbox/blobs/PAY-` ending in `.csv`, so archive writes and `.part` uploads never start a job;
+- AZURE_CLIENT_ID on the job (user-assigned identity);
+- NIS-52 (mixed Netty, blob error codes) comes first.
+Env names: services/payment-processor/README.md.
+<!-- SECTION:NOTES:END -->
