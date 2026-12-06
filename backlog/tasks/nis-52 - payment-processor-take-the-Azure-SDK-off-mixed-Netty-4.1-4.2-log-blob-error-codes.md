@@ -3,11 +3,11 @@ id: NIS-52
 title: >-
   payment-processor: take the Azure SDK off mixed Netty 4.1/4.2; log blob error
   codes
-status: In Progress
+status: Done
 assignee:
   - '@data'
 created_date: '2026-12-06 03:43'
-updated_date: '2026-12-06 05:38'
+updated_date: '2026-12-06 05:39'
 labels:
   - mon
 dependencies:
@@ -33,9 +33,9 @@ If we do nothing: the first HTTPS or managed-identity run on Monday is also the 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 No Netty 4.2 jar in the image, or no Netty in the SDK path; no azure-netty-version mismatch warning at startup
-- [ ] #2 Blob failures log status and error code; a test proves it and that no key or SAS is logged
-- [ ] #3 Full payment-processor suite green; pom comment and KB corrected
+- [x] #1 No Netty 4.2 jar in the image, or no Netty in the SDK path; no azure-netty-version mismatch warning at startup
+- [x] #2 Blob failures log status and error code; a test proves it and that no key or SAS is logged
+- [x] #3 Full payment-processor suite green; pom comment and KB corrected
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -69,4 +69,10 @@ Reviewer: the reviewer agent type (Read, Bash, Skill, SendMessage). No FIX NOW; 
 - inner 2 createContainers runs outside the poll try at startup: DROPPED (the reviewer's reason: pre-existing, a local-only startup race).
 - CodeQL: 0 open on refs/pull/29/merge after analyze java-kotlin. Dependabot: 0. CI all green.
 - examined: range origin/main...757435a, 8 files (+109/−5). Read in full: BlobInbox, InboxRun, PaymentPass.run, PaymentWatcher, pom.xml, services/Dockerfile. Diffs of InboxRunTest, knowledge-base, journal, driven.md. Ran: mvn -pl payment-processor -am clean package (63/0/0; 0 netty warnings); unzip -l app.jar (0 netty jars; azure-core 1.61.0 with jdk-httpclient 1.3.0); javap on the jdk-httpclient timeouts; the CodeQL and Dependabot APIs; /code-review high.
+
+## Closing (2026-12-06 00:39, Data: nisource-interview-ad) — PR #29, squash 1b522ec
+Shipped: azure-core-http-netty excluded from azure-storage-blob and azure-identity, and azure-core-http-jdk-httpclient 1.3.0 added (no Netty in the image). BlobInbox.describe: storage failures log status and error code, never the message; fetch logs its reason before throwing; InboxRun and PaymentWatcher use describe. pom comment and KB corrected.
+Checks: CI green at 757435a; CodeQL 0; Dependabot 0. Local: clean package 63/0/0; 0 netty warnings; 0 netty jars (local and running image). Guard proven by planting. Driven: docs/evidence/NIS-52/driven.md.
+Review: one round, no FIX NOW; F1–F3 carded as NIS-61 (medium, before NIS-29); 2 dropped.
+Size: planned S -> actual 32 code / 10 comment / 40 test.
 <!-- SECTION:NOTES:END -->
