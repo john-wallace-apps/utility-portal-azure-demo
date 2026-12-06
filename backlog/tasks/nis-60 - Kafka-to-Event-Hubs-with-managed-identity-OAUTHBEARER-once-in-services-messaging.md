@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-06 05:34'
-updated_date: '2026-12-06 17:22'
+updated_date: '2026-12-06 17:31'
 labels:
   - mon
   - seam
@@ -144,4 +144,52 @@ ADR-009 (written in NIS-25's PR) records the decision and amends ADR-002's "Spri
 2026-12-06 00:53 (Data, from NIS-52): payment-processor keeps Netty out of its image by excluding com.azure:azure-core-http-netty from azure-storage-blob and azure-identity, and using azure-core-http-jdk-httpclient (Netty 4.2 under Boot's 4.1 pins shipped both lines). If this card adds an Azure SDK artifact to payment-processor (or services/messaging, which it uses), exclude azure-core-http-netty there too, and check that `unzip -l services/payment-processor/target/app.jar | grep -c BOOT-INF/lib/netty` stays 0.
 
 2026-12-06 12:18 ET (Services, nisource-interview-60): moved to the top of the Services queue (ordinal 6500, above NIS-18) on John's "yes" to "Wrap up now? The fresh agent takes NIS-60 ... it should jump NIS-18 in the queue". Next: the fresh Services agent takes it.
+
+## Senior Counsel — plan (2026-12-06 12:45 ET)
+Plan read at dfb30c4. Reports: docs/evidence/NIS-60/counsel/*.md (ride in the PR).
+
+**Seats:**
+- Investigator first.
+- The core four: User advocate, Risk, Architect, Pragmatist.
+- Operator: Azure deploy configuration (env wired by NIS-25's Bicep).
+- Compliance and security: tokens, managed identity.
+
+**Facts (Investigator) that changed things:**
+- mock-cis has no KAFKA_BOOTSTRAP_SERVERS in apps.bicep (PR #31), and its yml has no default, so it would fail at start on Azure. Told Deploy; Deploy confirmed and wires it in NIS-30, recorded on NIS-30 and NIS-25.
+- OAuthBearerToken also needs principalName(). kafka-clients only has an internal implementation, so the card writes its own token class.
+- apps.bicep's header limits env names to those in a service's yml. Deploy (12:3x): "don't add them to the ymls. Relaxed binding is fine". Deploy widens the header rule.
+- forest.py is not adopted in this repo: the step is dropped. Grade by judgement: MINOR (Architect).
+- ADR-009 is only on PR #31's branch.
+
+**Agreement (all seats):** go with option B (azure-identity plus one callback, switched on by env). The slope is flat; it stays in the M band. Rights stay in Bicep's per-hub roles. The host check is defence for the token (it keeps a bearer token off other brokers), not an authorization guard.
+
+**Splits:**
+- Where the Kafka env lives in Bicep. Architect and Operator: one `kafka` var applied to the Kafka workloads. Pragmatist: Deploy's choice. Deploy's lane: recommended to Deploy, not decided here.
+- Laptop probe:
+  - User advocate: make it the default, to move the first real sign-in to Sunday.
+  - Risk: read-only only (AdminClient describeCluster, never a send), logs at INFO, `grep -c eyJ` on evidence = 0.
+  - Pragmatist: only if cheap.
+  - VALUE, John decides: it uses his az CLI identity against the live namespace.
+
+**Adopted into the plan, ranked:**
+1. A plain token class whose toString() omits the value (Risk, never-exempt 1), tested and guard-proven.
+2. principalName() is AZURE_CLIENT_ID, or the constant "managed-identity" when it is unset. Never decode the JWT (Risk, Security).
+3. configure() refuses any security.protocol other than SASL_SSL (Security).
+4. Strict host check: lower-case, strip any `SASL_SSL://` prefix and the port, require endsWith(".servicebus.windows.net"). Tests: x.servicebus.windows.net.evil.example and evilservicebus.windows.net refused; upper-case accepted (Security, Risk).
+5. Logs: INFO "scope <scope>" at configure, and "token acquired, expires <t>" per token. No token text (Operator).
+6. `spring.kafka.listener.auth-exception-retry-interval: 30s` in account-service's and mock-cis's yml, so a listener that starts before its role assignment applies retries instead of stopping for good. In the yml, so no new env name (Operator).
+7. The slice test sets the handler as the literal string Bicep holds, and asserts config maps only, never createProducer, which would build a real credential (Architect, Risk).
+8. azure-identity, jdk-httpclient and the netty exclusion managed once in services/pom.xml <dependencyManagement> (Architect; services/pom.xml is shared). Data told it can drop its own versions in payment-processor.
+9. Settle Event Hubs idempotent-producer support during the build from Microsoft's docs. If unsupported, an override env name goes on NIS-60 and NIS-30 (all seats).
+10. KB paragraph with a 2-3 line demo talk track (User advocate).
+
+**Dropped:**
+- "One parameterised check" (Pragmatist): style, the reviewer's call.
+- Telling Data about payment-processor's missing yml comment (Architect): cosmetic, folded into the Data message in item 8.
+
+**Mechanism:** none needed. The env-handoff gap (mock-cis) came from cards landing out of order, and Deploy's NIS-30 owns the sweep.
+
+changed: 10 plan items above (≈+25 code lines, still M).
+became: final env names for Deploy are the four SPRING_KAFKA_PROPERTIES_* in the plan, plus KAFKA_BOOTSTRAP_SERVERS and AZURE_CLIENT_ID (confirmed after the build's binding test).
+counsel paid: yes. Found a start-up failure on Azure (mock-cis bootstrap), a token-in-toString trap and a stuck-listener trap, before code.
 <!-- SECTION:NOTES:END -->
