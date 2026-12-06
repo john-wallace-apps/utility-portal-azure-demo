@@ -163,6 +163,8 @@ Every endpoint and credential comes from configuration, so the same images run i
 
 ## 8. Repository layout
 
+A sketch of the main folders. Which lane owns each path is in `docs/process/lanes.md` (the one home); the lane tags below are a guide and lanes.md wins where they differ.
+
 ```
 apps/portal/                    React + Vite + MUI (UI lane)
 services/pom.xml                Maven parent (Java 21, Spring Boot 3.x)
