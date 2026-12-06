@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05T05:34:58Z'
-updated_date: '2026-12-06 17:18'
+updated_date: '2026-12-06 17:19'
 labels:
   - sun
 dependencies:
@@ -32,6 +32,63 @@ Sign in as jordan, submit a move, auto-confirm on, watch the status reach CONFIR
 - [ ] #2 Video artifact uploaded
 - [ ] #3 Flaky waits use web-first assertions, no fixed sleeps
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+## Plan v1 (2026-12-06 12:19 ET, UI: nisource-interview-1c)
+
+Still wanted? Yes. If we do nothing, the move flow, the demo's centrepiece, has no end-to-end proof through Keycloak, the gateway, Kafka and the Mock CIS, and nothing catches a break between lanes before John demos it. implementation-handoff §6 names this test.
+
+**Premise finding (goes to John):** the card says "find the email in Mailpit". No email exists yet. The notification worker is a skeleton (one Application class); NIS-18 (Notification Worker: events to email over Service Bus, SMTP sender) is the top of the Services queue and has not started. And locally, email rides a real Azure Service Bus namespace (NIS-33). In CI that needs a GitHub secret, which is a gated step, or the emulator (8 GB+, more than a runner has). Proposed: this card stops at CONFIRMED. The Mailpit step becomes a new UI card that depends on NIS-18 and runs locally, with CI email decided on that card. If we do nothing: the video ends at CONFIRMED with no email, until NIS-18 lands.
+
+**Goal:** the Sunday milestone, "end to end locally", and the demo. One recorded run of the move flow, the one the interview shows.
+
+**Scope (the smallest version):** one Playwright test, run against a full local stack (the `main` profile: gateway, Keycloak, account-service, mock-cis, Kafka, Postgres) and the Vite portal.
+1. ops signs in through Keycloak, opens the work queue, and turns on "Confirm requests automatically" with a 3-second delay. Save.
+2. jordan signs in through Keycloak and lands on Overview, not the error page (the live sign-in check NIS-9 moved here).
+3. jordan files a move (type, stop and start addresses and dates, contact, authorize) and submits.
+4. The status page reaches CONFIRMED through its own polling. The wait is a web-first assertion; no fixed sleep.
+5. Teardown: ops sets auto-confirm back to what it was. It runs even when the test fails.
+Video on for both browser contexts. Done = the test passes locally and in CI, the CI run uploads the videos as an artifact, the jordan video is committed to docs/evidence/NIS-23/ and linked in the PR, and the journal line from NIS-49 is in.
+
+**Approach:**
+- `apps/portal/e2e/move-flow.spec.ts` and `apps/portal/playwright.config.ts` (UI's paths). `@playwright/test` is a portal devDependency. Script `npm run e2e`, Chromium only.
+- Vitest must not pick up e2e/: set an explicit `test.include` of `src/**`.
+- Config from env, none baked in: `E2E_PORTAL_URL` (default http://localhost:5183, the main block), `DEMO_USER_PASSWORD` (from .env, local-only). Users jordan and ops are the realm's.
+- Locators by role and label (the screens' own labels), so a copy change breaks the test loudly.
+- A unique stop date or contact phone per run, so a re-run on the same stack never matches an earlier request. The test reads the SR id from the confirmation, then opens that request's status.
+- CI: a NEW workflow `.github/workflows/e2e.yml` (Platform's path, so agree it with Platform on this card before writing it). It runs on pull_request with a path filter (apps/portal/**, services/**, contracts/**, docker-compose.yml, local/**, the workflow itself) plus workflow_dispatch. NOT a required check (that would be a ruleset change). Steps: checkout, `cp .env.example .env`, setup-node, `npm ci`, `npx playwright install --with-deps chromium`, `tools/dev/lane-stack.sh up main`, `npm run e2e`, upload-artifact for test-results (always, so a failure's video ships too), and on failure the container logs (ids only; no bodies are logged). timeout-minutes 30. Pinned action shas, as ci.yml does.
+- The journal line for NIS-49 AC #3 (promised to John) in docs/journal.md.
+
+**Options considered:**
+- (chosen) Separate e2e.yml with a path filter: ci.yml's required checks stay fast and unfiltered.
+- A job in ci.yml: ci.yml says pull_request is unfiltered for its required checks, so an e2e job would run the full stack build (around 10 min) on every board-free docs PR too.
+- Set auto-confirm through the API in setup instead of the ops screen: shorter, but the portal client is public PKCE with no password grant, so it needs a token dance. The ops screen in the video also shows the demo's second role.
+
+**Reversibility:** all additive (a test, a dev dependency, a non-required workflow). Delete to undo. Nothing persisted except the ops setting, which the teardown restores.
+
+**What already knows this:** the screens' labels (portal components, the source); the demo users and password (realm and .env.example; read from env, not copied); the main block's port 5183 (ports.sh; the default only, env wins); the auto-confirm range 0-600 s (the OpenAPI spec; the test uses 3). No new holder of any fact.
+**Forest:** not adopted (dev-practices.json). Grade by inspection: MINOR.
+
+**Debt:** a second test layer to keep in step with the screens' copy. That's intended: it is how a copy change that breaks the flow gets caught.
+
+**NOT DOING:**
+- Mailpit email (above). If we do nothing: no email proof until NIS-18 and the new card.
+- Clerk confirm and reject paths, other request types, the payment flow: Vitest and NIS-17's drive cover them. If we do nothing: one flow is proven end to end, as handoff §6 asks.
+- Firefox and WebKit. If we do nothing: Chromium only; the demo runs in Chrome.
+- Making it a required check. If we do nothing: a red e2e run does not block a merge; the author reads it.
+
+**The way out:** not applicable; the test refuses the user nothing. Teardown restores the ops setting even when the test fails.
+**Other handlers:** none; no input handling changes.
+**Conflicts with principles:** "Azure hands-on is goal one": this is local only, by design (ADR-006, the local stack proves the code first). An Azure run is NIS-30's or NIS-28's.
+
+**For the implementer:** no secret in the repo (DEMO_USER_PASSWORD from env; .env.example's values are local-only); the video shows only sample data (Demo Utility Co., jordan's sample account); no customer data in CI logs (container logs on failure are ids only). Never weaken a wait into a sleep. Docker has 6 GB: check `docker stats` before bringing up main, and tell John (no Coordinator live).
+
+**Size band:** M (about 120-200 code lines: spec, config, workflow). **Re-plan trigger:** over about 400 code lines, review round 3, or any change to app code beyond test ids (none planned).
+
+**Risk flag:** unflagged (it is a test). Tests at completion, driven on the real stack. **Counsel:** yes (M card, and a seam with Platform over .github/). Investigator plus the core four; Operator for CI.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
