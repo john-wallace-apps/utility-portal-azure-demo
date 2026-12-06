@@ -114,7 +114,7 @@ The rule is `docs/process/shared/code-review.md` "When it runs"; this project's 
   verified by driving the real app.
 - Java: JUnit 5, Mockito, **Testcontainers** for Postgres and Kafka (no H2, no embedded broker).
   Portal: Vitest + React Testing Library, MSW. End to end: one Playwright test of the move flow,
-  recorded as a video for the PR (NIS card in the Platform lane).
+  recorded as a video for the PR (NIS-23, in the UI lane).
 - Never weaken or delete a test to make it pass. The coverage target is relaxed for this sprint (see
   the README); do not chase a number.
 

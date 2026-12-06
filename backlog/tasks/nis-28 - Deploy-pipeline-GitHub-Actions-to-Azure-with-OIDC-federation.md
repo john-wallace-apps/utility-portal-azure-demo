@@ -5,7 +5,7 @@ status: Deploy
 assignee:
   - deploy
 created_date: '2026-12-05T05:35:01Z'
-updated_date: '2026-12-06 02:46'
+updated_date: '2026-12-06 02:50'
 labels:
   - mon
 dependencies:
@@ -37,4 +37,6 @@ A deploy workflow on push to main (and manual dispatch): build and push images t
 2026-12-05 from NIS-3 review F7 (routed): CodeQL scans java-kotlin and javascript-typescript only. When this card adds workflows, add the `actions` language to the matrix in .github/workflows/codeql.yml. Its check name 'analyze (actions)' then also goes into .github/rulesets/main-merge-gate.json, and John re-applies the ruleset (gated). Also from the NIS-3 counsel (security seat): id-token: write on the deploy job only; bind the OIDC subject to a GitHub environment limited to main; store no Azure secret.
 
 2026-12-05 from NIS-8 (portal shell) counsel, relayed by UI; details in NIS-8's counsel note on main at b4dd7e5. Set a Content-Security-Policy with script-src 'self' in staticwebapp.config.json. If we do nothing, an XSS bug could steal tokens, not only deface the page.
+
+2026-12-05 21:50 ET (Platform, 7a; NIS-51 lane split): this card must edit two Platform files, .github/workflows/codeql.yml (add the actions language / scan this workflow) and .github/rulesets/main-merge-gate.json (its check name). Platform agrees to Deploy making those two edits for this card (NIS-51). Re-applying the ruleset on GitHub stays John's gated step. Name the workflow file (e.g. .github/workflows/deploy.yml) in lanes.md's Deploy row when it lands.
 <!-- SECTION:NOTES:END -->
