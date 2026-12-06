@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-06 02:33'
-updated_date: '2026-12-06 15:06'
+updated_date: '2026-12-06 15:07'
 labels:
   - sun
 dependencies:
@@ -41,6 +41,56 @@ Wording:
 - [ ] #2 Tests cover the polling stops and the in-flight dialog guard
 - [ ] #3 Live ops landing check: Avery (ops) signs in through Keycloak against the real /me and lands on /ops/payment-files; app-viewport screenshots and a written note only (no HAR, trace or devtools capture)
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+**Still wanted?** Yes: the items are cheap, several touch the demo path (the ops queue, the status page, the sign-in edge cases), and AC #3 is the one live check the ops console still owes NIS-9.
+
+**Risk flag: now FLAGGED.** The card said unflagged, but the four auth items added from NIS-38 (A1-A4) change oidcClient.ts. Those get tests first and guards proven by deletion. The display and polling items stay to the unflagged bar, except where AC #2 asks for tests.
+
+**Scope, item by item** (each FIXED or DROPPED with a reason; AC #1):
+Polling
+- P1 status page: stop on a permanent 4xx (401, 403, 404) even with a request on screen. A shared `isPermanent(error)` (ApiError, status 401/403/404) in requests/queries.ts; `pollInterval` returns false on it.
+- P2 status page: back off on a long-open request. After 100 polls (about 5 min, `query.state.dataUpdateCount`) poll every 30 s; never stop while open, since Mock CIS may still decide. Pure function, unit-tested.
+- P3 ops queue: `refetchInterval` stops on a permanent 4xx, through the same `isPermanent`. A transient error keeps polling.
+Ops console
+- O1 reject dialog: while pending, Cancel is disabled and onClose ignores Escape and backdrop. Test.
+- O2 auto-confirm: while a save is pending, the switch and field are disabled, and `edit()` does nothing (no save.reset()). Test.
+- O3 guard.test: replace the 50 ms `settle()` with a positive wait: wait for the screen's heading, then for MSW to go quiet (no request in flight). The no-/ops-request check then cannot pass before requests start. NIS-13 F4 is moot with it.
+Wording
+- W1 timeline: "Confirmed · email sent" becomes "Confirmed · we'll email you" (it reflects notifyEmail, not a sent email). Test updated.
+- W2 final bill: MAIL with no address shows "By mail" (address not given), not "By email". It is unreachable (the contract 422s), but now explicit and true.
+NIS-13 follow-ups
+- F1 a tile note "older file below" when the quarantine panel shows a different run than the tiles.
+- F2 a REJECTED newest run shows dashes in LAST RUN and ROWS POSTED. Test.
+- F3 `quarantined == null`. F5 display.ts comment points at quarantineReasons.test.ts. F6 the snackbar test clicks Download. F7 the knowledge-base code span.
+Auth (from NIS-38; flagged)
+- A1 `signinSilent({ silentRequestTimeoutInSeconds: 10 })` in renewUser(). Test: the argument is passed.
+- A2 renewUser() returns null at once when no stored user holds a refresh token (no iframe fallback). Test.
+- A3 the expiring handler renews at most once per access token: remember the access token last tried, and skip if the same. This stops the 1 s re-arm loop on failure. Test with repeated events: one signinSilent.
+- A4 `signIn()` does nothing while signing out. Test.
+Live check
+- AC #3: Avery (ops) signs in through Keycloak against the real /me and lands on /ops/payment-files. This needs the UI lane stack (Keycloak plus account-service). The Coordinator asked to be told before any lane stack goes up, so I'll ask it first. Evidence: app-viewport screenshots and a written note only.
+
+**What already knows this.** Permanent-error rules: today only pollInterval (`data === undefined && error`); after this card, one `isPermanent` that both polls use. Renewal: only oidcClient.ts's renewUser() (NIS-38). Timeline labels: timeline.ts. Tile rules: PaymentRunsPage.tsx.
+
+**Forest signals and grade.** No forest tool here. Inventory: each concern has one holder after the card. Grade CLEAN.
+
+**Debt.** Removes: a timing-based guard test (vacuous-pass risk), duplicated polling logic, four NIS-38 auth gaps. Adds none.
+
+**NOT DOING.** A proactive renewal when the IdP is unreachable for a long time. If we do nothing: after A3, one failed attempt per token, then the 401 path sends the user to sign-in, as designed.
+
+**The way out.** P1/P3 stop polling, and QueryPanel's error state keeps its Retry. O1: Cancel returns once the reject settles, success or failure.
+
+**Other handlers on the same event.** O1 changes Dialog onClose (Escape, backdrop) and Cancel's click. While pending, the Reject button is already disabled. No other handler.
+
+**For the implementer.** The auth items are flagged: tests first, prove by deletion, no token logging. Stay in apps/portal/. No contract changes (W2 is display only). AC #3 screenshots: the app viewport only, no HAR or devtools capture.
+
+**Size band.** S at its top to low M (about 70-120 code lines). Counsel: not convened unless the code passes 100 lines, then it is an M card and I stop to convene it.
+
+**Re-plan trigger.** Past about 200 code lines, or review round 3.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
