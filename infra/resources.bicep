@@ -32,6 +32,12 @@ param appMinReplicas int
 
 var token = uniqueString(subscription().id, environmentName, location)
 
+// Postgres alone runs in centralus: on 2026-12-06 this subscription was refused B1ms in eastus2 (SkuNotAvailable,
+// unpinned and zone 1) though the SKU list offers it; centralus took it. Cost is the same; queries cross
+// regions (about 20-30 ms). The name carries the region; the earlier psql-upd-/pg-upd-<token> names are held
+// by the failed creates.
+var postgresLocation = 'centralus'
+
 // --- monitoring: Log Analytics (1 GB/day cap: the services crash-loop on purpose until NIS-26 and NIS-34)
 resource logs 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
   name: 'log-upd-${token}'
@@ -213,8 +219,8 @@ module storage 'modules/storage.bicep' = {
 module postgres 'modules/postgres.bicep' = {
   name: 'postgres'
   params: {
-    serverName: 'pg-upd-${token}' // psql-upd-<token> is held by a failed create (2026-12-06)
-    location: location
+    serverName: 'pg-upd-${token}-cus'
+    location: postgresLocation
     tags: tags
     adminPassword: postgresAdminPassword
   }
