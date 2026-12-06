@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05 17:39'
-updated_date: '2026-12-06 05:40'
+updated_date: '2026-12-06 06:23'
 labels:
   - sat
 dependencies:
@@ -118,4 +118,6 @@ Reviewer: the `reviewer` agent type. Verdict: no FIX NOW, F1 ESCALATED (never-ex
 - CodeQL: none open on refs/pull/27/merge (analysis on merge 79e1bf4). CI at a6e5f46: green except analyze (java-kotlin) pending when read.
 - examined: range a245cc8..a6e5f46. Read: oidcClient.ts and its test, api/client.ts, useSession.ts, AccountMenu.tsx:34, StatusPages.tsx:33, queryClient.ts, the test setup and server, the oidc-client-ts dist (constructor, automaticSilentRenew), demo-utility-realm.json, knowledge-base.md:362-374, the journal entry, the process docs. Ran: the deletion proof, a positive control, a real-library race test (scratch nis38-r3), Vitest 242/242, tsc -b, the CodeQL GETs, gh pr checks, /code-review high.
 2026-12-06 00:40 ET (UI / nisource-interview-59): waiting on John: fix round 3 F2+F3 with a round 4 (gated), or merge and card them high.
+
+2026-12-06 01:23 ET (UI / nisource-interview-59): John, verbatim: "1. yes 2. yes". 1: fix round 3 F2 (sign-out latch) and F3 (proactive renewal before expiry through renewUser) in this card, and run review round 4 (gated, approved). 2: stop the NIS-38 dev server on :5184.
 <!-- SECTION:NOTES:END -->
