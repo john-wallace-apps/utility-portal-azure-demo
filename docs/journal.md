@@ -321,3 +321,8 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
 - Found by test: a nested query inside an open result set takes a second pooled connection outside a transaction. Six concurrent same-key replays exhausted the pool of 5, so each waited 30 s and got a 500. The row is now read first.
 - Found: the worktrees share ~/.m2, so another branch's `install` replaced this branch's contracts-java and test-support snapshots mid-session. Always test with `-am`.
 - The card's "GET list" is not in the ratified contract, so it was not built. The seed row fixes are NIS-37's (Data); this card adds only the SEED switch.
+
+## 2026-12-06 00:11 ET · NIS-52 (payment-processor: Azure SDK off mixed Netty; blob error codes in logs) · Data, nisource-interview-ad
+- A follow-on from NIS-20's review F1 (John: "1. yes"). Excluded azure-core-http-netty from azure-storage-blob and azure-identity, and added azure-core-http-jdk-httpclient 1.3.0. The dependency tree now has no io.netty at all.
+- Blob failures log status and error code (BlobInbox.describe), never the message (a URL that can hold a SAS). The new test was proven by planting class-name-only logging.
+
