@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05 22:09'
-updated_date: '2026-12-06 05:10'
+updated_date: '2026-12-06 05:26'
 labels:
   - sat
 dependencies:
@@ -49,4 +49,9 @@ Acceptance: the route is gone and tested 404; no file advertises a payment-proce
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-06 00:06 ET (Platform, 7a, at hand-off): sequencing with Data's NIS-20 (local payment-file ingress), which edits docker-compose.yml with Platform's agreement: a payment-watcher service (payment-processor image, PAYMENT_WATCH=true, off the gateway, no health route), and the sftp service becomes rclone serve sftp onto Azurite (John: "ok", 2026-12-05). Whichever lands second rebases; the existing payment-processor job service is the overlap. Also Services' NIS-14 adds KAFKA_BOOTSTRAP_SERVERS and SEED=true to the account-service block (agreed, on NIS-14).
+
+2026-12-06 00:26 ET (Platform, 03): built on NIS-48-processor-job-cleanup (47e8b3d, 5e2bdbf).
+Tests: /bin/bash tools/dev/test-ports.sh -> all pass; /bin/bash tools/dev/test-gateway.sh -> all passed, incl. new "/payment-processor/actuator/health is 404". Bite: the same test against main's templates (GATEWAY_TEMPLATES=<copy of both files>) -> "FAIL: /payment-processor/actuator/health is 404: got '502 <html>', want 404".
+Driven on upd-platform (lane-stack up platform, from the worktree): curl 127.0.0.1:17400/<svc>/actuator/health -> account-service 200, mock-cis 200, notification-worker 200, payment-processor 404; lsof :17413 -> no listener.
+Found (pre-existing, NOT this card): compose up --wait fails on profile all: "container upd-platform-payment-watcher-1 has no healthcheck configured" (NIS-20's watcher has healthcheck disable; Compose v5.0.0 --wait rejects it). Every container is up; the README's start command and lane-stack up main/platform exit 1. Asked John whether to card it.
 <!-- SECTION:NOTES:END -->
