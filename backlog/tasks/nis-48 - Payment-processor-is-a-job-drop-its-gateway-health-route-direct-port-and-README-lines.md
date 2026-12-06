@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05 22:09'
-updated_date: '2026-12-06 05:26'
+updated_date: '2026-12-06 05:35'
 labels:
   - sat
 dependencies:
@@ -54,4 +54,13 @@ Acceptance: the route is gone and tested 404; no file advertises a payment-proce
 Tests: /bin/bash tools/dev/test-ports.sh -> all pass; /bin/bash tools/dev/test-gateway.sh -> all passed, incl. new "/payment-processor/actuator/health is 404". Bite: the same test against main's templates (GATEWAY_TEMPLATES=<copy of both files>) -> "FAIL: /payment-processor/actuator/health is 404: got '502 <html>', want 404".
 Driven on upd-platform (lane-stack up platform, from the worktree): curl 127.0.0.1:17400/<svc>/actuator/health -> account-service 200, mock-cis 200, notification-worker 200, payment-processor 404; lsof :17413 -> no listener.
 Found (pre-existing, NOT this card): compose up --wait fails on profile all: "container upd-platform-payment-watcher-1 has no healthcheck configured" (NIS-20's watcher has healthcheck disable; Compose v5.0.0 --wait rejects it). Every container is up; the README's start command and lane-stack up main/platform exit 1. Asked John whether to card it.
+
+## Review dispositions — round 1 (4932690..8ec6798), reviewer agent type
+Verdict: no FIX NOW. Never-exempt: none touched.
+- F1 knowledge-base.md:72 and journal falsely say Docker Desktop cannot mount the scratchpad (reviewer mounted it, exit 0; my failure was the missing api-cors.inc): FIXED in 4205c40 (DEFER, fixed because it is one line and a false rule misleads).
+- Inner 1 test-gateway.sh:31 dies at docker port under set -e before printing nginx's logs when the gateway exits (pre-existing, outside the range): GAP — if we do nothing: a broken template shows only "No public port '80/tcp'", costing a few minutes' debugging (the KB entry now says so).
+- Inner 2 test-ports.sh:12 checks .env.example against ports.sh one way only, so a stale extra port line passes (pre-existing, outside the range): GAP — if we do nothing: a re-added stale port line goes uncaught; today none exists (reviewer's git grep).
+- CodeQL: configured, check green, open alerts on refs/pull/28/merge: [].
+- CI: all checks pass at 8ec6798.
+- examined: range origin/main...8ec6798, 7 files +20/-7; .env.example, README.md, docs/journal.md, docs/knowledge-base.md, local/nginx/templates/default.conf.template, tools/dev/ports.sh, tools/dev/test-gateway.sh; card, PR body, template in full, test-gateway setup, test-ports; reviewer.md, code-review.md, card-review.md, nis-implement §3; test-ports, test-gateway, bite run on main's templates, live curls on upd-platform, docker inspect, lsof 17413, scratchpad mount check, git grep for payment-processor / PAYMENT_PROCESSOR_PORT / 17413 / 17N13 / 17013.
 <!-- SECTION:NOTES:END -->
