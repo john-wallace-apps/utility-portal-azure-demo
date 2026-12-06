@@ -7,7 +7,7 @@ status: Deploy
 assignee:
   - deploy
 created_date: '2026-12-05T05:35:02Z'
-updated_date: '2026-12-06 17:29'
+updated_date: '2026-12-06 17:48'
 labels:
   - mon
 dependencies:
@@ -63,4 +63,6 @@ Also for this card: min replicas 1 (Mock CIS and the consumers); the http://mock
 - mock-cis: KAFKA_BOOTSTRAP_SERVERS; ACCOUNT_SERVICE_INTERNAL_URL=http://account-service (the in-environment name, never APIM); the ACCOUNT_INTERNAL_* settings from NIS-26; CLIENT_SECRET as a Key Vault reference.
 - NIS-60's four Kafka names on every Kafka app (relaxed binding, not in any yml; all non-secret): SPRING_KAFKA_PROPERTIES_SECURITY_PROTOCOL=SASL_SSL, SPRING_KAFKA_PROPERTIES_SASL_MECHANISM=OAUTHBEARER, SPRING_KAFKA_PROPERTIES_SASL_JAAS_CONFIG (OAuthBearerLoginModule required;), SPRING_KAFKA_PROPERTIES_SASL_LOGIN_CALLBACK_HANDLER_CLASS=com.demoutility.messaging.EntraOAuthBearerLoginCallbackHandler. Final names to be confirmed on NIS-60.
 - apps.bicep's header rule becomes 'names the service reads (its yml, or Spring relaxed binding recorded on the card)'.
+
+2026-12-06 12:48 ET (Deploy, a4), from Platform (nisource-interview-4b, NIS-22 review, PR #40). The service image now always starts with -javaagent (OTel). When the real images go in here, set the full OTEL_* list from architecture.md §6 in the same change. Never deploy a real image without it: on defaults the agent exports to localhost:4318, traces every scheduler tick, and writes plain-text logs, all against the 1 GB/day Log Analytics cap. If the full list isn't ready, set OTEL_JAVAAGENT_ENABLED=false per app. Unproven: whether the managed agent injects the protocol. If it injects only the endpoint, set OTEL_EXPORTER_OTLP_PROTOCOL=grpc, or App Insights stays empty (the agent defaults to http/protobuf). NIS-25's apps run placeholders, so nothing to do there.
 <!-- SECTION:NOTES:END -->
