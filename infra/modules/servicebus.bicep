@@ -22,7 +22,7 @@ param queueRules array = []
 
 param tags object = {}
 
-resource namespace 'Microsoft.ServiceBus/namespaces@2021-11-01' = {
+resource namespace 'Microsoft.ServiceBus/namespaces@2024-01-01' = {
   name: namespaceName
   location: location
   tags: tags
@@ -36,7 +36,7 @@ resource namespace 'Microsoft.ServiceBus/namespaces@2021-11-01' = {
   }
 }
 
-resource queue 'Microsoft.ServiceBus/namespaces/queues@2021-11-01' = {
+resource queue 'Microsoft.ServiceBus/namespaces/queues@2024-01-01' = {
   parent: namespace
   name: queueName
   properties: {
@@ -48,7 +48,7 @@ resource queue 'Microsoft.ServiceBus/namespaces/queues@2021-11-01' = {
   }
 }
 
-resource rules 'Microsoft.ServiceBus/namespaces/queues/authorizationRules@2021-11-01' = [for rule in queueRules: {
+resource rules 'Microsoft.ServiceBus/namespaces/queues/authorizationRules@2024-01-01' = [for rule in queueRules: {
   parent: queue
   name: rule.name
   properties: {
