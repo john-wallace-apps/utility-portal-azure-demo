@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:54Z'
-updated_date: '2026-12-06 15:06'
+updated_date: '2026-12-06 15:14'
 labels:
   - sun
 dependencies:
@@ -272,4 +272,10 @@ Converged: round 1 had 2 FIX NOW, rounds 2 and 3 none.
 2026-12-06 01:50 ET (Services, nisource-interview-60): the merge after round 3 was refused for conflicts: NIS-40 (#34) landed on main, changing test-support ServiceDatabase plus the journal. Rebased to 0fa5c41: journal append conflict, both sides kept; no conflict in code. All suites green on the new base: contracts-java 40, account-service 99, mock-cis 77, payment-processor 66, db-schema-tests 73. A new head needs a review round, and round 4 is a gated step: waiting on John's word. Deferred so far, in one line: Postgres-outage DLT (GAP), events.md lookup wording (NIS-41), KB/journal/log wording plus malformed-requestId stall (NIS-58), undeclared 400 (NIS-41).
 
 2026-12-06 10:06 ET John's word on round 4: "yes" to "Allow a fourth review round, limited to the rebase delta, so I can merge NIS-17?"
+
+## Review dispositions — round 4 (rebase onto NIS-40: range-diff bc09cc0..70ead12 vs f14e8f4..0fa5c41)
+- No findings in range: this PR's 34 patches are byte-identical (md5), and the tree delta is exactly NIS-40's a7906d7. MockCisTest and PaymentRunsTest call ensurePrepared() with no extras, so NIS-40's new check cannot fire. Full reactor green: 40/3/4/99/77/2/66/73.
+- Inner /code-review's six nits are all on NIS-40's merged code (ServiceDatabase, SchemaFixture): ROUTED to Data (NIS-40's owner); for NIS-17, DROPPED. The only one touching mock-cis: one Docker hiccup during prepare now fails every class in the JVM; a rerun clears it.
+- CodeQL: 0 open alerts on merge commit 5153b1c. Checks all pass.
+2026-12-06 10:14 ET: the merge at 0fa5c41 was refused for conflicts again. NIS-59 (#33, Platform) landed: it puts mock-cis in the data profile and edits the compose comment, the journal and the KB. Rebased to da147db (journal append conflict, both sides kept). The merged mock-cis block has NIS-59's profiles plus NIS-17's env. compose config -q passes for the data and all profiles; mock-cis 77 green. Round 5 needs John's word.
 <!-- SECTION:NOTES:END -->
