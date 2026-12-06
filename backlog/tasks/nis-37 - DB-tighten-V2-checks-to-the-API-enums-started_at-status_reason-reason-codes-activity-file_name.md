@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05 17:16'
-updated_date: '2026-12-06 15:16'
+updated_date: '2026-12-06 15:21'
 labels:
   - later-ok
 dependencies:
@@ -160,4 +160,8 @@ changed: 6 additions, 1 swap (item 13 becomes a recorded run), 1 question to Joh
 ~ 12. Kept only if it is a short query edit.
 Build order: 9/9b/7 + tests first, then 1-3, 5, 6, 8, then 12, 14, 15, then item 4 per John.
 Size: M. Re-plan trigger: ~400 code lines, or review round 3.
+
+2026-12-06 10:20 ET (Data, nisource-interview-10): Built in ../wt/NIS-37 (uncommitted): 3 V2 migrations, both SR-10311 seeds (DO UPDATE), and BillingReadsTest's correlation id (Services' file, one line: md5(id)). Tests: ConstraintsTest +11 and SeedTest +1, plus the drift test and the GrantsTest column/relkind extension. db-schema-tests: 86 green (was 73).
+Design addition, in the plan's spirit (each test fails only on its own guard): assertRefused now names the violated constraint or column, not just the SQLSTATE. Every existing refusal test names its guard, so none can pass on another check's refusal. The decided_by masking is closed by this plus adding cis_order_number to those rows.
+Running: 15 deletion plants (scratchpad nis37/plants.py). Waiting on John: item 4 (drop quarantined_row.reason_text). Next: database.md, the README, the journal, then all 4 suites and the recorded run on upd-data.
 <!-- SECTION:NOTES:END -->
