@@ -32,3 +32,48 @@ One trace from the portal's request through the Account Service, Kafka, the Mock
 - [ ] #2 Logs are JSON with trace_id and no customer data
 - [ ] #3 Switching the exporter to Application Insights is configuration only
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+2026-12-06 11:55 ET, plan (Platform, nisource-interview-4b; John: "you take it"). Risk flag: FLAGGED (touches the outbox relay, card-review §1), so tests first and the guard proven by deletion. Counsel: YES (seam card: Services' and Data's code, Deploy's Azure config); situational seats Operator (Azure export, Container Apps) and Compliance and security (logs and customer data).
+
+**Still wanted?** Yes. If we do nothing: no trace anywhere (Jaeger runs empty), logs are plain text with no trace id, NIS-30 (Azure end to end) has no "traces in Application Insights" to show, and the demo loses its observability talking point.
+
+**Scope (smallest version that demos the point).** One move request = one trace in Jaeger: gateway -> account-service (HTTP, DB, outbox) -> Kafka -> mock-cis (consume, outbox) -> Kafka -> account-service (result consumer). JSON console logs with trace_id/span_id on every service. In Azure, the same image exports by environment only. Done = the three ACs, driven on the platform stack, with the trace's span list and a log sample on the card.
+
+**The goal it serves.** Azure hands-on and the demo: tracing is a named architecture point (architecture.md §6, the "Tracing" row) and NIS-30's "traces in Application Insights".
+
+**Approach (what changes, where; owner in brackets).**
+1. Agent in the image [services/Dockerfile, Services' path, their agreement on this card]: `ADD --checksum=sha256:<pinned>` opentelemetry-javaagent 2.34.0 from Maven Central into the runtime stage; ENTRYPOINT gains `-javaagent:/app/otel.jar`. `OTEL_JAVAAGENT_ENABLED` (agent's own switch) lets an environment turn it off.
+2. Config by env [docker-compose.yml, Platform]: x-service gets OTEL_SERVICE_NAME per service, OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4317, OTEL_METRICS_EXPORTER=none, OTEL_LOGS_EXPORTER=none (Jaeger takes traces only), and LOGGING_STRUCTURED_FORMAT_CONSOLE=logstash (Spring Boot 3.5's built-in JSON console logs; the agent's logback MDC instrumentation adds trace_id and span_id). No application.yml change.
+3. Trace id at the gateway [local/nginx template, Platform]: architecture §6 says the correlation id is "generated at the gateway (or the portal) as a W3C traceparent". nginx passes an incoming `traceparent` unchanged, else sets `00-$request_id-<16 hex from a map over $request_id>-01`. The agent parents account-service's server span from it, and Trace.idFrom (account-service, unchanged) reads the same header, so the request and its event share one trace id.
+4. The relay publishes under the event's trace [services/messaging OutboxRelay, Services' path; FLAGGED]: before `kafka.send`, read the payload's CloudEvents `traceparent`, extract it with W3CTraceContextPropagator and make it current, so the agent's producer span is a child of the customer's trace and its injected Kafka header carries it on. The consumers need no change: the agent's Kafka/Spring Kafka consumer instrumentation parents from that header. Any failure to read or extract publishes exactly as today, without a parent (never blocks or fails a send). Dependency: io.opentelemetry:opentelemetry-api (no-op without the agent, so tests and a disabled agent behave as today). One change covers all three producers (account-service, mock-cis, payment-processor all build OutboxRelay).
+5. Azure (AC3) [Deploy's Bicep, by agreement; this card documents and tells Deploy]: Container Apps' managed OpenTelemetry agent with an Application Insights destination injects OTEL_EXPORTER_OTLP_ENDPOINT into each app; the image is unchanged and OTEL_LOGS_EXPORTER=otlp there carries logs too. (UNCHECKED: the managed agent's GA status and that it injects the endpoint; the Operator seat and Deploy to confirm.) The repo's change is a short "Observability" section in architecture.md naming the env switches for local and Azure.
+
+**Options considered.**
+- Exporter in Azure: (a) Container Apps managed OTel agent -> App Insights, the same OTel agent and image [chosen: config only, one agent]; (b) ship Microsoft's Application Insights Java agent too and pick by env [two agents in the image, two behaviours to test]; (c) the OTel agent plus an Azure Monitor exporter extension [no supported extension jar for the plain agent, as far as I know].
+- Joining the trace across Kafka: (a) relay makes the stored traceparent current [chosen: one place, producer span kept]; (b) relay adds a raw `traceparent` header [the agent's producer instrumentation overwrites it]; (c) each consumer extracts the CloudEvent attribute by hand [three consumers in two lanes, plus NIS-18's later].
+- Trace id at entry: (a) gateway generates [chosen: Platform's path, matches architecture §6]; (b) change Trace.java to use the agent's current span [Services' code, and the portal path through the gateway covers it anyway].
+
+**Reversibility.** Easy for all of it: env, a header, a jar. The one cross-process format is the Kafka `traceparent` header the agent adds, which is additive; the contract stays the CloudEvents attribute (events.md:30), and the header is derived from it.
+
+**What already knows this.** Sources of the trace id: the incoming `traceparent` header (Trace.idFrom, account-service), the CloudEvents `traceparent` attribute (envelope.schema.json, required; events.md:30 "the tracing contract; Kafka headers are not"), mock-cis ResultEvents (continues the request's trace id), the agent's own context. Holders: outbox rows' payload (the event with its traceparent). Inherited rules: architecture §6 (gateway or portal generates; logs carry trace id and event id); never log names, addresses, emails or request bodies; same image locally and in Azure; ADR-006 (local proves the code first). This card adds no second holder: the header is derived from the attribute at send time.
+
+**Forest signals and grade.** One reader added of an existing fact (the attribute) in one shared place (the relay). Grade: clean.
+
+**Debt.** Removes "until the OTel agent arrives (NIS-22)" wording from Trace.java's comment (Services' file: I'll ask them, not edit). Adds a pinned agent version to bump (Dependabot does not watch a Dockerfile ADD URL): noted in the knowledge base.
+
+**NOT DOING.**
+- Notification worker spans: it has no Kafka consumer until NIS-18; the agent in its image covers it then. If we do nothing: AC1's "all services" is account-service, mock-cis and the gateway's id until NIS-18 lands.
+- Portal (browser) spans and nginx spans: the trace starts at account-service with the gateway's id. If we do nothing: no browser timing in the trace.
+- payment-processor trace: it gets the agent and the relay change, but a payment file is not a customer request; no trace is asserted for it.
+- Metrics export. If we do nothing: no metrics in Jaeger (it does not take them anyway).
+- The Azure Bicep itself (Deploy's).
+
+**The way out.** If the agent breaks a service or memory: OTEL_JAVAAGENT_ENABLED=false in env. If a traceparent is malformed: the relay publishes untraced (tested).
+
+**For the implementer.** Never-exempt: logs carry ids only. Check the JSON logs for names, addresses, emails (AC2) on a move request and a payment run, and check the agent's default span attributes don't capture message bodies or db statement values with customer data (db.statement is sanitized by default; verify). The outbox: a send must never fail or stall because of tracing. Same image: endpoint and switches from env only. Memory: 6 GB shared; the agent adds non-heap memory and startup time per JVM; measure every service against its mem_limit. Stay in lane: Dockerfile and messaging only with Services' agreement on the card.
+
+**Size band.** S/M boundary on code: about 15 Dockerfile and nginx, 15 compose, 25 relay and pom, plus about 60 test lines. Band M (101-300) to be safe. **Re-plan trigger:** about 300 code lines; an OOM kill that needs limits raised beyond the 6 GB budget; the agent's producer header NOT carrying the made-current context (approach 4 fails); review round 3.
+<!-- SECTION:PLAN:END -->
