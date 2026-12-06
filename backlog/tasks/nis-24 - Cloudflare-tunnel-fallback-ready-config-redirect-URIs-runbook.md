@@ -11,7 +11,7 @@ labels:
 dependencies:
   - NIS-21
 priority: medium
-ordinal: 7000
+ordinal: 4600
 ---
 
 ## Description
