@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:54Z'
-updated_date: '2026-12-06 06:35'
+updated_date: '2026-12-06 06:45'
 labels:
   - sun
 dependencies:
@@ -257,4 +257,15 @@ Tests after the fixes: contracts-java 40, account-service 99, mock-cis 77, payme
 - examined: the full delta; DeadLetters (whole file) and both callers; RequestConsumer 95-110; MockCisTest retry steps; the KB diff; drive.md and guard-proofs.md; the card and the review docs; full suites 40/3/4/99/77/66 via tools/dev/mvn; a mutation run (reset flag → false fails); javap on addExceptionInfoHeaders; /code-review high; CodeQL and checks via gh.
 Converged: round 1 had 2 FIX NOW, round 2 none.
 Checks: CI completed success and CodeQL completed success at cf080cc.
+
+## Review dispositions — round 3 (rebase: range-diff 6846ee2..cf080cc vs origin/main..70ead12)
+- The rebase only moved journal and KB context; every other file's patch is byte-identical (md5 per file); main changed no code since 6846ee2. Suites: contracts-java 40, account-service 99, mock-cis 77, payment-processor 66, db-schema-tests 73, service-security 3, test-support 4, notification-worker 2; all green.
+- R3-F1 An empty or malformed requestId gets a bare 404 → retried forever, stalling the consumer: GAP, folded into NIS-58 (refuse a requestId that is not ^SR-[0-9]{5,}$ before the lookup, with a test). If we do nothing: a producer bug that emits a malformed requestId stalls the Mock CIS queue, with a WARN every 60 s, until it is fixed. The only producer is account-service's outbox, with ids it generates.
+- R3-F2 GET /api/ops/work-queue gives an undeclared 400 for a non-enum status: GAP, added to NIS-41 (contract wording). If we do nothing: a non-enum status gets an undeclared 400 (the portal sends the generated enum).
+- R3-F3 reasonText length counts UTF-16 units: DROPPED (a stricter limit is safe).
+- R3-F4 The event's type is not cross-checked against the lookup's details: DROPPED (same account-service row; the account match is enforced).
+- Earlier GAPs re-raised by the inner review (round 1 F3, F4; round 2 F1-F3): not re-raised (no new evidence).
+- CodeQL: 0 open alerts; analyses on merge commit a4cf04a cover 70ead12. gh pr checks: all pass (CodeQL, analyze ×2, portal, services, stack, tools).
+- examined: the range-diff; the per-file patch-equality check; the journal and KB diffs; the main blast radius; the conflict-marker grep; RequestConsumer 55-115, AccountLookup 60-90; the review docs, the card; the full tools/dev/mvn test; /code-review high on the full PR; GitHub GETs.
+Converged: round 1 had 2 FIX NOW, rounds 2 and 3 none.
 <!-- SECTION:NOTES:END -->
