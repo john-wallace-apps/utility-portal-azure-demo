@@ -6,6 +6,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options;
 
+import com.demoutility.contracts.events.Topics;
 import com.demoutility.testsupport.ContractOracle;
 import com.demoutility.testsupport.ServiceDatabase;
 import com.demoutility.testsupport.TestIdp;
@@ -13,7 +14,13 @@ import com.github.tomakehurst.wiremock.WireMockServer;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.Properties;
+import org.apache.kafka.clients.admin.AdminClient;
+import org.apache.kafka.clients.admin.NewTopic;
+import org.testcontainers.kafka.KafkaContainer;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -48,8 +55,24 @@ public abstract class AccountServiceTest {
     protected static final String CLIENT_SECRET = UUID.randomUUID().toString();
     protected static final String SERVICE_TOKEN = "svc-" + UUID.randomUUID();
 
+    /** A real broker; the six topics are created from contracts-java's Topics, as compose will (nothing auto-creates). */
+    protected static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka:4.1.0");
+
     static {
         CIS.start();
+        KAFKA.start();
+        Properties p = new Properties();
+        p.put("bootstrap.servers", KAFKA.getBootstrapServers());
+        try (AdminClient admin = AdminClient.create(p)) {
+            List<NewTopic> topics = new ArrayList<>();
+            for (String t : Topics.ALL) {
+                topics.add(new NewTopic(t, Topics.PARTITIONS, (short) 1));
+                topics.add(new NewTopic(Topics.deadLetter(t), Topics.PARTITIONS, (short) 1));
+            }
+            admin.createTopics(topics).all().get();
+        } catch (Exception e) {
+            throw new IllegalStateException("could not create the topics", e);
+        }
     }
 
     @Autowired
@@ -68,6 +91,9 @@ public abstract class AccountServiceTest {
         r.add("demo.cis.token-uri", () -> CIS.baseUrl() + "/token");
         r.add("demo.cis.client-secret", () -> CLIENT_SECRET);
         r.add("demo.cis.timeout", () -> "1s");
+        r.add("spring.kafka.bootstrap-servers", KAFKA::getBootstrapServers);
+        // Tests drain the relay themselves, so each can stop it at the moment it needs.
+        r.add("demo.outbox.poll-ms", () -> "3600000");
     }
 
     @BeforeEach

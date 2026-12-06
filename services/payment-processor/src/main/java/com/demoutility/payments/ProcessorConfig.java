@@ -1,7 +1,8 @@
 package com.demoutility.payments;
 
 import com.demoutility.payments.cis.CisPaymentsClient;
-import com.demoutility.payments.outbox.OutboxRelay;
+import com.demoutility.messaging.OutboxRelay;
+import com.demoutility.messaging.QuietProducerListener;
 import com.demoutility.payments.run.PaymentRunService;
 import com.demoutility.security.ServiceTokens;
 import java.net.http.HttpClient;
@@ -56,15 +57,8 @@ public class ProcessorConfig {
 
     /** Spring Kafka's default listener logs the record key (an account id) and payload on a failure. */
     @Bean
-    org.springframework.kafka.support.ProducerListener<Object, Object> kafkaProducerListener() {
-        return new org.springframework.kafka.support.ProducerListener<>() {
-            @Override
-            public void onError(org.apache.kafka.clients.producer.ProducerRecord<Object, Object> record,
-                    org.apache.kafka.clients.producer.RecordMetadata metadata, Exception e) {
-                org.slf4j.LoggerFactory.getLogger(OutboxRelay.class)
-                        .warn("send to {} failed ({})", record.topic(), e.getClass().getSimpleName());
-            }
-        };
+    QuietProducerListener kafkaProducerListener() {
+        return new QuietProducerListener();
     }
 
     @Bean

@@ -8,6 +8,7 @@ COPY mvnw pom.xml ./
 COPY contracts-java/pom.xml contracts-java/
 # Shared libraries (NIS-16): JWT rules at runtime; test helpers at test scope only.
 COPY service-security/pom.xml service-security/
+COPY messaging/pom.xml messaging/
 COPY test-support/pom.xml test-support/
 COPY account-service/pom.xml account-service/
 COPY mock-cis/pom.xml mock-cis/

@@ -219,8 +219,12 @@ services:
       CIS_TOKEN_URI: http://keycloak:8080/realms/demo-utility/protocol/openid-connect/token
       CIS_CLIENT_ID: account-service
       CIS_CLIENT_SECRET: ${ACCOUNT_SERVICE_CLIENT_SECRET:-local-only-account-service}
+      # NIS-14 (agreed with Platform on the card): the outbox relay and the two consumers; the sample data.
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      SEED: "true"
     depends_on:
       postgres: { condition: service_healthy }
+      kafka: { condition: service_healthy }
 
   mock-cis:
     <<: *service

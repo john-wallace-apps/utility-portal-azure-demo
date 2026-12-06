@@ -62,6 +62,22 @@ public final class ContractOracle {
         assertThat(errors).as("%s %s %d against %s", method, path, status, file).isEmpty();
     }
 
+    /**
+     * Whether body (JSON text) conforms to the named component schema of this file, e.g. a request body
+     * (NIS-14: judging a hand-written validator by the yaml). Returns the messages; empty means valid.
+     */
+    public Set<ValidationMessage> errorsAgainstSchema(String schemaName, String body) {
+        JsonNode schema = doc(file).path("components").path("schemas").path(schemaName);
+        assertThat(schema.isMissingNode()).as("schema %s in %s", schemaName, file).isFalse();
+        try {
+            SchemaValidatorsConfig config = SchemaValidatorsConfig.builder().formatAssertionsEnabled(true).build();
+            return JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V4).getSchema(inline(file, schema), config)
+                    .validate(JSON.readTree(body));
+        } catch (IOException e) {
+            throw new AssertionError("Body is not JSON", e);
+        }
+    }
+
     /** A response object may itself be a $ref (components/responses); remember which file it came from. */
     private JsonNode resolve(String from, JsonNode node) {
         if (!node.has("$ref")) {

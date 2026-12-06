@@ -1,4 +1,4 @@
-package com.demoutility.payments.outbox;
+package com.demoutility.messaging;
 
 import java.time.Duration;
 import java.util.List;
@@ -14,13 +14,25 @@ import org.springframework.transaction.support.TransactionTemplate;
  * Publishes outbox rows after their transaction committed (events.md "Outbox"): topic and key from the
  * row, the value its JSON. At-least-once: a row is marked published only after the broker acknowledged
  * it, so a crash between the two re-sends it, and consumers are idempotent on the event id. Knows nothing
- * about payments, so the next producer can lift it into a shared module.
+ * about any domain: lifted from the Payment Processor (NIS-19) by NIS-14 so every producer shares it.
+ *
+ * <p>A producer that must record the publish in its own state (the Account Service's SENT_TO_BILLING)
+ * passes a {@link Published} hook. It runs in the same transaction as {@code published_at}, so the two
+ * commit together. A batch that fails rolls back whole, hook effects included, and its rows are re-sent:
+ * a hook must therefore be idempotent (re-applied for a row already sent).
  */
 public class OutboxRelay {
 
     private static final Logger log = LoggerFactory.getLogger(OutboxRelay.class);
 
-    record Row(UUID id, String topic, String key, String payload) {}
+    /** One outbox row. {@code payload} is the CloudEvent JSON; never log it (it is a customer's event). */
+    public record Row(UUID id, String topic, String key, String payload) {}
+
+    /** Called for each row the broker acknowledged, inside the transaction that marks it published. */
+    @FunctionalInterface
+    public interface Published {
+        void published(Row row);
+    }
 
     /** What one drain did: rows published, and rows still waiting when it stopped. */
     public record Drained(int published, int pending) {}
@@ -29,15 +41,22 @@ public class OutboxRelay {
     private final TransactionTemplate tx;
     private final KafkaTemplate<String, String> kafka;
     private final Duration sendTimeout;
+    private final Published hook;
 
     public OutboxRelay(JdbcTemplate jdbc, TransactionTemplate tx, KafkaTemplate<String, String> kafka, Duration sendTimeout) {
+        this(jdbc, tx, kafka, sendTimeout, row -> { });
+    }
+
+    public OutboxRelay(JdbcTemplate jdbc, TransactionTemplate tx, KafkaTemplate<String, String> kafka, Duration sendTimeout,
+            Published hook) {
         this.jdbc = jdbc;
         this.tx = tx;
         this.kafka = kafka;
         this.sendTimeout = sendTimeout;
+        this.hook = hook;
     }
 
-    /** Publishes until the outbox is empty or a send fails; never throws for a broker failure. */
+    /** Publishes until the outbox is empty or a send (or the hook) fails; never throws for a broker failure. */
     public Drained drain() {
         int published = 0;
         try {
@@ -70,6 +89,7 @@ public class OutboxRelay {
                 throw new IllegalStateException("send failed", e);
             }
             jdbc.update("UPDATE outbox SET published_at = now() WHERE id = ?", r.id());
+            hook.published(r);
         }
         return rows.size();
     }

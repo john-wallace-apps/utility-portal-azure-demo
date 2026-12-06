@@ -2,7 +2,7 @@ package com.demoutility.payments.run;
 
 import com.demoutility.payments.cis.CisPaymentsClient;
 import com.demoutility.security.ServiceTokens;
-import com.demoutility.payments.outbox.OutboxRelay;
+import com.demoutility.messaging.OutboxRelay;
 import com.demoutility.payments.source.PaymentFile;
 import com.demoutility.testsupport.ServiceDatabase;
 import java.nio.file.Files;

@@ -33,6 +33,8 @@ class OneHomeTest {
   void enumsMatchTheAccountApiAndTheEventSchemas() {
     JsonNode s = Contracts.openApi().at("/components/schemas");
     assertThat(values(s.at("/RequestType/enum"))).isEqualTo(names(RequestType.values()));
+    assertThat(values(s.at("/RequestStatus/enum"))).isEqualTo(names(Enums.RequestStatus.values()));
+    assertThat(values(s.at("/TimelineStep/properties/step/enum"))).isEqualTo(names(Enums.RequestStatus.values()));
     assertThat(values(s.at("/RejectReasonCode/enum"))).isEqualTo(names(RejectReasonCode.values()));
     assertThat(values(s.at("/PaymentMethod/enum"))).isEqualTo(names(PaymentMethod.values()));
     assertThat(values(s.at("/FinalReading/enum"))).isEqualTo(names(FinalReading.values()));

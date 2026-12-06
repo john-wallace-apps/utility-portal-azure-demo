@@ -315,3 +315,9 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
 - Driven on upd-data: archive, duplicate run, aborted upload ignored, CIS down → LEFT IN INBOX → archived when it is back.
 - Found: expect one-line blocks are one literal pattern (60 s stalls). Docker Desktop port forwarding was 5–7 s per round trip under load. rclone's healthcheck log noise.
 
+## 2026-12-05 20:41 ET · NIS-14 (Account Service: service requests API, outbox relay, results consumer, activity feed) · Services, nisource-interview-4c
+- Picked up Services from nisource-interview-45. Counsel (L, flagged, plus the security seat) found two gaps before code. /me read roles from two claim paths, and the portal shows the ops console from them (class 2; John: fix here). A decided request could flip on a second, different decision. Both are fixed and tested.
+- NIS-19's relay is lifted into a new shared module, services/messaging. The module also holds the quiet producer listener, the dead-letter handler (Spring's default suffix is `.DLT`, ours is `.dlt`) and the tolerant reader. payment-processor switched to it (51/0).
+- Found by test: a nested query inside an open result set takes a second pooled connection outside a transaction. Six concurrent same-key replays exhausted the pool of 5, so each waited 30 s and got a 500. The row is now read first.
+- Found: the worktrees share ~/.m2, so another branch's `install` replaced this branch's contracts-java and test-support snapshots mid-session. Always test with `-am`.
+- The card's "GET list" is not in the ratified contract, so it was not built. The seed row fixes are NIS-37's (Data); this card adds only the SEED switch.

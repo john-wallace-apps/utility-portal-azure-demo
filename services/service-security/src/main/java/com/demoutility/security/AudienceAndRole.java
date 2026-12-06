@@ -42,8 +42,22 @@ public final class AudienceAndRole implements AuthorizationManager<RequestAuthor
 
     /** The roles at the configured claim path, or none (a missing or mistyped claim grants nothing). */
     List<?> roles(Jwt jwt) {
+        return rolesAt(jwt, roleClaimPath);
+    }
+
+    /**
+     * The token's roles at the ONE configured claim path (JWT_ROLE_CLAIM), for code that shows roles
+     * rather than checks them (the Account Service's /me, which the portal uses to show the ops console:
+     * class 2). Same reader as the check, so what is shown and what is granted cannot differ.
+     */
+    public static List<String> roles(Jwt jwt, String roleClaim) {
+        return rolesAt(jwt, ServiceJwt.required("JWT_ROLE_CLAIM", roleClaim).split("\\.")).stream()
+                .filter(String.class::isInstance).map(String.class::cast).toList();
+    }
+
+    private static List<?> rolesAt(Jwt jwt, String[] path) {
         Object node = jwt.getClaims();
-        for (String key : roleClaimPath) {
+        for (String key : path) {
             node = node instanceof Map<?, ?> map ? map.get(key) : null;
         }
         return node instanceof Collection<?> c ? List.copyOf(c) : List.of();

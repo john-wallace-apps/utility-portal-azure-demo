@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
-import com.demoutility.payments.outbox.OutboxRelay.Drained;
+import com.demoutility.messaging.OutboxRelay.Drained;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.networknt.schema.JsonSchema;
@@ -93,7 +93,7 @@ class RelayAndLogsTest {
     @Test
     void aBrokerOutageLeavesEventsPendingWithoutThrowing() throws Exception {
         h.service(3).process(Harness.sample("PAY-20261204.csv"));
-        var deadRelay = new com.demoutility.payments.outbox.OutboxRelay(h.jdbc, h.tx,
+        var deadRelay = new com.demoutility.messaging.OutboxRelay(h.jdbc, h.tx,
                 Harness.kafka("127.0.0.1:1"), Duration.ofSeconds(2));
         Drained d = deadRelay.drain();
         assertThat(d.published()).isZero();
