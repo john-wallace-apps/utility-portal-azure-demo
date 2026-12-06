@@ -274,3 +274,12 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
   - PAY-20261204 NEEDS_REVIEW 1842/3, 171306.18; Jordan's balance 0.00; 1,842 ledger rows; 1,842 events on `payments`;
   - re-drop: duplicate run, exit 0; bad header REJECTED; clean file 60/0.
 - Guard proofs: 11/11. Shared Docker (4 GB, other lanes' stacks) made one proof run hit setup errors; re-running those plants alone proved them.
+
+## 2026-12-05 16:20 ET · NIS-33 · dev Service Bus Basic namespace (Platform, nisource-interview-6a)
+- Plan, then counsel (core four + Operator + Security). It changed: env refuses a non-gitignored target;
+  a stub-az test proves no key is printed; queue rules are a module parameter (NIS-17's dead-letter
+  reader); CI step in the macOS `tools` job, not a new required check; live check cut to az read-back
+  plus one SDK send/receive.
+- Found: the Azure CLI was not installed on the Mac. `chmod +x tools/dev/*.sh` flipped two other files'
+  modes in the worktree (caught in `git status`, reverted).
+- Guard proofs: docs/evidence/NIS-33/guard-proofs.md. mode 600 is two layers (mktemp, then chmod).
