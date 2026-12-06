@@ -325,5 +325,5 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
 ## 2026-12-06 00:14 ET · NIS-48 (payment processor is a job: drop its gateway health route, direct port, README lines) · Platform, nisource-interview-03
 - Picked up Platform from nisource-interview-7a (live handoff). NIS-20 and NIS-14 had both merged, so no compose rebase was needed; compose's job service had already lost its ports line.
 - Dropped payment-processor from the gateway health route, with a test that it is now 404. Against the old template that test gets 502, so it bites. Offset 13 in ports.sh is now reserved, never reused (the file's never-renumber rule).
-- Found: test-gateway's GATEWAY_TEMPLATES needs every file of the templates dir (api-cors.inc too), and a path Docker Desktop can mount (the session scratchpad under /private/tmp is not).
+- Found: test-gateway's GATEWAY_TEMPLATES needs every file of the templates dir (api-cors.inc too); missing one, nginx exits and the script shows only "No public port '80/tcp'".
 - Gap found at pickup: no card holds "compose creates the Kafka topics" (NIS-19 and NIS-14 both routed it to Platform); asked John.
