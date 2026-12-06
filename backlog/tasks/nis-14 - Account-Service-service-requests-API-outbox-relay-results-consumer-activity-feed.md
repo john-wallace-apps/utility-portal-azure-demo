@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:53Z'
-updated_date: '2026-12-06 04:05'
+updated_date: '2026-12-06 04:15'
 labels:
   - sat
 dependencies:
@@ -295,4 +295,21 @@ counsel paid: one class-2 gap and one status-flip gap found before code.
 - Guard proofs: 11 deleted alone, each test red (docs/evidence/NIS-14/guard-proofs.md). processed_event needed its own test, because the effects are idempotent too.
 - Drive: docs/evidence/NIS-14/drive.md (wiped lane stack, real Keycloak, Mock CIS and Kafka; the topics created by hand). It found that the consumer group was named after the listener ids; fixed and tested.
 - Size: 1,212 code lines, inside John's 1,000-1,300.
+
+## Review dispositions — round 1 (2a4dff3..549c0f5)
+- Reviewer: the reviewer agent type (loaded). 0 FIX NOW, 7 DEFER, 2 DROP. No never-exempt finding. The reviewer's suite: 39/3/4/99/62, 0 failures. CI green.
+- F1 A hook that keeps failing makes the whole batch re-publish forever (the hook runs inside the 100-row batch transaction): CARDED NIS-54 (medium).
+- F2 sentToBilling and decide take the same two locks in opposite order, a possible deadlock (no loss: retried or deduped): CARDED NIS-54, with F1.
+- F3 A same-key retry after midnight ET can get 422 "after today" instead of the original: GAP. If we do nothing: a retry across midnight ET shows a misleading 422 for a request that went through (very rare).
+- F4 A replay answers with the CURRENT state, but the contract says "original 202 and body" (the plan chose this and told UI): ROUTED NIS-41 (wording item e).
+- F5 Once seeded, starting with SEED off fails Flyway validation (in mock-cis too): CARDED NIS-55 (medium).
+- F6 /api/me can return null name, givenName or email where Me requires strings: ROUTED NIS-41 (wording item f).
+- F7 SR-10311, now reachable, breaks the contract (correlationId pattern, no meterAccess): ROUTED Data, NIS-37 (note added; the plan's fallback stands).
+- F8 STOP and MOVE accept an INACTIVE service address (the plan asked for ownership only): GAP. If we do nothing: billing decides downstream; a PRD question, not this card.
+- F9 Dead letters go to the same partition number on <topic>.dlt: DROPPED, for the reviewer's reason (events.md: a DLT has its source's partition count; topic creation is Platform's).
+- CR6 The relay holds row locks during slow sends: DROPPED, for the reviewer's reason (a sub-case of F1, fixed with it).
+- Also from counsel R5: CARDED NIS-56 (BusinessZone: move the other America/New_York copies).
+- CodeQL: 0 open alerts on refs/pull/26/merge; the analysis passed.
+- examined: the range origin/main...549c0f5, 55 files, +3,218/−27. Main code read in full: ServiceRequests, ServiceRequestStore, NewRequestValidator, Trace, EventConsumers, MessagingConfig, OutboxDrain, the three web controllers, Activity, ActivityController, FlywaySeedConfig, the SecurityConfig and application.yml diffs, the messaging module, the AudienceAndRole diff, the payment-processor switch, compose, the Dockerfile. Tests: the method lists of every new class; ConsumersTest's setup, duplicate, processed_event, feed and limit tests; OutboxTest's crash test; InternalAndMeTest's internal tests; RequestLogSafetyTest in full. Docs: guard-proofs.md, drive.md's topics section, V1, the account-api yaml (POST, Me, parameters), account-internal, account-api.md on idempotency, events.md and topics.json on dead letters. Commands: gh pr view (before and after), git diff, the Maven suite, the code-scanning API, gh pr checks, /code-review high, git status and rev-parse (before and after).
+- Converged: no FIXED item, so no further round.
 <!-- SECTION:NOTES:END -->
