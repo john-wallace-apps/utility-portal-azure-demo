@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05T05:34:56Z'
-updated_date: '2026-12-06 02:31'
+updated_date: '2026-12-06 02:41'
 labels:
   - sun
 dependencies:
@@ -115,4 +115,39 @@ Guards proven by deletion: (1) the code==0 check before archive; (2) the ifMatch
 2026-12-05 21:33 (Data, nisource-interview-ad): took the lane from nisource-interview-3a; NIS-20 In Progress, plan v1 written, counsel convened (core four + Operator + Compliance and security).
 - Platform (nisource-interview-7a) AGREES: NIS-20 edits docker-compose.yml (payment-watcher service, sftp in profile data, landing volume, Azurite env), a new tools/dev/drop-file.sh and a README section. Its asks: drop-file.sh tested with /bin/bash (macOS bash 3.2, the CI tools job); payment-watcher stays off the gateway (a worker, no health route). Sequencing: Platform's NIS-48 (drop the processor's gateway health route) touches the payment-processor compose service; Platform rebases if NIS-20 lands first.
 - Services told (NIS-14, shared outbox module): NIS-20 edits payment-processor pom.xml and PaymentFileJob.java, and does not touch ProcessorConfig.java or OutboxRelay.java.
+
+## Senior Counsel — plan (2026-12-05 21:45)
+**Seats:** Investigator; core four; Operator (Container Apps job, Azure storage auth); Compliance and security (credentials, managed identity). Reports are in docs/evidence/NIS-20/counsel/ (they ride the PR). Every seat is the proper agent type; the worktree was untouched apart from the report files.
+**Facts:**
+- No FileSource interface exists (only the PaymentFile record and LocalFileSource).
+- The watcher (uid 10001) cannot delete files from the atmoz SFTP inbox (1001:100, mode 755). Plan step 5 fails as written.
+- payment-processor is a flagged path (card-review §1), so the card was never unflagged.
+- The image healthcheck curls :8080, so the watcher service needs `healthcheck: disable`.
+- Docker has 4.11 GB, and profile `all` already reserves about 3.5 GB.
+**Spike (mine, docs/evidence/NIS-20/counsel/rclone-spike.md):**
+- `rclone serve sftp` over Azurite lands a put as an inbox blob. A slow put shows no blob until it is complete.
+- An ABORTED put commits a partial blob under the final name.
+- Put to `.NAME.part`, then rename, works.
+**Agreement:** the core is sound. One decider (the final exit code after the second drain), the archive is a copy of the exact processed bytes, the delete is ETag-conditional, and the watcher runs as a mode of the same image. The job must NOT create containers: Bicep (NIS-25) owns them, and creating them would need account-wide rights (Operator, Architect, Pragmatist). Keep the 4 guard proofs. Slope CLEAN.
+**Splits:**
+- FACT (spike, settled): where landing lives. The Architect's re-frame, rclone as the SFTP server onto Azurite, removes the landing loop, the settle timer, the permission problem and the symlink-secrets path (Security #1). It matches Azure Blob SFTP. The Pragmatist, Operator and User advocate instead fix permissions in compose (user 1001:100). Security rejects running the watcher as the SFTP user. The spike shows rclone works.
+- **SAFETY (class 3), Risk R1:** a stalled or aborted upload can leave a partial file under the final name (now proven for rclone; Risk argues the same for atmoz). A partial run then makes the full re-drop a duplicate run, so the remaining rows never post. Fix in the card: drop-file.sh puts `.PAY-….csv.part` and renames; the watcher takes only names matching FILE_NAME. NIS-29: Event Grid is filtered to `payments-inbox/blobs/PAY-*.csv`.
+**Recommendation (plan v2):**
+1. Replace the atmoz sftp service with rclone serve sftp onto Azurite (Platform's compose: agreement needed). Delete the landing loop and PAYMENT_LANDING_DIR.
+2. `.part`+rename in drop-file.sh, plus the FILE_NAME filter in the watcher (guard).
+3. ONE fetch-run-archive method used by the job and the watcher. The blob read returns file+ETag; the ETag stays out of PaymentFile.
+4. The job never creates containers; the watcher creates them only on a connection string (local).
+5. Exactly one storage credential branch, else fail at start; log the mode only (Security #2). AZURE_CLIENT_ID goes in the README env table (Operator).
+6. Names that fail FILE_NAME are logged by length only (Security #3, Risk R3).
+7. drop-file.sh: expect-driven (no sshpass here), no host-key prompt for localhost, a name check before the put, and it waits up to 60 s for the watcher's outcome line, then prints ARCHIVED / LEFT IN INBOX / NO OUTCOME. PAYMENT_WATCH_INTERVAL=2s in compose. The watcher logs one outcome line per blob.
+8. Compose watcher: healthcheck disabled, mem 256m, profiles all/data, off the gateway.
+9. README: a re-run means a new file date (generate.mjs); a re-drop is a duplicate run by contract. A copy between archive and delete can leave a second archive copy, which is harmless.
+**Dropped:**
+- The stop flag (a mid-file stop is a crash, and resume handles it).
+- A skip list (bad names get a gap card instead).
+- The Azure BOM in services/pom.xml (Services' shared file, one user today; it goes in the processor pom).
+- user 1001:100 (made moot by rclone).
+**Cross-lane:** NIS-25 lines to Platform (HNS for Blob SFTP, both containers in Bicep, Blob Data Contributor scoped to the two containers, AZURE_CLIENT_ID on the job, blob soft delete). NIS-29 lines on its card. Gap card: bad-name files are retried every poll and never shown to the clerk.
+**Mechanism:** none new. The Investigator's live permission check caught it.
+changed: landing moves out of Java into rclone; the partial-file guard is added; the job doesn't create containers. became: plan v2 (on John's word). counsel paid: yes (a class-3 path and a broken step found before code).
 <!-- SECTION:NOTES:END -->
