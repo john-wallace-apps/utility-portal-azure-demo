@@ -3,11 +3,11 @@ id: NIS-48
 title: >-
   Payment processor is a job: drop its gateway health route, direct port and
   README lines
-status: Platform
+status: In Progress
 assignee:
   - platform
 created_date: '2026-12-05 22:09'
-updated_date: '2026-12-06 05:06'
+updated_date: '2026-12-06 05:10'
 labels:
   - sat
 dependencies:
