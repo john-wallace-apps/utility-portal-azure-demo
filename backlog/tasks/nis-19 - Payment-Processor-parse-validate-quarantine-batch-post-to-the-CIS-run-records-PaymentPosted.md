@@ -3,11 +3,11 @@ id: NIS-19
 title: >-
   Payment Processor: parse, validate, quarantine, batch-post to the CIS, run
   records, PaymentPosted
-status: In Progress
+status: Done
 assignee:
   - data
 created_date: '2026-12-05T05:34:56Z'
-updated_date: '2026-12-06 01:40'
+updated_date: '2026-12-06 01:45'
 labels:
   - sat
 dependencies:
@@ -30,11 +30,11 @@ Architecture §3.2. `processFile(path)` streams the CSV, validates each row agai
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The 1,845-row sample yields 1,842 posted and 3 quarantined with the right reason codes
-- [ ] #2 Re-dropping the same file is reported as a duplicate run and posts nothing (test)
-- [ ] #3 A crash mid-file, then a rerun, posts every row exactly once (test)
-- [ ] #4 rows_posted + rows_quarantined = rows_total for every finished run (constraint and test)
-- [ ] #5 A bad header rejects the whole file and posts nothing
+- [x] #1 The 1,845-row sample yields 1,842 posted and 3 quarantined with the right reason codes
+- [x] #2 Re-dropping the same file is reported as a duplicate run and posts nothing (test)
+- [x] #3 A crash mid-file, then a rerun, posts every row exactly once (test)
+- [x] #4 rows_posted + rows_quarantined = rows_total for every finished run (constraint and test)
+- [x] #5 A bad header rejects the whole file and posts nothing
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -291,4 +291,33 @@ counsel paid: yes. The changed-file resume (Risk F1) and the stranded-chunk bran
 2026-12-05 (John, verbatim, to "Dismiss alert #9 (you, or me on your word), or should I switch RunIds to SHA-256?"): "1. yes (you take it)"
 - CodeQL #9 dismissed as a false positive (the reason above). 0 open alerts on refs/pull/17/merge; the CodeQL check passes.
 - The PR then conflicted with main (docs/journal.md only, append-only; both sides kept) at 4597721. Suite 51/0. Review round 3 (the last without John's word) is running on 08957e6..4597721.
+
+## Review dispositions — round 3 (08957e6..4597721)
+- No FIX NOW, no findings in scope; converged (3, then 0, then 0). The range is a main merge; NIS-19's only change is the journal resolution (both sides kept). No code or config changed, and the net diff against main is unchanged. Suite 51/0. CodeQL 0 open; CI green.
+- Inner items 1-4 sit in NIS-11 and NIS-44 portal code that merged through PRs #18 and #19: ROUTED to UI (endless polling on a 4xx is the one worth a look).
+- examined: the card; the reviewer and process docs; the merge's --cc and --remerge-diff; journal and KB at HEAD; the PR body; the surefire reports. Commands: gh pr view/checks, git log/diff/show, the net-diff comparison, a marker grep, the Maven suite, the CodeQL APIs, /code-review high, git status.
+
+## Closing note (2026-12-05, Data, nisource-interview-3a)
+Shipped in PR #17, squash-merged as f2572bc at reviewed head 4597721.
+- What shipped: services/payment-processor as a run-once job.
+  - The stage-1 parser (business date pinned to the run's start).
+  - The run service: run id = v5(name + SHA-256); duplicate run, resume and changed-file rules; per-chunk transactions; counts at finish.
+  - The CIS client: ServiceTokens, ISO dates, 5xx retried; a 4xx or mismatched result fails the run and leaves it RUNNING.
+  - Deterministic payment.posted.v1 through an outbox, and a payment-agnostic relay.
+  - PaymentFileJob: exit 0 or 1, one summary line. The module README.
+  - Compose: profile `job`.
+- Tests: 51/0. Guards proven by planting: 13 (11, plus 2 from review round 1). Driven twice on the Data lane stack with the real Mock CIS, Keycloak and Kafka: 1842/3, 171306.18, Jordan 0.00, duplicate re-drop, REJECTED, clean 60/0.
+- Checks: CI green; CodeQL #9 dismissed as a false positive on John's word.
+- Size: planned L -> actual 907 code / 123 comment / 851 test (card-size, including prove-guards.py, pom and compose).
+- Review: 3 rounds by the typed reviewer.
+  - Round 1: F1-F3 FIX NOW (job profile, ISO dates, proof restore), plus F6-F8 FIXED.
+  - Round 2: clean; 2 GAPs (untested quiet ProducerListener; README `--build`).
+  - Round 3: clean.
+- Open for John (non-blocking): the counsel's 422 VALUE split. Built as the Architect's option: fail the run, leave it RUNNING.
+- Follow-ons:
+  - NIS-20: blob source and archive, for the job too.
+  - NIS-14: lifts the outbox relay into a shared module, with Data's go-ahead.
+  - NIS-43: contract wording (gated).
+  - NIS-37: amount_posted width (gated).
+  - Platform: topic init, root README and port, Azure auth notes.
 <!-- SECTION:NOTES:END -->
