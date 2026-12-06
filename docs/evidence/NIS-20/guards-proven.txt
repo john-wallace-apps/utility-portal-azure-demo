@@ -1,0 +1,5 @@
+PROVEN       archive only on a final exit 0  (InboxRunTest.aCisRefusalIsExitOneAndTheBlobStaysInTheInboxUnarchived fails)
+PROVEN       the inbox delete is ETag-conditional  (InboxRunTest.aBlobReplacedAfterItWasReadIsNotDeleted fails)
+PROVEN       the watcher takes only FILE_NAME names (no .part upload)  (PaymentWatcherTest.theWatcherRunsOnlyPaymentFileNames_neverAPartUploadOrAnotherName fails)
+PROVEN       the archive never overwrites  (InboxRunTest.anArchiveNeverOverwritesAnEarlierArchiveCopy fails)
+git status: clean

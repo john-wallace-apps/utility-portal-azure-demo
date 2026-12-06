@@ -33,6 +33,8 @@ during implementation; group by topic.
   `/var/lib/kafka/data` alone stays empty and topics vanish on recreate (NIS-2 review).
 - atmoz/sftp: a named volume on the user's upload dir arrives owned by root; a script in
   `/etc/sftp.d/` runs at start and can `chown` it.
+  *Superseded by rclone (NIS-20): the local SFTP server is now `rclone serve sftp` onto Azurite, with no
+  volume or chown.*
 - Vite reads `.env` from its own root; `envDir: '../..'` points the portal at the repo-root `.env`.
 - Compose: values exported in the shell beat `--env-file`; `lane-stack.sh` unsets the stack's
   variables before calling compose.
@@ -305,3 +307,22 @@ during implementation; group by topic.
   placeholders substituted (never committed), and delete it afterwards. Check the worktree's `.env` has every key
   first: a worktree bootstrapped before a key existed silently substitutes an empty secret.
 
+## Data: payment file ingress (NIS-20)
+
+- **An aborted SFTP upload commits a partial blob under its final name.** This holds for rclone's
+  `serve sftp` (measured: a killed client left 32 KB of 116 KB), and an upload closed early is all
+  committed. Guard: upload as `.NAME.part`, rename when complete, and have the processor take only
+  `PAY-YYYYMMDD.csv` names. NIS-29's Event Grid filter needs the same name rule.
+- **expect: a one-line `expect { pat {} timeout {exit 1} }` is ONE literal pattern.** A single braced
+  argument is read as a pattern list only if it spans lines. Each step then silently waits out its
+  timeout, and the failure branches never run. Write multi-line blocks.
+- macOS has no `sshpass`, and its curl has no sftp. `/usr/bin/expect`, with the password passed through
+  the environment (`$env(X)`), drives `sftp` without putting it on a command line.
+- A `nc -z` healthcheck on an SSH server is a half-open login that rclone logs at ERROR every probe. Use
+  `start_interval: 2s` with a long `interval`.
+- Docker Desktop port forwarding on this Mac can add seconds per round trip under load (5–7 s first byte
+  on every forwarded port, 2026-12-05), while inside the network the reply is instant. Time it from inside
+  (`docker exec … nc <svc> <port>`) before blaming the service.
+- Azure SDK: pin `azure-storage-blob`/`azure-identity` at the azure-sdk-bom's versions rather than importing
+  the BOM, so Boot keeps managing Jackson, Netty and Reactor. `BlobServiceClientBuilder` logs "Invalid
+  connection string." at ERROR (without the value) before throwing.

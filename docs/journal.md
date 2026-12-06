@@ -292,3 +292,11 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
 
 ## 2026-12-05 21:29 ET · NIS-45 (lanes.md: Services row gets service-security and test-support)
 - Platform (nisource-interview-7a, picked up from 6a). Added services/service-security/ and services/test-support/ to the Services row; also services/db-schema-tests/ (NIS-6, Data) to the Data row, found unowned while planning; and the Maven wrapper and .dockerignore to the Services shared clause (counsel: Architect).
+
+## 2026-12-05 21:27 ET · NIS-20 (payment-file ingress: SFTP → blob inbox → watcher → archive, and the Azure job's blob source) · Data, nisource-interview-ad
+- Picked up Data from nisource-interview-3a. Re-rated the card to counsel yes and flagged, because the scope note added the Azure job's blob read and archive.
+- Counsel (all seven): the Investigator found the watcher could not delete files from atmoz's inbox, which is owned by another uid. Risk found the class-3 partial-upload path. Security found a symlink-to-secrets path in a Java landing loop. The Architect proposed rclone serving SFTP onto Azurite. My spike: rclone works, but an aborted put still commits a partial blob. Plan v2 (John: "1. yes 2. yes"): rclone, plus `.part`-then-rename and the FILE_NAME filter.
+- Built PaymentPass (the job's logic, unchanged) and InboxRun (fetch, run, archive on 0), plus a watcher mode and BlobConfig with exactly one credential. 62 tests; 4 guards proven by deletion.
+- Driven on upd-data: archive, duplicate run, aborted upload ignored, CIS down → LEFT IN INBOX → archived when it is back.
+- Found: expect one-line blocks are one literal pattern (60 s stalls). Docker Desktop port forwarding was 5–7 s per round trip under load. rclone's healthcheck log noise.
+
