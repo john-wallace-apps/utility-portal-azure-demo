@@ -350,6 +350,11 @@ during implementation; group by topic.
   azure-core-http-jdk-httpclient (java.net.http): no Netty in the image.*
 - Log a storage failure as `BlobStorageException status=<n> code=<ErrorCode>` (BlobInbox.describe), never
   the exception's message: it quotes the request URL, which can carry a SAS token (NIS-52).
+  *Corrected (NIS-61): the message carries the service's raw error response (`RequestId:…`, time,
+  detail), not the URL; still never logged. The SDK wraps transport and identity failures in a plain
+  RuntimeException (`RuntimeException <- IOException`, `<- ClientAuthenticationException`), so describe
+  walks the cause chain. On a token failure the SDK's own logger (com.azure.*) prints the credential's
+  message itself; that is outside our code.*
 
 
 ## Services: service requests, outbox and consumers (NIS-14)

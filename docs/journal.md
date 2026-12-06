@@ -331,3 +331,8 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
 - Dropped payment-processor from the gateway health route, with a test that it is now 404. Against the old template that test gets 502, so it bites. Offset 13 in ports.sh is now reserved, never reused (the file's never-renumber rule).
 - Found: test-gateway's GATEWAY_TEMPLATES needs every file of the templates dir (api-cors.inc too); missing one, nginx exits and the script shows only "No public port '80/tcp'".
 - Gap found at pickup: no card holds "compose creates the Kafka topics" (NIS-19 and NIS-14 both routed it to Platform); asked John.
+
+## 2026-12-06 00:50 ET · NIS-61 (payment-processor: identity and transport failures in a blob fetch) · Data, nisource-interview-ad
+- A follow-on from NIS-52's review (John: "1 yes"). fetch now catches every RuntimeException, so transport and identity failures become an IOException and the pass still drains and logs its summary. describe walks the cause chain and gives the status of any HttpResponseException.
+- Found with no-network fakes (a failing HttpClient or TokenCredential): the SDK wraps both in a plain RuntimeException, and its own logger prints a credential failure's message. Plant 2 confirmed the exception message is the service's `RequestId` error body, not a URL.
+
