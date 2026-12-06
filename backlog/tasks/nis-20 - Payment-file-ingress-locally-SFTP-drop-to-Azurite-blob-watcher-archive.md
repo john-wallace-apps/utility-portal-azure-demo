@@ -150,4 +150,12 @@ Guards proven by deletion: (1) the code==0 check before archive; (2) the ifMatch
 **Cross-lane:** NIS-25 lines to Platform (HNS for Blob SFTP, both containers in Bicep, Blob Data Contributor scoped to the two containers, AZURE_CLIENT_ID on the job, blob soft delete). NIS-29 lines on its card. Gap card: bad-name files are retried every poll and never shown to the clerk.
 **Mechanism:** none new. The Investigator's live permission check caught it.
 changed: landing moves out of Java into rclone; the partial-file guard is added; the job doesn't create containers. became: plan v2 (on John's word). counsel paid: yes (a class-3 path and a broken step found before code).
+
+2026-12-05 21:44 (Data): Platform (nisource-interview-7a) AGREES, if John agrees, to replacing the atmoz/sftp compose service with rclone serve sftp onto Azurite. Its conditions:
+- keep the SFTP_PORT name (ports.sh offset 23);
+- pin the rclone image tag (1.69);
+- keep the service off the gateway;
+- the KB is append-only: add a "superseded by rclone (NIS-20)" note under knowledge-base.md:34 rather than deleting.
+Nothing of Platform's uses the sftp-inbox volume or chown-inbox.sh. Platform has put the NIS-25 lines (a)–(f) on NIS-25 (43dd61f).
+WAITING ON JOHN: plan v2 (rclone re-frame) and the class-3 partial-upload fix in this card (both recommended yes). No code until he answers.
 <!-- SECTION:NOTES:END -->
