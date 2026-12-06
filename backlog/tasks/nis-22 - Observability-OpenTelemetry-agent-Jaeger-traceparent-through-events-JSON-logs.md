@@ -3,11 +3,11 @@ id: NIS-22
 title: >-
   Observability: OpenTelemetry agent, Jaeger, traceparent through events, JSON
   logs
-status: In Progress
+status: Done
 assignee:
   - platform
 created_date: '2026-12-05T05:34:57Z'
-updated_date: '2026-12-06 17:47'
+updated_date: '2026-12-06 17:48'
 labels:
   - sun
 dependencies:
@@ -28,9 +28,9 @@ One trace from the portal's request through the Account Service, Kafka, the Mock
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A move request shows as one trace in Jaeger across all services
-- [ ] #2 Logs are JSON with trace_id and no customer data
-- [ ] #3 Switching the exporter to Application Insights is configuration only
+- [x] #1 A move request shows as one trace in Jaeger across all services
+- [x] #2 Logs are JSON with trace_id and no customer data
+- [x] #3 Switching the exporter to Application Insights is configuration only
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -137,4 +137,11 @@ DRIVE (platform lane stack from wt/NIS-22, fresh: lane-stack down --wipe, up -> 
 - F7 payment events' synthetic parent span ids: DROPPED — the reviewer's reason: NOT DOING asserts no payment trace; same pattern as the routed ResultEvents gap.
 - CodeQL: no open alerts on refs/pull/40/merge at review; java-kotlin and the services job pending then; re-read at the merge gate.
 - examined: reviewer.md, code-review.md, card-review.md, nis-implement §3, the card (plan, counsel, notes), the full code diff (docker-compose.yml, services/Dockerfile, both poms, Trace.java, TraceTest.java, OutboxRelay.java in full, OutboxRelayTraceTest.java), the ServiceRequests caller and account-service MessagingConfig, the docs diff (ADR-010, architecture §4/§6, knowledge base, journal), the contracts' traceparent lines, PR #31's env; commands: git diff --stat and full diff, gh pr view 40, gh pr checks 40, the CodeQL alerts API, the four-module mvn test (3/102/78/68 green), the Maven Central sha256 fetch, gh pr diff 31 | grep OTEL_, greps for callers, MDC, query parameters and secret-shaped strings, git status (clean).
+
+CLOSING (Platform, 4b). Shipped in PR #40 (squash 0bd27f7): the OTel Java agent 2.34.0 in every service image (pinned sha256; settings from env); compose exports OTLP gRPC to Jaeger with tracecontext only, no metrics/log export, no scheduling spans, and Spring Boot logstash JSON logs (trace_id/span_id); the outbox relay sends each event under its own traceparent (Scope per row) and drains under an unsampled parent, a row without one starts a fresh trace; Trace.java takes the correlation id from the agent's span; memory 384m (watcher 320m); ADR-010; architecture §4 and §6 (the one settings list).
+ACs: #1 driven for account-service and mock-cis (35-span move trace, every hop); the notification worker joins when NIS-18 gives it a consumer (NOT DOING). #2 driven: logs and spans, 0 customer-data hits. #3 by design (the image reads endpoint and protocol from env only); proven live on NIS-30 (Deploy), not here.
+Size: planned M -> actual 94 code / 37 comment / 137 test / prose (ADR, architecture, knowledge base, journal, counsel reports).
+Review: 1 round, clean (0 FIX NOW); 3 GAPs, 1 routed to Deploy (agent defaults before NIS-30), 3 dropped. Counsel convened; John approved the re-plan.
+Checks: CI success, CodeQL success, 0 open alerts on refs/pull/40/merge at 652d722.
+Routed gaps: mock-cis AutoConfirm roots (Services), payment-run roots (Data, NIS-63), the result event's derived span id (Services), account-api.md:43 response traceparent drift (Services).
 <!-- SECTION:NOTES:END -->
