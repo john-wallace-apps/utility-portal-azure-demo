@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05T05:34:51Z'
-updated_date: '2026-12-06 00:42'
+updated_date: '2026-12-06 00:48'
 labels:
   - sun
 dependencies:
@@ -176,4 +176,13 @@ counsel paid: pending (filled at Done)
 2026-12-05 16:31 (UI / nisource-interview-77): John, answering "Build NIS-44 (portal query defaults) first, then NIS-11 on top of it?": "1. yes". NIS-11 goes back to the UI queue; NIS-44 is now In Progress. The worktree wt/NIS-11 (branch NIS-11-request-status) is kept: it holds the counsel reports (untracked) and no code. Next on this card: rebase on main after NIS-44 merges, revise the plan to the counsel's changes (QueryPanel with a not-found option, a self-healing poll, derived labels, three strings), then build. No second counsel: John has decided the change.
 
 Correction (2026-12-05 19:29, UI / nisource-interview-77): the previous note's time "16:31" was a guess. It was written at 19:28 ET.
+
+2026-12-05 19:48 (UI / nisource-interview-77): built and driven; PR #19 at 881d2a8. Size so far: 195 code / 28 comment / 212 test (band M).
+Driven at ui.localhost:5184 on MSW, signed in as jordan (NIS-21's realm, throwaway Keycloak, now removed):
+- In progress matches the artboard.
+- A confirmed response served mid-page (window.fetch patched) arrived on the next poll at +757 ms; the timeline advanced with no reload; no further poll in 7 s.
+- Rejected shows the reason once, with no CHANGE OR CANCEL.
+- SR-00000 (404) shows the not-found notice at once.
+Screenshots are in docs/evidence/NIS-11/. Guards checked: removing the poll stop fails AC2's test, and removing refetchInterval fails two tests.
+Next: independent review.
 <!-- SECTION:NOTES:END -->
