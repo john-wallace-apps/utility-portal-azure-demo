@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-06 02:33'
-updated_date: '2026-12-06 15:24'
+updated_date: '2026-12-06 15:29'
 labels:
   - sun
 dependencies:
@@ -130,4 +130,15 @@ Reviewer: the `reviewer` agent type. Verdict: 3 FIX NOW, none never-exempt.
 - F8 (a rejected tile shows no time): DROPPED. The reviewer's reason: the plan asked for dashes, and the time is in the table below.
 - CodeQL: [] open on refs/pull/35/merge. analyze (javascript-typescript) passed; java-kotlin pending when read.
 - examined: the full diff (19 files); oidcClient.ts, useSession.ts, SignInPage.tsx, api/client.ts callers, PaymentRunsPage.tsx, RequestStatusPage.test.tsx, the generated schema.ts (FinalBill), the oidc-client-ts 3.5.0 dist (signinSilent, exchangeRefreshToken, getMetadata, fetchWithTimeout); reviewer.md, code-review.md, card-review.md, nis-implement §3, the card. Commands: gh pr view, gh pr checks, the CodeQL API, git diff, vitest 261/261, tsc, guard deletions and probes in the scratch clone nis49, /code-review high.
+
+## Review dispositions — round 2 (6b09034..2844aa8)
+Verdict: no new FIX NOW, none never-exempt. Round 1 F1 and F3 confirmed fixed, each proven by deletion by the reviewer. Round 1 F2 (AC #3) still OPEN and blocks the merge.
+- R2-1 (`requestTimeoutInSeconds` bounds every library request, including the sign-in code exchange, not only renewal's discovery as the comment says): GAP. If we do nothing: a token exchange slower than 10 s fails sign-in once (the callback page offers Try again), and the comment understates the setting's reach.
+- R2-2 (re-raise of round 1 F4, the latch): DROPPED. The reviewer's reason: same outcome as the recorded GAP, only bounded now; no security impact.
+- R2-3 (a renewal after a reload can take about 20 s, discovery plus POST): DROPPED. The reviewer's reason: bounded, which is A1's ask; misleads no one.
+- R2-4 (the 503 control has about 0.45 s of margin on real timers): GAP. If we do nothing: an occasional red portal CI run that a rerun clears.
+- R2-5 (the A1 test checks the mock's settings, not real behaviour): DROPPED. The reviewer's reason: follows the file's pattern, and round 1 probed the real library.
+- CodeQL: [] open on refs/pull/35/merge (analysis on merge a192711 covers 2844aa8). Checks green except services pending when read.
+- examined: the full delta; oidcClient.ts in full; ops/queries.ts, requests/queries.ts, test/renderApp.tsx, SignInPage.tsx; every requestTimeoutInSeconds use in the oidc-client-ts dist; architecture.md:92; the process docs; the card. Commands: gh pr view and checks, the CodeQL API, git diff and log, vitest 263/263, tsc, two guard deletions in the scratch clone nis49r2, /code-review high.
+2026-12-06 10:29 ET (UI / nisource-interview-59): still waiting on John for the main-stack wipe (AC #3); nothing else open.
 <!-- SECTION:NOTES:END -->
