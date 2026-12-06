@@ -1,11 +1,11 @@
 ---
 id: NIS-11
 title: 'Request status page: live timeline, rejection reason, support reference'
-status: In Progress
+status: Done
 assignee:
   - ui
 created_date: '2026-12-05T05:34:51Z'
-updated_date: '2026-12-06 00:54'
+updated_date: '2026-12-06 00:55'
 labels:
   - sun
 dependencies:
@@ -25,10 +25,10 @@ The status timeline from the design, driven by `GET /api/service-requests/{id}`:
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Timeline advances without a reload as status changes (MSW-driven test)
-- [ ] #2 Polling stops at a final status
-- [ ] #3 Rejected requests show the reason text
-- [ ] #4 Screenshot in the PR
+- [x] #1 Timeline advances without a reload as status changes (MSW-driven test)
+- [x] #2 Polling stops at a final status
+- [x] #3 Rejected requests show the reason text
+- [x] #4 Screenshot in the PR
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -193,4 +193,10 @@ Reviewer: the `reviewer` agent type. It found no FIX NOW and re-ran both poll gu
 - CodeQL: configured; 0 open alerts on refs/pull/19/merge.
 - Checks: CI green at 881d2a8.
 - examined: "reviewer.md, code-review.md, card-review.md, nis-implement §3, the card (plan revisions 1-2, counsel, drive note), the full apps/ diff plus journal and knowledge-base hunks, generated schema.ts (ServiceRequest, Rejection, FinalBill, details), api/client.ts, docs/contracts/*, architecture.md §3.1, two screenshots. Commands: gh pr view 19, git diff, code-scanning alerts, gh pr checks 19; in a scratch clone npm test (192 passed), tsc -b, two guard mutations and one pollInterval probe; /code-review high; secret, log and localhost greps. Range origin/main...881d2a8, 21 files, +688/-11. The artboard was not readable from the repo, so it relied on the screenshots."
+
+2026-12-05 19:55 (UI / nisource-interview-77): Done. PR #19, squash 0b50463.
+Shipped: the status page at /requests/:id. It polls every 3 s while open (pollInterval), stops at Confirmed or Rejected, and keeps polling through a failed poll while shown. The timeline is derived from the contract's four steps plus the design's "Waiting for confirmation" row. The rejection reason shows once, as received. The full trace id is the support reference. Details cover Move, Start and Stop. QueryPanel gained `notFound`. Built on NIS-44 (PR #18) per John's "1. yes".
+Size: planned M -> actual 195 code / 28 comment / 212 test / prose (journal, knowledge base, counsel reports) excluded
+Review: one round, no FIX NOW; one GAP (a 404 mid-view keeps polling). CI green; CodeQL 0 alerts.
+counsel paid: the Architect's re-frame (NIS-44 first) removed a second refetch-failure policy and made the 404 immediate; the Investigator's retry finding mattered in the build; the derived labels and the three strings shipped as recommended.
 <!-- SECTION:NOTES:END -->
