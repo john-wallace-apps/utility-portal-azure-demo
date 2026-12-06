@@ -9,8 +9,9 @@
 //   line here (NIS-17, NIS-18; NIS-60 for the Kafka sign-in).
 // - Ingress: account-service and mock-cis are external (John 2026-12-06: APIM Consumption cannot reach
 //   internal-only apps); the guard is each service's own JWT audience and role check (ADR-009).
-// - Images: a placeholder until azd deploy (or NIS-28) puts the real one in; on re-provision the deployed
-//   image is kept (the *Exists params).
+// - Images: a placeholder until azd deploy (or NIS-28) puts the real one in. On re-provision the three apps keep
+//   their deployed image (azd's *Exists params). The JOB does not: its image is the PAYMENT_PROCESSOR_IMAGE param,
+//   and an empty value puts the placeholder back (NIS-28 is its one writer; see infra/README.md).
 
 param environmentName string
 param location string
