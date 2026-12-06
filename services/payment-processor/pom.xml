@@ -28,8 +28,10 @@
       <artifactId>spring-boot-starter-jdbc</artifactId>
     </dependency>
     <dependency>
-      <groupId>org.springframework.kafka</groupId>
-      <artifactId>spring-kafka</artifactId>
+      <!-- The outbox relay and the quiet producer listener (NIS-14 lifted them here); brings spring-kafka. -->
+      <groupId>com.demoutility</groupId>
+      <artifactId>messaging</artifactId>
+      <version>${project.version}</version>
     </dependency>
     <dependency>
       <groupId>org.flywaydb</groupId>

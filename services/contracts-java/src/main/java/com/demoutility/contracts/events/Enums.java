@@ -7,6 +7,18 @@ package com.demoutility.contracts.events;
 public final class Enums {
   public enum RequestType { START, STOP, MOVE }
 
+  /**
+   * A service request's status, in timeline order (account-api RequestStatus, database.md's check).
+   * CONFIRMED and REJECTED are the decided (closed) statuses; a decided request never changes again.
+   */
+  public enum RequestStatus {
+    SUBMITTED, CHECKED, SENT_TO_BILLING, CONFIRMED, REJECTED;
+
+    public boolean decided() {
+      return this == CONFIRMED || this == REJECTED;
+    }
+  }
+
   public enum FinalReading { REMOTE, ON_SITE }
 
   public enum Delivery { MAIL, EMAIL }

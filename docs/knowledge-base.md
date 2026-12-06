@@ -340,3 +340,25 @@ during implementation; group by topic.
 - Azure SDK: pin `azure-storage-blob`/`azure-identity` at the azure-sdk-bom's versions rather than importing
   the BOM, so Boot keeps managing Jackson, Netty and Reactor. `BlobServiceClientBuilder` logs "Invalid
   connection string." at ERROR (without the value) before throwing.
+
+
+## Services: service requests, outbox and consumers (NIS-14)
+- **Shared Kafka plumbing is `services/messaging`**: `OutboxRelay` (with an optional `Published` hook run in the
+  publish transaction; a hook must be idempotent, because a failed batch rolls back and re-sends rows the broker
+  already acked), `QuietProducerListener` (register it as a bean; Spring's default logs the key and payload on a
+  failed send), `DeadLetters.errorHandler` (3 attempts, then `Topics.deadLetter`; Spring's own default suffix is
+  `.DLT`, which no topic exists for), `TolerantReader.mapper()`. Never copy them into a service.
+- **A query nested in an open ResultSet takes a second pooled connection** when no transaction binds one. Under
+  concurrency (Hikari pool 5) that deadlocks for the 30 s connection timeout and answers 500. Read the row into
+  a record first, then run the next query.
+- **Worktrees share `~/.m2`**: another worktree's `mvn install` replaces your SNAPSHOT of a sibling module.
+  `cannot find symbol` for a class you just added there is this. Build and test with `-pl <module> -am`.
+- **Spring fills `instance` in a ProblemDetail** with the request path when it is null, so two 404s for
+  different paths differ by `instance` only. Compare problems without it.
+- **Idempotency compares canonical bodies**: the validator rebuilds the body from the contract's fields (no
+  defaults applied) and compares JSON trees. Postgres `jsonb` reorders keys, so never compare stored text.
+- **Decided stays decided**: confirmed and rejected event ids differ (type + requestId), so processed_event
+  alone lets a CONFIRMED be followed by a REJECTED. The decision UPDATE is guarded by "status still open" and
+  the account.
+- Proving a guard on `/internal/**` by deleting its matcher proves nothing: the request falls through to
+  `denyAll` and is still 403. Weaken the matcher to `authenticated()` instead.

@@ -50,7 +50,8 @@ Portal polls GET /api/service-requests/{id} for the timeline
 ```
 
 - **Outbox pattern** in the Account Service, so a request is never saved without its event or
-  published without being saved. The relay publishes with the request id as the key.
+  published without being saved. The relay publishes keyed by the account id (events.md), so each account's
+  events, and so each request's, stay in order.
 - **Idempotency:** the portal sends an `Idempotency-Key` header; a repeat POST returns the original
   request. Every consumer de-duplicates on the event id.
 - **Status timeline** maps to the Status screen: SUBMITTED, CHECKED, SENT_TO_BILLING (shown as

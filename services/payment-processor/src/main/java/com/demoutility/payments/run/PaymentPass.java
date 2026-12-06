@@ -1,7 +1,7 @@
 package com.demoutility.payments.run;
 
-import com.demoutility.payments.outbox.OutboxRelay;
-import com.demoutility.payments.outbox.OutboxRelay.Drained;
+import com.demoutility.messaging.OutboxRelay;
+import com.demoutility.messaging.OutboxRelay.Drained;
 import com.demoutility.payments.source.PaymentFile;
 import java.io.IOException;
 import org.slf4j.Logger;

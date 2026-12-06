@@ -19,6 +19,13 @@
       <version>${project.version}</version>
     </dependency>
     <dependency>
+      <!-- The outbox relay, dead-letter handler, quiet producer listener and tolerant reader (NIS-14);
+           brings spring-kafka and contracts-java. -->
+      <groupId>com.demoutility</groupId>
+      <artifactId>messaging</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-jdbc</artifactId>
     </dependency>
@@ -34,6 +41,16 @@
       <groupId>com.demoutility</groupId>
       <artifactId>test-support</artifactId>
       <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.testcontainers</groupId>
+      <artifactId>kafka</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.awaitility</groupId>
+      <artifactId>awaitility</artifactId>
       <scope>test</scope>
     </dependency>
     <dependency>

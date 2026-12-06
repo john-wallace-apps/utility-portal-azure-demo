@@ -27,7 +27,7 @@ class BillingReadsTest extends AccountServiceTest {
 
     @AfterEach
     void clearRequests() throws Exception {
-        exec("DELETE FROM service_request");
+        exec("TRUNCATE account.outbox, account.activity, account.service_request_step, account.service_request CASCADE");
     }
 
     @Test
