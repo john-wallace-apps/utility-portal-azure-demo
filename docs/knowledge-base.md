@@ -38,6 +38,14 @@ during implementation; group by topic.
   has `/mailpit readyz`.
 - apache/kafka writes to `/tmp/kafka-logs` unless `KAFKA_LOG_DIRS` is set: a volume on
   `/var/lib/kafka/data` alone stays empty and topics vanish on recreate (NIS-2 review).
+- Topics (NIS-62): the one-shot `kafka-init` creates the six from `contracts/events/topics.json` and
+  broker auto-create is OFF, so a producer to an unlisted topic times out ("not present in metadata")
+  instead of making a 1-partition topic. A stale volume's narrower topic is raised to 3; a wider one
+  fails kafka-init with a `down --wipe` line. Compose v5's `up --wait` accepts a one-shot that exits 0
+  (`Exited`, exit 0 overall), and a second `up` re-runs it as a no-op.
+- apache/kafka's JRE is jlinked without `jdk.compiler`: `java Foo.java` fails ("Module jdk.compiler not
+  in boot Layer"). `--list-modules | grep compiler` matches `java.compiler`, which is not it. Compile in a
+  JDK stage against `/opt/kafka/libs` (local/kafka/Dockerfile).
 - atmoz/sftp: a named volume on the user's upload dir arrives owned by root; a script in
   `/etc/sftp.d/` runs at start and can `chown` it.
   *Superseded by rclone (NIS-20): the local SFTP server is now `rclone serve sftp` onto Azurite, with no

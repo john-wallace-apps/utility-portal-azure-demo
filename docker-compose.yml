@@ -6,7 +6,7 @@
 # - No container_name anywhere: names come from the compose project, so stacks never collide.
 # - Profiles: each container lists the lanes that need it, plus `all` (the main stack, .env's
 #   COMPOSE_PROFILES=all). ui: nothing (it uses MSW) · data: postgres, kafka, azurite, sftp, keycloak,
-#   mock-cis, payment-watcher (what posting a dropped payment file needs; NIS-59) · services: postgres, kafka, keycloak · platform: everything. The Service Bus emulator is only in
+#   kafka-init, mock-cis, payment-watcher (what posting a dropped payment file needs; NIS-59) · services: postgres, kafka, kafka-init, keycloak · platform: everything. The Service Bus emulator is only in
 #   `servicebus-emulator`, off by default (it needs 8 GB+); locally the worker uses a real Basic
 #   namespace from .env (NIS-33).
 # - Memory: Docker Desktop has 6 GB and 4 CPUs (John, 2026-12-06). Every container has a mem_limit and every JVM a capped heap;
@@ -74,6 +74,8 @@ services:
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
       KAFKA_HEAP_OPTS: -Xms256m -Xmx512m
       KAFKA_LOG_DIRS: /var/lib/kafka/data
+      # events.md: nothing is auto-created. kafka-init (below) creates the six topics from topics.json.
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
     ports: ["127.0.0.1:${KAFKA_PORT:?}:9094"]
     volumes: [kafka-data:/var/lib/kafka/data]
     healthcheck:
@@ -81,6 +83,19 @@ services:
       interval: 5s
       timeout: 3s
       retries: 30
+
+  # NIS-62: one-shot. Creates the topics and their .dlt topics from contracts/events/topics.json (no
+  # topic name is typed here), idempotently, then exits 0. Every Kafka user waits for it to complete.
+  kafka-init:
+    build: ./local/kafka   # the Kafka image plus the compiled local/kafka/CreateTopics.java
+    profiles: [all, platform, data, services]
+    mem_limit: 256m
+    restart: "no"
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    volumes: [./contracts/events/topics.json:/kafka-init/topics.json:ro]
+    depends_on:
+      kafka: { condition: service_healthy }
 
   azurite:
     image: mcr.microsoft.com/azure-storage/azurite:3.38.0
@@ -225,6 +240,7 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       kafka: { condition: service_healthy }
+      kafka-init: { condition: service_completed_successfully }
 
   mock-cis:
     <<: *service
@@ -274,6 +290,8 @@ services:
       CIS_CLIENT_ID: payment-processor
       CIS_CLIENT_SECRET: ${PAYMENT_PROCESSOR_CLIENT_SECRET:-local-only-payment-processor}
       PAYMENT_FILE: ${PAYMENT_FILE:-}
+    depends_on:
+      kafka-init: { condition: service_completed_successfully }
 
   # NIS-20: the same image as the job, run as the local WATCHER (ADR-003: no Logic Apps runtime
   # locally). It polls payments-inbox every 2s and runs each PAY-YYYYMMDD.csv blob through the same
@@ -308,6 +326,7 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       azurite: { condition: service_healthy }
+      kafka-init: { condition: service_completed_successfully }
 
   # Optional, off by default: the emulator alone wants 8 GB+ (more than Docker has here).
   servicebus-emulator:
