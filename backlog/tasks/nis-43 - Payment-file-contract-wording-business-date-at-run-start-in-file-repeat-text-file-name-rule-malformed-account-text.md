@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05 20:26'
-updated_date: '2026-12-06 16:59'
+updated_date: '2026-12-06 17:04'
 labels:
   - later-ok
 dependencies: []
@@ -147,4 +147,13 @@ No FIX NOW. Never-exempt: none reachable (no posting, auth, secret or customer-d
 - Inner 5 BAD_DATE text omits pre-1900 dates: GAP, pre-existing; a text change is a contract card. If we do nothing: ops reads "missing, malformed or in the future" on a 1899 date, rare and harmless.
 - CodeQL: java-kotlin and javascript-typescript analysed; open alerts on refs/pull/39/merge: 0. CI at 3eeec30: green.
 - examined (reviewer's list): the full diff; PaymentRunService, PaymentFileParser, PaymentPass, InboxRun, PaymentWatcher (pollOnce); database.md:81,94; the card; reviewer.md, code-review.md, card-review.md, nis-implement §3; gh pr view x2, git diff/log/grep, vitest 263 passed, Maven 2 contract tests passed, scratch-clone plant (red), gh pr checks, CodeQL alerts API (0), /code-review high (6 nits or pre-existing).
+
+## Review dispositions — round 2 (3eeec30..5622793, the rebase onto main after NIS-58's journal entry conflicted), reviewer agent type
+No FIX NOW. The range-diff differs only in journal context; the PR diff outside the journal is identical to round 1's apart from one index line. Main's only nearby change is NIS-58's application.yml (+4), which does not touch the contract's claims.
+- F1 BAD_DATE text says "in the future" while the rule is "after the run's business date": GAP. If we do nothing: a row dated the day after a pre-midnight run start reads "in the future" on a day when that date is today. A text change is a contract card plus a UI restatement. The behaviour was the same before this card; only the contract now names it.
+- F2 a DUPLICATE with a null `original` leaves detail empty: DROPPED, the reviewer's reason (cis-internal.openapi.yaml:153-154 allows only runId to be null; the mock CIS never returns a null original).
+- F3 README:26 opens with "Re-run with the same bytes" before the bad-name way out: DROPPED, the reviewer's reason (the way out is in the same cell; a re-run is refused harmlessly).
+- Inner repeats of round-1 F1, F2 and inner 3: already dispositioned, not re-raised.
+- CodeQL: 0 open alerts on refs/pull/39/merge. CI at 5622793: green (polled 12:04).
+- examined (reviewer's list): reviewer.md, code-review.md, card-review.md, the card, PaymentRunServiceFileNameTest, prove-guards.sh, PaymentRunService:160-221, cis-internal.openapi.yaml:150-191, mock-cis PaymentBatchService:100-118, payment-file.md, display.ts:208, the README, journal and KB diffs, NIS-58's payment-processor changes; gh pr view, git range-diff, patch comparison, git diff over adjacent paths, conflict-marker grep, vitest 263 passed, Maven 2 passed, git status clean, CodeQL API, gh pr checks, /code-review high.
 <!-- SECTION:NOTES:END -->
