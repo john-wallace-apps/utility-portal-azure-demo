@@ -7,7 +7,7 @@ status: Deploy
 assignee:
   - deploy
 created_date: '2026-12-05T05:35:02Z'
-updated_date: '2026-12-06 16:45'
+updated_date: '2026-12-06 17:29'
 labels:
   - mon
 dependencies:
@@ -58,4 +58,9 @@ Prove it on Azure with evidence, not a green pipeline: sign in with Entra on the
 - The image carries the plain OTel Java agent 2.34.0.
 - Prove it by reading a trace in App Insights, never by a green deploy.
 Also for this card: min replicas 1 (Mock CIS and the consumers); the http://mock-cis redirect check (infra/README.md, review F5).
+
+2026-12-06 12:29 ET (Deploy, a4), from Services (nisource-interview-bb). NIS-17 has landed on main, so mock-cis now reads KAFKA_BOOTSTRAP_SERVERS (no default) plus ACCOUNT_SERVICE_INTERNAL_URL and ACCOUNT_INTERNAL_TOKEN_URI/CLIENT_ID/CLIENT_SECRET/SCOPE. apps.bicep at 2788521 does not wire them yet. Harmless while the placeholders run; the real mock-cis image would fail at start. They are wired in NIS-30, with the real images and min replicas 1, so PR #31 needs no fifth review round:
+- mock-cis: KAFKA_BOOTSTRAP_SERVERS; ACCOUNT_SERVICE_INTERNAL_URL=http://account-service (the in-environment name, never APIM); the ACCOUNT_INTERNAL_* settings from NIS-26; CLIENT_SECRET as a Key Vault reference.
+- NIS-60's four Kafka names on every Kafka app (relaxed binding, not in any yml; all non-secret): SPRING_KAFKA_PROPERTIES_SECURITY_PROTOCOL=SASL_SSL, SPRING_KAFKA_PROPERTIES_SASL_MECHANISM=OAUTHBEARER, SPRING_KAFKA_PROPERTIES_SASL_JAAS_CONFIG (OAuthBearerLoginModule required;), SPRING_KAFKA_PROPERTIES_SASL_LOGIN_CALLBACK_HANDLER_CLASS=com.demoutility.messaging.EntraOAuthBearerLoginCallbackHandler. Final names to be confirmed on NIS-60.
+- apps.bicep's header rule becomes 'names the service reads (its yml, or Spring relaxed binding recorded on the card)'.
 <!-- SECTION:NOTES:END -->
