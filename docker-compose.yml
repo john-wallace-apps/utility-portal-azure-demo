@@ -238,8 +238,16 @@ services:
       CIS_DB_USER: cis_svc
       CIS_DB_PASSWORD: ${CIS_DB_PASSWORD:-local-only-cis-db}
       SEED: ${SEED:-true}
+      # NIS-17 (agreed with Platform on the card): the work-queue consumer, the results outbox and the
+      # Account Service lookup with the mock-cis client's token (audience account-internal).
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      ACCOUNT_SERVICE_INTERNAL_URL: http://account-service:8080
+      ACCOUNT_INTERNAL_TOKEN_URI: http://keycloak:8080/realms/demo-utility/protocol/openid-connect/token
+      ACCOUNT_INTERNAL_CLIENT_ID: mock-cis
+      ACCOUNT_INTERNAL_CLIENT_SECRET: ${MOCK_CIS_CLIENT_SECRET:-local-only-mock-cis}
     depends_on:
       postgres: { condition: service_healthy }
+      kafka: { condition: service_healthy }
 
   notification-worker:
     <<: *service
