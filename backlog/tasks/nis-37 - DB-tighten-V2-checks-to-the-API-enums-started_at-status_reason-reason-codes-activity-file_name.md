@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05 17:16'
-updated_date: '2026-12-06 15:06'
+updated_date: '2026-12-06 15:09'
 labels:
   - later-ok
 dependencies:
@@ -39,6 +39,68 @@ Fix: one `V2__` per affected schema (about 6 lines), with tests, and the seed pa
 - [ ] #2 Seeded SR-10311 payload validates as a NewStartRequest
 - [ ] #3 database.md updated; John's word recorded (contract change)
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Plan v1 (Data, nisource-interview-10, written 2026-12-06 01:53 ET). A contract card (database.md) with John's go-ahead quoted below, so counsel per counsel.md.
+
+Risk flag: re-flagged to FLAGGED. The card says unflagged, but widening amount_posted touches payment posting (class 3, rows without an outcome), and the seed writes customer-shaped data. So: tests alongside the code, every new guard proven by deleting it.
+
+Still wanted? Yes. If we do nothing: NIS-14 already serves SR-10311 with a correlationId and details that break account-api.openapi.yaml, so the demo's one seeded request fails the API contract. Each other item is a value the API calls impossible that the database accepts.
+
+Goal: the database refuses what the API contracts call impossible, and the demo's seeded request conforms. M1 (the demo path) stays correct as Services and the CIS build on it.
+
+Scope (one V2 per schema, Data owns migrations under every service):
+payment_ops (services/payment-processor/.../V2__api_checks.sql):
+ 1. started_at SET NOT NULL (the processor already sets it at INSERT, PaymentRunService:117).
+ 2. status_reason: replace payment_run_rejected_reason with "(status = 'REJECTED') = (status_reason IS NOT NULL)" plus "status_reason IN ('BAD_HEADER')". The API enum is [BAD_HEADER, null], set exactly when REJECTED. The code only writes BAD_HEADER.
+ 3. amount_posted numeric(14,2) -> numeric(18,2) (Platform, from NIS-21's review: about 100 maximum-size rows overflow the run total after CIS posted them, leaving the run RUNNING forever, class 3).
+ 4. quarantined_row.reason_text: DROP the column (NIS-7 counsel's note). It is a third copy of payment-file.md's texts, and nothing reads it: NIS-17's ops query selects reason_code and detail only, the API serves reasonCode, and the portal maps the texts. The processor stops writing it (PaymentRunService:230). PaymentReason keeps its texts only if PaymentReasonContractTest still needs them; otherwise the texts go and that test compares codes only. Counsel: drop, or make it nullable (a smaller change that leaves the copy)?
+account (services/account-service/.../V2__api_checks.sql):
+ 5. reject_reason_code IN RejectReasonCode (ADDRESS_NOT_SERVICEABLE, DATE_UNAVAILABLE, ACCOUNT_ISSUE, OTHER).
+ 6. activity_shape: the PAYMENT branch also requires file_name (Activity.java:33 always writes it; payment.posted.v1 requires fileName).
+ 7. correlation_id ~ '^[0-9a-f]{32}$' (the API pattern; Trace.idFrom yields 32 hex). The V2 first rewrites any non-conforming value with md5(old), so existing local databases holding the old seed value migrate. No seed literal in the migration.
+cis (services/mock-cis/.../V2__api_checks.sql):
+ 8. reason_code IN RejectReasonCode; "(status = 'REJECTED') = (reason_code IS NOT NULL)" and "(reason_code IS NULL) = (reason_text IS NULL)" (NIS-17's clerk API requires reasonText); "(status = 'CONFIRMED') = (cis_order_number IS NOT NULL)" (F4; NIS-17's confirm always sets it).
+Seed (account R__seed.sql):
+ 9. SR-10311: payload gains meterAccess {phone: a 555 number, notes}; correlation_id becomes 32 hex; its ON CONFLICT becomes DO UPDATE of payload and correlation_id, so a database seeded before this card also gets the fix when R__ re-runs.
+Tests (db-schema-tests):
+10. ConstraintsTest: one refused case per new check (1-8), plus F6's missing refused case for service_request_rejection's second clause.
+11. SeedTest: the seeded SR-10311 payload validates as NewStartRequest and its correlation_id matches the API pattern, through test-support's ContractOracle.errorsAgainstSchema (AC #2).
+12. GrantsTest (F3): the cross-schema catalog test also checks column privileges (has_any_column_privilege) and relkind 'm' and 'f'.
+13. Upgrade path: one test that applies V1 + the OLD seed, then V2, proving V2 migrates a database seeded before this card (the md5 rewrite). Without it, local volumes and any Azure database already at V1 are untested.
+Docs: database.md (the new checks; reason_text gone; numeric(18,2)); services/payment-processor/README.md:68 says the watcher runs in profile "all", now "all" and "data" (Platform's ask, NIS-59); journal.
+
+Options considered:
+- One V2 per schema (chosen): each service's Flyway runs its own login's migration; this matches ADR-005 and V1.
+- Seed-only fix for SR-10311 (no correlation CHECK): smaller, but the next bad value goes in unnoticed. Rejected.
+- NOT VALID constraints to skip existing rows: leaves the database unproven. Rejected for the md5 rewrite plus a full check.
+
+Reversibility: Flyway versioned migrations are forward-only. Once V2 runs on a database, undoing it takes a V3. Care: (a) the upgrade-path test (13); (b) every check is matched against what today's code writes (cited above), so a running service cannot start failing inserts; (c) NIS-17 (Mock CIS work queue, PR #32, unmerged) writes work_item: its confirm and reject both satisfy (8). I'll rerun mock-cis's suite against NIS-17 if it merges first. Dropping reason_text loses only a copy of fixed texts (payment-file.md holds them).
+
+What already knows this:
+- RejectReasonCode: the API enum (account-api.openapi.yaml:815), contracts-java's RejectReasonCode, and now two CHECKs. The CHECKs are a deliberate guard copy, the database's half of the contract.
+- File-level reasons: payment-file.md, the processor, the API enum, and now the CHECK.
+- Row reason texts: payment-file.md (the one home), PaymentReason, quarantined_row.reason_text. Item 4 removes one or two of those copies.
+Forest: not adopted (dev-practices.json). Grade by inspection: MINOR (the reason-text copies), fixed in this card by item 4.
+
+Debt: removes the third copy of the reason texts and the seed/API mismatch. Adds CHECK copies of two enums. These are guards the database contract asks for; database.md names the API enum as their source.
+
+NOT DOING:
+- Event-schema changes (meterAccess is not in requested.v1; the CIS payload is unchanged). If we do nothing: nothing; the CIS never needed it.
+- NIS-43's payment-file.md wording. If we do nothing: that card does it next.
+- CHECKs for every other API pattern (SR id, account id and statement month are already checked in V1). If we do nothing: no known gap.
+- reason_text on cis.work_item stays: the clerk's free text, served to ops.
+
+The way out / other handlers: n/a.
+
+For the implementer: no customer data in logs (the seed's phone is a 555 sample number, "Demo Utility Co." data only); no credential literals; each new CHECK proven by deleting it (record command and failure); never weaken an existing test; a V2 must not break a service that is already running (checked against the cited writes); run all four suites (account-service, mock-cis, payment-processor, db-schema-tests).
+
+Size: M (est. ~60 SQL plus ~20 Java code lines; tests ~150, reported apart). Re-plan trigger: ~400 code lines, or review round 3.
+
+John's go-ahead (from the card's 00:08 note): "2. yes" to "Build NIS-37 … I recommend yes, after NIS-52 and NIS-40". Both are Done.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
