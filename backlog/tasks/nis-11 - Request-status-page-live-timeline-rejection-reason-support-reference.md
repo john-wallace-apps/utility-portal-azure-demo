@@ -1,11 +1,11 @@
 ---
 id: NIS-11
 title: 'Request status page: live timeline, rejection reason, support reference'
-status: In Progress
+status: Done
 assignee:
   - ui
 created_date: '2026-12-05T05:34:51Z'
-updated_date: '2026-12-05 21:27'
+updated_date: '2026-12-06 00:55'
 labels:
   - sun
 dependencies:
@@ -25,15 +25,37 @@ The status timeline from the design, driven by `GET /api/service-requests/{id}`:
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Timeline advances without a reload as status changes (MSW-driven test)
-- [ ] #2 Polling stops at a final status
-- [ ] #3 Rejected requests show the reason text
-- [ ] #4 Screenshot in the PR
+- [x] #1 Timeline advances without a reload as status changes (MSW-driven test)
+- [x] #2 Polling stops at a final status
+- [x] #3 Rejected requests show the reason text
+- [x] #4 Screenshot in the PR
 <!-- AC:END -->
 
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
+Plan, revision 2 (UI / nisource-interview-77, 2026-12-05 19:42). It follows the counsel synthesis and John's "1. yes" (NIS-44 first, now Done in PR #18). Revision 1 is kept below; these lines override it where they differ.
+
+**What changed from revision 1.**
+- **States through QueryPanel.** The page renders its content through `QueryPanel` (NIS-44's one home for loading, error and refresh-failed). QueryPanel gains one option, `notFound?: string`: an ApiError 404 with no data shows that fixed sentence (info, not a warning) and no Try again. NIS-12 can reuse it. The back link ("← Back to overview") sits outside the panel, so every state has a way out.
+- **Poll.** `pollInterval(data, error)` is exported from `src/requests/queries.ts` as a pure function and unit-tested. It returns false at a final status (`!isOpen`), false on an error with no data (a 404 or a failed first load), and otherwise 3000. A failed poll while the timeline is shown keeps polling under QueryPanel's "Couldn't refresh your request status." (it heals itself; Try again is there too). Retries come from NIS-44's defaults: a 404 is not retried, a 5xx or network failure once.
+- **Labels.** `TIMELINE_STEP_TEXT = { ...REQUEST_STATUS_TEXT, CHECKED: 'Address and dates checked', CONFIRMED: 'Confirmed' }` in display.ts, overriding only the two the design words differently, with a comment. timeline.ts appends " · email sent" to the Confirmed row when notifyEmail is true.
+- **The artboard's strings.** "<time> · from the customer portal" on Submitted, "Not yet" on pending rows, "Usually within a few minutes" on the waiting row, and "Quote this reference if you call us:" above the reference.
+- **FOR SUPPORT shows in every loaded state.** CHANGE OR CANCEL shows only while open.
+- **The rejection reason shows once,** in an error Alert above the timeline. The REJECTED row shows "Rejected by billing system" and its time.
+- **Tests.** The poll decision is tested as a pure function. One MSW test on real timers has a handler that advances SENT_TO_BILLING → CONFIRMED per call (AC1), then counts GETs over one extra interval after CONFIRMED (AC2). There are no fake timers. NewRequestPage.test.tsx has six "Request status" waits (not five), which move to the new heading.
+- **For the implementer** (Risk steward): every call goes through api.request with the encoded id as the only identifier; reasonText and error detail are plain text, never logged; the PR screenshot uses MSW sample data only.
+
+**NOT DOING (added).**
+- A "Start a new request" link on a rejected request. If we do nothing: the customer uses SERVICE REQUESTS in the nav.
+- START and STOP examples in the contract. If we do nothing: their details card is tested with hand-written responses typed by the generated schema.
+- Meter access phone and notes, and the final reading choice. If we do nothing: the details card shows addresses, dates and updates, as the artboard does.
+
+**Size band.** M; estimate ~300 code lines (Pragmatist: 280-340). Re-plan trigger about 600 lines, or review round 3.
+
+---
+Revision 1:
+
 Plan (UI / nisource-interview-77, 2026-12-05 16:20)
 
 **Still wanted?** Yes. Without it, /requests/{id} stays a placeholder: the wizard (NIS-10) and Overview's VIEW STATUS / DETAILS links land there, and the demo's live moment (a clerk confirms, the customer's timeline moves) has no screen. NIS-23 and NIS-30 wait on it.
@@ -150,4 +172,31 @@ For this card: show the rejection text as received; do not map codes to text in 
 changed: order (NIS-44 first, if John agrees); labels derived; poll self-heals; poll tested as a pure function; three strings; FOR SUPPORT always shown, CHANGE OR CANCEL only while open; the reason shown once
 became: pending John's answer on order
 counsel paid: pending (filled at Done)
+
+2026-12-05 16:31 (UI / nisource-interview-77): John, answering "Build NIS-44 (portal query defaults) first, then NIS-11 on top of it?": "1. yes". NIS-11 goes back to the UI queue; NIS-44 is now In Progress. The worktree wt/NIS-11 (branch NIS-11-request-status) is kept: it holds the counsel reports (untracked) and no code. Next on this card: rebase on main after NIS-44 merges, revise the plan to the counsel's changes (QueryPanel with a not-found option, a self-healing poll, derived labels, three strings), then build. No second counsel: John has decided the change.
+
+Correction (2026-12-05 19:29, UI / nisource-interview-77): the previous note's time "16:31" was a guess. It was written at 19:28 ET.
+
+2026-12-05 19:48 (UI / nisource-interview-77): built and driven; PR #19 at 881d2a8. Size so far: 195 code / 28 comment / 212 test (band M).
+Driven at ui.localhost:5184 on MSW, signed in as jordan (NIS-21's realm, throwaway Keycloak, now removed):
+- In progress matches the artboard.
+- A confirmed response served mid-page (window.fetch patched) arrived on the next poll at +757 ms; the timeline advanced with no reload; no further poll in 7 s.
+- Rejected shows the reason once, with no CHANGE OR CANCEL.
+- SR-00000 (404) shows the not-found notice at once.
+Screenshots are in docs/evidence/NIS-11/. Guards checked: removing the poll stop fails AC2's test, and removing refetchInterval fails two tests.
+Next: independent review.
+
+## Review dispositions — round 1 (b002f4b..881d2a8)
+Reviewer: the `reviewer` agent type. It found no FIX NOW and re-ran both poll guards by deletion in a scratch clone.
+- F1 A 404 on a later poll keeps polling every 3 s under "Couldn't refresh" (pollInterval looks only at data once it exists): GAP. Confirmed by the reviewer's probe. Low likelihood: nothing in the demo removes a request mid-view. If we do nothing: a request that vanishes mid-view polls every 3 s under "Couldn't refresh" until the tab closes.
+- Inner /code-review items 2-8 (MAIL with no address, "email sent" copy, a SUBMITTED current row, the reason in the Alert only, Try again flickering while fetching, the journal time, `URL` shadowing): DROPPED, per the reviewer. They are contract-impossible, the design's copy, unreachable (SUBMITTED → CHECKED in one transaction), plan revision 2, NIS-44's pre-existing code, or style.
+- CodeQL: configured; 0 open alerts on refs/pull/19/merge.
+- Checks: CI green at 881d2a8.
+- examined: "reviewer.md, code-review.md, card-review.md, nis-implement §3, the card (plan revisions 1-2, counsel, drive note), the full apps/ diff plus journal and knowledge-base hunks, generated schema.ts (ServiceRequest, Rejection, FinalBill, details), api/client.ts, docs/contracts/*, architecture.md §3.1, two screenshots. Commands: gh pr view 19, git diff, code-scanning alerts, gh pr checks 19; in a scratch clone npm test (192 passed), tsc -b, two guard mutations and one pollInterval probe; /code-review high; secret, log and localhost greps. Range origin/main...881d2a8, 21 files, +688/-11. The artboard was not readable from the repo, so it relied on the screenshots."
+
+2026-12-05 19:55 (UI / nisource-interview-77): Done. PR #19, squash 0b50463.
+Shipped: the status page at /requests/:id. It polls every 3 s while open (pollInterval), stops at Confirmed or Rejected, and keeps polling through a failed poll while shown. The timeline is derived from the contract's four steps plus the design's "Waiting for confirmation" row. The rejection reason shows once, as received. The full trace id is the support reference. Details cover Move, Start and Stop. QueryPanel gained `notFound`. Built on NIS-44 (PR #18) per John's "1. yes".
+Size: planned M -> actual 195 code / 28 comment / 212 test / prose (journal, knowledge base, counsel reports) excluded
+Review: one round, no FIX NOW; one GAP (a 404 mid-view keeps polling). CI green; CodeQL 0 alerts.
+counsel paid: the Architect's re-frame (NIS-44 first) removed a second refetch-failure policy and made the 404 immediate; the Investigator's retry finding mattered in the build; the derived labels and the three strings shipped as recommended.
 <!-- SECTION:NOTES:END -->

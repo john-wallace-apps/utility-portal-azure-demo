@@ -3,11 +3,11 @@ id: NIS-14
 title: >-
   Account Service: service requests API, outbox relay, results consumer,
   activity feed
-status: Services
+status: In Progress
 assignee:
   - services
 created_date: '2026-12-05T05:34:53Z'
-updated_date: '2026-12-05 21:12'
+updated_date: '2026-12-06 01:37'
 labels:
   - sat
 dependencies:

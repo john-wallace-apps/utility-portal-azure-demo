@@ -212,6 +212,36 @@ during implementation; group by topic.
   defaults), mounted from `local/keycloak`. Count a client's sessions with `kcadm.sh get
   clients/<id>/user-sessions` to prove a sign-out.
 
+## Portal: query defaults (NIS-44)
+
+- **Retry policy lives in `apps/portal/src/api/queryClient.ts`**: a 4xx `ApiError` is never retried,
+  a 5xx or network failure once. A bare `new QueryClient()` retries 3 times with backoff, so a 404
+  took about 7 s to show and a 401 called `signIn` again on each retry. A query that needs something
+  else sets its own `retry` (the `/me` query sets `false`).
+- **TanStack's `retry(failureCount, error)` gets 0 on the first failure** (query-core `retryer.js`
+  asks, then increments). So `failureCount < 1` is one retry. A unit test that calls the function
+  with the count you assume proves nothing; count real queryFn calls through a `QueryObserver` on the
+  real client (`queryClient.test.ts`). Found by driving: the gaps between calls were 1 s and 2 s.
+- **TanStack v5 keeps `data` when a refetch fails, and sets `isError` anyway.** Check
+  `isError && data === undefined` for an error state; with data, show it under a notice.
+  `QueryPanel` does this; a screen that checks `isError` itself (the wizard's DetailsStep) does not.
+- **Tests build on the production client** (`renderApp` calls `createQueryClient()` and turns retries
+  off), so every other default is the one production runs.
+
+## Portal: request status page (NIS-11)
+
+- **Polling is `refetchInterval` as a function** (`pollInterval` in `apps/portal/src/requests/queries.ts`):
+  it stops at a final status and on an error with nothing shown, and keeps going while a request
+  is on screen, so a failed poll heals itself under QueryPanel's refresh notice.
+- **Testing a poll on real timers:** an MSW handler that answers with the next body on each call,
+  `findByText(..., { timeout: 5000 })` for the step, then wait one more interval and assert that the
+  call count did not move. No fake timers (TanStack, MSW and fake timers fight).
+- **Driving the timeline live on MSW:** patch `window.fetch` in the page to serve the next status for
+  the request's URL; the page's own poll picks it up within 3 s. `history.pushState` plus a
+  `popstate` event changes route without a reload, so the patch survives.
+- **The generated contract examples are `as const`** (read-only tuples), so typing one as
+  `ServiceRequest` needs `as unknown as ServiceRequest`.
+
 ## Services: JWT guards and their proofs (NIS-16)
 
 - **A deletion proof can pass with the guard deleted.** Each guard's test must use a token that passes EVERY other guard: aud `account-api` + role `cis.internal` proves the /internal audience check; aud `cis-internal` with no role proves the role check. A user token fails both, so it proves neither.

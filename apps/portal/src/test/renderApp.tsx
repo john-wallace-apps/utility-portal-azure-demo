@@ -1,11 +1,12 @@
 import { ThemeProvider } from '@mui/material';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { vi } from 'vitest';
 import { App } from '../App';
 import { ApiProvider } from '../api/ApiProvider';
 import { createApiClient } from '../api/client';
+import { createQueryClient } from '../api/queryClient';
 import { AuthProvider, type AuthClient } from '../auth/auth';
 import { SessionProvider, type Session, type SessionState } from '../auth/session';
 import type { PortalConfig } from '../config';
@@ -42,11 +43,12 @@ export function fakeAuth(overrides: Partial<AuthClient> = {}): AuthClient {
   };
 }
 
-// The same providers as main.tsx: a fresh QueryClient per render (no retries, so a test's error
-// response shows at once) and the REAL api client against MSW, so screens call the gateway exactly
-// as in production.
+// The same providers as main.tsx: a fresh QueryClient per render on the production defaults, but
+// with no retries (so a test's 5xx shows at once), and the REAL api client against MSW, so screens
+// call the gateway exactly as in production.
 export function renderApp(path: string, session: SessionState, auth: AuthClient = fakeAuth()) {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  const queryClient = createQueryClient();
+  queryClient.setDefaultOptions({ queries: { ...queryClient.getDefaultOptions().queries, retry: false }, mutations: { retry: false } });
   const api = createApiClient(testConfig.apiBaseUrl, auth, () => path);
   const result = render(
     <QueryClientProvider client={queryClient}>
