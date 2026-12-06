@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-06 06:23'
-updated_date: '2026-12-06 15:58'
+updated_date: '2026-12-06 15:59'
 labels:
   - mon
 dependencies: []
@@ -31,3 +31,38 @@ If we do nothing: every fresh stack, and the demo's first run, needs topics crea
 - [ ] #2 A second up is a no-op for topics (idempotent)
 - [ ] #3 No topic name is typed in compose or a script: topics.json is read
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+2026-12-06 11:10 ET, plan (Platform, nisource-interview-4b). S, unflagged, no counsel (S, not a seam card: topics.json is ratified and only read).
+
+**Still wanted?** Yes. If we do nothing: every fresh stack and the demo's first run need six topics typed by hand (NIS-14's drive did), or account-service's consumers sit idle; and `payments` auto-creates with 1 partition, against the contract.
+
+**Scope.** A one-shot `kafka-init` compose service that creates the six topics from `contracts/events/topics.json` (3 partitions each; `.dlt` topics get the source's partitions and `deadLetterRetentionDays` as retention.ms), idempotently, and turns broker auto-create off (events.md:53 "Nothing is auto-created"). Every service that produces or consumes Kafka waits for it. Done = the three ACs, driven on the platform lane stack.
+
+**Approach.**
+- `local/kafka/CreateTopics.java`: a single-file Java program run by the Kafka image's own JDK (`java -cp '/opt/kafka/libs/*' CreateTopics.java`; the image has jdk.compiler, Jackson 2.21 and kafka-clients 4.3.2, checked). Reads topics.json with Jackson, AdminClient: create missing topics; an existing topic with FEWER partitions is raised to the stated count (heals the 1-partition `payments` left on lane volumes by auto-create, no wipe needed); MORE partitions fails loudly (Kafka cannot shrink; the line says `down --wipe`); `.dlt` retention set with incrementalAlterConfigs every run (idempotent). Prints one line per topic: created / exists / raised. Exit non-zero on any error.
+- `docker-compose.yml`: `kafka-init` (image apache/kafka:4.3.2, profiles [all, platform, data, services], restart "no", mem_limit 256m, small heap, topics.json and the script mounted read-only, depends_on kafka healthy). Broker: `KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"`. `depends_on: kafka-init: service_completed_successfully` on account-service, payment-watcher and payment-processor (the producers and consumers in compose today). mock-cis gains Kafka in Services' NIS-17 (PR #32): I message Services to use the same condition there rather than edit their block.
+- Check `up --wait` with a one-shot service on Compose v5.0.0 (a depended-on completed service must not fail the wait); if it does, re-plan.
+- Docs: compose header comment; knowledge-base line (one-shot + up --wait result); journal.
+
+**Reversibility.** Easy: compose and a script. Turning auto-create off is the one behaviour change for other lanes: a producer to a missing topic now fails instead of silently making a 1-partition topic. That is the contract; kafka-init gates every Kafka user, so a normal `up` sees no difference.
+
+**What already knows this.** Sources/holders of the topic list: `contracts/events/topics.json` (the one home, read here), contracts-java `Topics` (checked against topics.json by its test; tests create topics from it in Testcontainers), Deploy's Bicep (six event hubs from the same file, NIS-25). Inherited rules: events.md:52-54 (six topics, DLT = source partitions, 7 days, nothing auto-created); NIS-5 counsel (topics.json read by compose init); NIS-19 architect (never create topics from service code); account-service `missing-topics-fatal: false` (it waits; stays). This card adds no second list: no topic name typed in compose or the script.
+
+**Forest signals and grade.** One new reader of an existing home; no fact duplicated. Grade: clean.
+
+**Debt.** Removes the hand-typed `kafka-topics.sh` step from drives (NIS-14's drive.md). Adds none.
+
+**NOT DOING.**
+- Lowering partitions or changing other configs on existing topics: if we do nothing: a topic made with MORE than 3 partitions makes kafka-init fail with a `down --wipe` line (none exist today).
+- A test suite for the script: unflagged; verified by driving (fresh, second up, a stale 1-partition topic). If we do nothing: a later topics.json change is checked by the next drive, not CI.
+- Main stack (`.env`): same file, so it gets it; I drive only the platform lane stack (main stack is not mine to wipe).
+
+**The way out.** If kafka-init fails, dependent services do not start; its log names the topic and the fix (`lane-stack.sh down <lane> --wipe`). Tested with the stale-topic case.
+
+**For the implementer.** Same image locally and in Azure is unaffected (compose only; Azure topics are Bicep's). Bootstrap from env (`KAFKA_BOOTSTRAP_SERVERS`, default kafka:9092), no localhost baked in. No secrets. Stay in Platform paths (docker-compose.yml, local/). Docker is shared (6 GB): kafka-init exits, so no standing cost; keep upd-platform down after driving.
+
+**Size band.** S (about 70 code lines). **Re-plan trigger:** about 150 code lines, a design decision not above (e.g. `up --wait` rejects the one-shot), or review round 3.
+<!-- SECTION:PLAN:END -->
