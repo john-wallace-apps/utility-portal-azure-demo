@@ -23,7 +23,7 @@ payments into email commands on a Service Bus queue. Everything carries one corr
 | Component | Lane | Owns | Talks to |
 |---|---|---|---|
 | **Portal** (`apps/portal`) — React + Vite + MUI | UI | Customer screens and the ops console (role-gated) | Gateway only |
-| **Gateway** — nginx locally, APIM in Azure | Platform | Routing, CORS, rate limits; JWT validation in Azure | Account Service, Mock CIS |
+| **Gateway** — nginx locally, APIM in Azure | Platform (nginx), Deploy (APIM) | Routing, CORS, rate limits; JWT validation in Azure | Account Service, Mock CIS |
 | **Account Service** (`services/account-service`) — Spring Boot | Services | Service requests, request status, activity feed (schema `account`) | Mock CIS (sync REST), Event Hubs/Kafka |
 | **Mock CIS** (`services/mock-cis`) — Spring Boot | Services | Accounts, balances, statements, payments ledger (schema `cis`); the confirmation work queue; payment-run read API | Event Hubs/Kafka; reads schema `payment_ops`; Account Service internal API (request details by reference, ADR-008) |
 | **Notification Worker** (`services/notification-worker`) — Spring Boot | Services | Turning events into email commands; sending them | Kafka (consume), Service Bus (send and receive), SMTP |
@@ -175,7 +175,7 @@ services/payment-processor/     (Data lane)
 services/*/src/main/resources/db/migration/   Flyway migrations (Data lane designs, owner service runs)
 contracts/                      account-api.openapi.yaml (gateway), cis-internal.openapi.yaml (internal),
                                 events/*.schema.json, redocly.yaml (machine-readable contracts)
-infra/                          Bicep + azure.yaml (azd) (Platform lane)
+infra/                          Bicep + azure.yaml (azd) (Deploy lane)
 local/                          compose support: nginx, keycloak realm (Platform lane); sample-files/ (Data lane)
 docker-compose.yml
 tools/                          lanes, board, dev scripts (Platform lane)

@@ -3,11 +3,11 @@ id: NIS-27
 title: >-
   API Management (Consumption): import the OpenAPI spec, validate-jwt, rate
   limits, backends
-status: Platform
+status: Deploy
 assignee:
-  - platform
+  - deploy
 created_date: '2026-12-05T05:35:00Z'
-updated_date: '2026-12-06 02:33'
+updated_date: '2026-12-06 02:46'
 labels:
   - mon
 dependencies:
@@ -22,7 +22,7 @@ ordinal: 4900
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
 Blocks: NIS-30.
-Lane: Platform. Risk flag: flagged. Counsel: yes. Plan on this card before code.
+Lane: Deploy (moved from Platform by NIS-51). Risk flag: flagged. Counsel: yes. Plan on this card before code.
 
 APIM Consumption in front of the Container Apps: import `contracts/account-api.openapi.yaml`, a global `validate-jwt` policy against Entra, `rate-limit-by-key` per subject, CORS for the Static Web App origin, backends for the Account Service and Mock CIS ops paths, and no route to `/internal/**`.
 <!-- SECTION:DESCRIPTION:END -->

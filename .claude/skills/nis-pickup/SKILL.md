@@ -1,11 +1,11 @@
 ---
 name: nis-pickup
-description: "Take over a lane of this project (UI, Services, Data, Platform) from the agent that holds it: find the holder in the lane roster, ask it for its handoff doc, verify the doc, restate it back to the holder, then claim the lane. Falls back to the newest handoff doc when the holder is not running. Use for '/nis-pickup <Lane>', 'pick up the <Lane> lane', 'take over <Lane>'."
+description: "Take over a lane of this project (UI, Services, Data, Platform, Deploy) from the agent that holds it: find the holder in the lane roster, ask it for its handoff doc, verify the doc, restate it back to the holder, then claim the lane. Falls back to the newest handoff doc when the holder is not running. Use for '/nis-pickup <Lane>', 'pick up the <Lane> lane', 'take over <Lane>'."
 ---
 
 # Pick up a lane
 
-**Argument:** a lane: `UI`, `Services`, `Data` or `Platform` (any case). None, or anything else: say
+**Argument:** a lane: `UI`, `Services`, `Data`, `Platform` or `Deploy` (any case). None, or anything else: say
 so and stop; a misspelt lane reads as VACANT and would send you down the no-holder path for nothing.
 
 You are the INCOMING holder. The outgoing agent ran `/nis-wrapup` and keeps the lane until you claim
@@ -53,6 +53,10 @@ the holder is not at a stopping place, tell John and let him decide.
    specific question (grep it), never a full read.
 3. Tell John in your step-6 message that this was a doc-only pickup with nobody to correct it, and
    list each item step 3 marked UNCHECKABLE.
+4. **No doc and no history: a new lane** (Deploy, split off Platform by NIS-51). Skip §3 and §4 and
+   item 3 above: claim it (§5), read the lane's row in `docs/process/lanes.md`, then follow its
+   "Taking work": in your §6 message, say it was a new-lane pickup and recommend the top of
+   `tools/board/ready.sh <Lane> 1` to John; take it only on his answer, unless he already named it.
 
 ## 3 · Read, then CHECK before you trust
 

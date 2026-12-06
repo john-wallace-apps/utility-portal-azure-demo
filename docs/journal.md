@@ -303,3 +303,7 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
 - AC #2 test parses payment-file.md with the Java test's row pattern and ties the doc, the API enum and the map together. Swapping in the design's "Amount isn't a number" fails it.
 - Driven: an ops sign-in through a throwaway Keycloak, with /me patched, landed on /ops/payment-files (HomeRedirect). The tiles, table and quarantine rows matched the design except for the deviations listed in the PR.
 - Slip: an unquoted heredoc ran a backticked word in a card note; fixed, and memory updated.
+
+## 2026-12-05 21:47 ET · NIS-51 (split a Deploy lane off Platform) · Platform, nisource-interview-7a
+- John's "yes" (relayed by the Coordinator): Deploy owns infra/, azure.yaml and the deploy workflow; status Deploy after Platform; NIS-25, 26, 28, 34, 27, 30 moved to Deploy in this PR, order kept. Also the nis-pickup lane list (it refused unknown lanes) and ready.sh usage text.
+- NIS-45 follow-up (its review round 2 gap): NIS-45 also gave services/messaging/ (NIS-14) to Services and pointed architecture.md §8 at lanes.md.

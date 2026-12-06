@@ -10,9 +10,10 @@ sessions is `docs/process/shared/lane-handoff.md`; this page holds the local hal
 | **UI** | `ui` | `apps/portal/` | portal shell, customer screens, ops console |
 | **Services** | `services` | `services/account-service/`, `services/mock-cis/`, `services/notification-worker/`, `contracts/account-api.openapi.yaml`, `contracts/cis-internal.openapi.yaml`, `contracts/account-internal.openapi.yaml`, `contracts/redocly.yaml`, `contracts/events/` (incl. `topics.json`), `services/contracts-java/`, `services/service-security/` (shared JWT validation), `services/test-support/` (shared test fixtures), `services/messaging/` (shared Kafka plumbing, from NIS-14); shared: `services/pom.xml` and `services/Dockerfile` (any lane adds its own module/COPY line), `services/mvnw`, `services/.mvn/` and `services/.dockerignore` | APIs, event producers and consumers, the CIS work queue |
 | **Data** | `data` | `services/payment-processor/`, `services/db-schema-tests/`, Flyway migrations under every service, `local/sample-files/`, seed data | schema, migrations, payment-file pipeline |
-| **Platform** | `platform` | `docker-compose.yml`, `local/` (except sample files), `infra/`, `.github/`, `tools/`, `.claude/`, `docs/process/` | scaffold, CI, CodeQL, gateway, Keycloak/Entra, observability, Azure deploy, tunnel fallback |
+| **Platform** | `platform` | `docker-compose.yml`, `local/` (except sample files), `.github/` (except the deploy workflow), `tools/`, `.claude/`, `docs/process/` | scaffold, CI, CodeQL, local gateway and Keycloak, observability, tunnel fallback, demo script, final docs |
+| **Deploy** | `deploy` | `infra/`, `azure.yaml`, the deploy workflow under `.github/workflows/` (NIS-28) | Bicep and azd, Entra, Azure Postgres grants, APIM, deploy pipeline, Azure end to end |
 
-Deployment sits inside Platform until Monday; if Monday is crowded, John may split a Deploy lane off.
+Deploy was split off Platform on John's word (2026-12-05, NIS-51) so the Azure chain runs beside Platform's local work.
 
 A path owned by another lane is edited only through a seam card or with that lane's agreement on the
 card. Shared files (`README.md`, `docs/journal.md`, `docs/knowledge-base.md`) are appended to, never
