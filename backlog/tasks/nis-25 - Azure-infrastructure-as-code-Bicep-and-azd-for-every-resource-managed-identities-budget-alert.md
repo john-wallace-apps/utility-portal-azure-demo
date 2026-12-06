@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - deploy
 created_date: '2026-12-05T05:34:59Z'
-updated_date: '2026-12-06 06:13'
+updated_date: '2026-12-06 06:20'
 labels:
   - mon
 dependencies:
@@ -312,4 +312,22 @@ Reviewer type: reviewer (confirmed). PR #31.
 - CodeQL: configured, never analysed this PR (it didn't merge cleanly). Now merged with main in b0f7029 (no force push; the classifier refused one), so CI and CodeQL run on the new head.
 - examined (reviewer's list, verbatim): the card, the PR body, azure.yaml, infra/main.bicep, main.parameters.json, bicepconfig.json, resources.bicep, the six modules under infra/modules/, the dev-servicebus.bicep diff, test-arm.sh, the guard-proofs script and its output, the ADR-009 and ADR-002 diffs, architecture.md and the knowledge-base and journal diffs, topics.json, every service's application.yml, services/Dockerfile, ci.yml, the security counsel report; commands: git diff --stat on the range; test-arm.sh, test-servicebus.sh and the guard proofs at 0cd3d9a; 5 scope and secret mutations in scratch copies; a secret, GUID and email scan of the diff; gh pr checks and gh pr view; the CodeQL alerts and analyses calls; the inner /code-review high run.
 Region note: Postgres runs in centralus, everything else in eastus2. Told John.
+
+2026-12-06 01:20 ET (Deploy, a4). Driven: azd provision on John's subscription (env demo, run from ../wt/NIS-25).
+- Attempt 1 (00:56): failed. Event Hubs hubs were 'defined multiple times' (the existing copies for grant scopes), and Postgres B1ms was refused in eastus2 (SkuNotAvailable). 8 resources created; re-adopted by attempt 2.
+- Postgres probes, each a single-module deploy: eastus2 zone 1 also refused. centralus Succeeded, with server pg-upd-<token>-cus; the provision then set its admin password from Key Vault.
+- Attempt 2 (01:13, at cda6e04 with AZURE_KEY_VAULT_NAME set first): SUCCESS in 4 min 54 s. Read back what answered:
+  - 20 resources in rg-upd-app-demo.
+  - Event Hubs Standard, capacity 1, autoInflate false, disableLocalAuth true, Kafka on. Six hubs, 3 partitions, 168 h retention.
+  - Live role assignments per hub: diff against topics.json is EMPTY (13 grants: Send only producer to hub and consumer to .dlt). Namespace-scope grants: 0.
+  - Service Bus Standard, disableLocalAuth true.
+  - Storage: HNS true, shared key false, public blob false.
+  - Key Vault: RBAC, retention 7; four secrets (names only read).
+  - Postgres: centralus, B1ms, v16, Ready, password auth, database utility present.
+  - Budgets: upd-demo-budget-subscription 25 and upd-demo-budget-rg-demo 25.
+  - account-service, mock-cis and notification-worker: provisioning Succeeded, Running; revision Healthy, 1 replica, restarts 0, min 0, max 1. db-password is a keyVaultUrl secret on both DB apps, which proves each identity reads its own secret (a revision fails provisioning otherwise).
+  - Job payment-processor: Manual, retry 1, timeout 1800, keyVaultUrl secret. azd env PAYMENT_PROCESSOR_JOB_EXISTS=true (postprovision hook ran).
+  - https://<account-service fqdn>/ answered 200 (the placeholder).
+- Not proven here (NIS-30): ACR pull, Event Hubs, Service Bus, Blob, JWT.
+Next: review round 2 (delta); the azd down --purge rehearsal and re-provision wait on John's word (deleting the group is gated).
 <!-- SECTION:NOTES:END -->
