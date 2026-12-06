@@ -202,7 +202,7 @@ Reviewer: the reviewer agent type (tools Read, Bash, Skill, SendMessage). No FIX
 - i3 baseName strips container/folder: DROPPED (the contract requires stripping; NIS-29's filter documented).
 - i4 endless 2 s retries of never-clearing files: CARDED NIS-53.
 - i5 watcher profile [all] vs the plan's all/data: GAP — recorded on the card at 22:40 (posting needs keycloak and mock-cis). If we do nothing: drop files on the main or platform stack; the data stack gives NO OUTCOME.
-- i6 watcher depends_on lacks kafka/keycloak/mock-cis: GAP — if we do nothing: one LEFT IN INBOX right after , which heals on the next poll.
+- i6 watcher depends_on lacks kafka/keycloak/mock-cis: GAP — if we do nothing: one LEFT IN INBOX right after a compose up, which heals on the next poll.
 - i7 drop-file.sh path quoting, and a stray .part after a failed rename: GAP — if we do nothing: an odd path fails the put, or a .part blob the watcher ignores (README: how to rm).
 - i8 blob failures logged by exception class only: CARDED NIS-52 (item 2).
 - i9 profile summary comments stale: DROPPED (the reviewer's reason: a slight, comment-only mislead).
