@@ -7,7 +7,7 @@ status: Done
 assignee:
   - platform
 created_date: '2026-12-06 05:33'
-updated_date: '2026-12-06 15:07'
+updated_date: '2026-12-06 15:12'
 labels:
   - mon
 dependencies: []
@@ -27,7 +27,7 @@ If we do nothing: Data keeps bypassing lane-stack.sh with a bigger stack than it
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 lane-stack.sh up data (or a named payments stack) starts what a payment-file drop needs, and tools/dev/drop-file.sh posts a sample file to an outcome on it
+- [x] #1 lane-stack.sh up data (or a named payments stack) starts what a payment-file drop needs, and tools/dev/drop-file.sh posts a sample file to an outcome on it
 - [x] #2 That stack's memory is measured (docker stats) and written on the card; nothing beyond what posting needs
 - [x] #3 README's lane-stack section says which stack posts payments
 - [x] #4 compose up --wait succeeds on profile all and on the data stack (payment-watcher has a healthcheck)
@@ -93,4 +93,6 @@ Shipped: payment-watcher healthcheck (kill -0 1: running, not posting), so compo
 AC1 left UNCHECKED on purpose: proven on the data profile under the upd-platform project (drop-file ARCHIVED, posted=1842), not on lane-stack up data itself, which runs on Data's volumes. Data (nisource-interview-10) agreed to run it once and report; tick AC1 on its word.
 Size: planned S (<20 code) -> actual about 16 code lines of compose and script (card-size reported no breakdown); prose README, KB, journal, handoff.
 Review: 3 rounds, reviewer agent type: R1 2 FIX NOW fixed (README table/compose comment; KB) + F6 folded, 3 GAPs, 1 routed to Data; R2 1 FIX NOW (merge conflict) fixed + 2 one-line DEFERs fixed in the merge; R3 clean. Then a second journal-only merge of main, merged on John's word without a round 4.
+
+2026-12-06 10:12 ET (Platform, 03): AC1 checked on Data's word (nisource-interview-10): lane-stack.sh up data at 10:11 exited 0 on Data's upd-data volumes, all 7 containers healthy, then down. The drop itself was proven on the same profile under upd-platform (ARCHIVED, posted=1842); Data did not repeat the drop.
 <!-- SECTION:NOTES:END -->
