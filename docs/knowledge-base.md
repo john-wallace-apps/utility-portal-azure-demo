@@ -362,3 +362,17 @@ during implementation; group by topic.
   the account.
 - Proving a guard on `/internal/**` by deleting its matcher proves nothing: the request falls through to
   `denyAll` and is still 403. Weaken the matcher to `authenticated()` instead.
+
+## Azure and Bicep (NIS-25)
+
+- **Kafka on Event Hubs with per-topic rights needs Entra, not SAS.** A Kafka client's SASL PLAIN password is one connection string. A namespace-level string can send anywhere, and an entity-level one (EntityPath) reaches one hub. A service that consumes two hubs and writes their DLTs therefore needs OAUTHBEARER with RBAC per hub (ADR-009, NIS-60).
+- **API Management Consumption has no VNet**, so it cannot reach a Container App with internal-only ingress. Either the backends are external, guarded by their own token check, or the APIM tier changes (Developer or Premium v2, slow to deploy and costly).
+- **Bicep:**
+  - A lambda that indexes a resource array (`identity[i]`) is not supported (BCP247).
+  - A variable for-loop cannot read runtime properties such as `properties.principalId` (BCP182).
+  - Fix: a small module whose OUTPUT is the for-loop. The caller turns it into an object with `toObject()`.
+- **Compiled ARM keeps `concat()` of variables as an expression string,** so a jq check on container env sees nothing. Check env entries in the Bicep source instead (one entry per line), and literal objects (secrets) in the compiled template.
+- **Role assignment names:** `guid()` over a runtime value (a principalId) shows as "Unsupported" in what-if. Use a stable name (the workload's name) so what-if can resolve them.
+- **Container Apps logs without a key:** use `appLogsConfiguration.destination: 'azure-monitor'` plus a diagnostic setting on the environment to the workspace. The `log-analytics` destination needs the workspace's shared key.
+- **azd passwords:** `$(secretOrRandomPassword ${AZURE_KEY_VAULT_NAME} <secret>)` in `main.parameters.json` reads the Key Vault secret if it exists, else generates one. A re-provision from another checkout then keeps the same passwords, once `AZURE_KEY_VAULT_NAME` is in that env (`azd env refresh`).
+- **The subscription is Pay-As-You-Go, spending limit Off.** A budget only emails, a day or so late. Read `az account show` (quotaId, spendingLimit) before any cost question.

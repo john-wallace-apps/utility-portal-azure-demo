@@ -1,0 +1,48 @@
+# azure.yaml (NIS-25): the azd project. `azd provision` builds infra/main.bicep; `azd deploy` builds each
+# service from services/Dockerfile (one image definition, MODULE picks the service) in ACR (remoteBuild:
+# no local Docker needed) and points its Container App at it. The payment processor is a Container Apps
+# JOB, which azd does not deploy: NIS-28's pipeline sets its image. Run azd from ONE checkout (its
+# .azure/ holds the env): record which on NIS-25.
+name: utility-portal-demo
+metadata:
+  template: utility-portal-demo@0.1.0
+infra:
+  provider: bicep
+  path: infra
+  module: main
+services:
+  account-service:
+    project: ./services
+    host: containerapp
+    language: docker
+    docker:
+      path: Dockerfile
+      context: .
+      remoteBuild: true
+      buildArgs:
+        - MODULE=account-service
+  mock-cis:
+    project: ./services
+    host: containerapp
+    language: docker
+    docker:
+      path: Dockerfile
+      context: .
+      remoteBuild: true
+      buildArgs:
+        - MODULE=mock-cis
+  notification-worker:
+    project: ./services
+    host: containerapp
+    language: docker
+    docker:
+      path: Dockerfile
+      context: .
+      remoteBuild: true
+      buildArgs:
+        - MODULE=notification-worker
+  portal:
+    project: ./apps/portal
+    host: staticwebapp
+    language: js
+    dist: dist

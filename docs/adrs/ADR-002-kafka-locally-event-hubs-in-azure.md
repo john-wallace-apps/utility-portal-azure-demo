@@ -1,6 +1,6 @@
 # ADR-002: Kafka locally, Event Hubs' Kafka endpoint in Azure, one Spring Kafka codebase
 
-**Status:** Accepted (John, 2026-12-05)
+**Status:** Accepted (John, 2026-12-05); sign-in amended by ADR-009 (Event Hubs takes Entra only: Spring Kafka plus one Azure OAuth library)
 
 ## Context
 

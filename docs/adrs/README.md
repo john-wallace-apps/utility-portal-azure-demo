@@ -13,3 +13,5 @@ PR, never reserved first.
 | [ADR-005](ADR-005-postgres-schema-per-service.md) | One Postgres server, one schema and one database user per service |
 | [ADR-006](ADR-006-local-first-with-tunnel-fallback.md) | Build local-first; deploy to Azure Monday, with a Cloudflare tunnel as the fallback |
 | [ADR-007](ADR-007-async-confirmation-with-cis-work-queue.md) | The Mock CIS confirms service requests asynchronously through a work queue |
+| [ADR-008](ADR-008-thin-events-fetch-details-by-reference.md) | Thin events; consumers fetch customer details by reference |
+| [ADR-009](ADR-009-entra-only-data-planes-in-azure.md) | In Azure, data planes take Entra sign-in only, with roles per resource; Postgres on Key Vault passwords; external ingress guarded by each service's token check |

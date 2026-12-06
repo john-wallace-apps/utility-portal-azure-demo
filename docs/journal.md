@@ -321,3 +321,13 @@ Started 13:34 ET (nisource-interview-95): local gateway routes and the Keycloak 
 - Found by test: a nested query inside an open result set takes a second pooled connection outside a transaction. Six concurrent same-key replays exhausted the pool of 5, so each waited 30 s and got a 500. The row is now read first.
 - Found: the worktrees share ~/.m2, so another branch's `install` replaced this branch's contracts-java and test-support snapshots mid-session. Always test with `-am`.
 - The card's "GET list" is not in the ratified contract, so it was not built. The seed row fixes are NIS-37's (Data); this card adds only the SEED switch.
+
+## 2026-12-06 00:08 ET · NIS-25 (Azure infrastructure as code: Bicep and azd, managed identities, budgets) · Deploy, nisource-interview-a4
+- First Deploy holder: a new lane, split off Platform by NIS-51. Counsel (all seven seats) caught four problems before any code:
+  - The subscription is Pay-As-You-Go with no spending limit, not free trial credit, so I re-asked John on cost.
+  - An azd env named `dev` would give `rg-upd-dev`, the fallback's Service Bus, and `azd down` would delete it. The group is now `rg-upd-app-<env>`.
+  - Splitting `disableLocalAuth` out of the Service Bus module would have turned SAS off on the dev namespace.
+  - The usual Container Apps log wiring reads a workspace key, which CI check 1a rejects.
+- John: external ingress for account-service and mock-cis; Postgres passwords in Key Vault; a Services card for Kafka managed-identity sign-in (NIS-60, due Mon noon). All recorded in ADR-009, the one table of how each workload signs in to each Azure resource.
+- Built `azure.yaml`, `infra/main.bicep` (subscription scope, subscription budget), `resources.bicep` and the modules (roles, identities, eventhubs, storage, postgres, apps). The Event Hubs hubs and every Send/Receive grant are derived from `contracts/events/topics.json`.
+- `infra/tests/test-arm.sh` checks the compiled template. All 23 guards were proven by deletion (`docs/evidence/NIS-25/guard-proofs.out`). `az deployment sub what-if` on the real subscription: 64 creates, 13 Event Hubs grants matching topics.json.

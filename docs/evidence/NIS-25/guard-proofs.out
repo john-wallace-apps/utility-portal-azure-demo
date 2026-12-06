@@ -1,0 +1,23 @@
+PROVEN  eh-local-auth -> FAIL: 2: Event Hubs local (SAS) auth is not off
+PROVEN  sb-local-auth -> FAIL: 2: the Azure Service Bus does not pass disableLocalAuth true
+PROVEN  dev-sb-sas -> FAIL: 2: dev-servicebus.bicep does not pass disableLocalAuth false (the tunnel fallback uses its SAS strings)
+PROVEN  storage-sharedkey -> FAIL: 2: storage shared key or public access is on, or HNS is off
+PROVEN  acr-admin -> FAIL: 2: ACR admin user is on
+PROVEN  kv-rbac -> FAIL: 2: Key Vault is not in RBAC mode
+PROVEN  env-plain-password -> FAIL: 1: a PASSWORD/SECRET/KEY env var is a plain value, not a Key Vault-backed secretRef
+PROVEN  secret-not-kv -> FAIL: 1: a container secret is not a Key Vault reference (or fewer than three found)
+PROVEN  output-secret -> ERROR: <copy>/infra/main.bicep(136,1) : Error outputs-should-not-contain-secrets: Outputs should not contain secrets. Found possible secret: output name 'POSTGRES_PASSWORD' suggests a secret [https://aka.ms/bicep/linter-diagnostics#outputs-should-not-contain-secrets]
+PROVEN  list-keys -> ERROR: <copy>/infra/resources.bicep(291,30) : Error outputs-should-not-contain-secrets: Outputs should not contain secrets. Found possible secret: function 'listCredentials' [https://aka.ms/bicep/linter-diagnostics#outputs-should-not-contain-secrets]
+PROVEN  broad-role -> FAIL: 3: a broad role (b24988ac-6180-42e0-ab88-20f7382d2482) is assigned
+PROVEN  foreign-role -> FAIL: 3: role or id acdd72a7-3385-48ef-bd42-f606fba81ae7 is not in modules/roles.bicep
+PROVEN  consumer-sends-src -> FAIL: 3: a consumer's Send is not on the topic's DLT
+PROVEN  extra-sender -> FAIL: 3: Event Hubs Send granted other than twice (producer, DLT)
+PROVEN  grant-ns-scope -> FAIL: 3: an Event Hubs role assignment is not scoped to one hub
+PROVEN  rg-collision -> FAIL: 4: the resource group is not rg-upd-app-<env> (rg-upd-dev holds the fallback's Service Bus)
+PROVEN  max-replicas -> FAIL: 4: an app may scale past one replica
+PROVEN  min-replicas -> FAIL: 4: min replicas not 0 by default and capped at 1
+PROVEN  eh-autoinflate -> FAIL: 4: Event Hubs not capped at 1 TU
+PROVEN  log-cap -> FAIL: 4: no 1 GB/day log cap
+PROVEN  kv-retention -> FAIL: 4: Key Vault retention not 7 days
+PROVEN  budget-email -> FAIL: 4: an empty budget email is allowed
+PROVEN  topics-not-loaded -> FAIL: 3: the Event Hubs module's topics differ from contracts/events/topics.json
