@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05T05:34:56Z'
-updated_date: '2026-12-06 03:35'
+updated_date: '2026-12-06 03:44'
 labels:
   - sun
 dependencies:
@@ -192,4 +192,20 @@ WAITING ON JOHN: plan v2 (rclone re-frame) and the class-3 partial-upload fix in
 - Fixed while driving: expect one-line blocks were literal patterns (60 s stalls, dead failure branches); the sftp healthcheck log noise.
 - Size: 458 code lines, past my early re-check (~400) and under the trigger (600). About 100 are the job logic moved into PaymentPass (counted as added and removed); about 160 are compose, drop-file.sh and yml. All in plan v2, so no re-plan.
 - watcher profile: [all] only, not all/data as planned. Posting needs keycloak and mock-cis, which are not in the data profile. sftp is in all/platform/data.
+
+## Review dispositions — round 1 (252d3ee..88ba8f0)
+Reviewer: the reviewer agent type (tools Read, Bash, Skill, SendMessage). No FIX NOW, nothing ESCALATED. Never-exempt classes 1–4 checked: nothing found.
+- F1 mixed Netty 4.1.135 / 4.2.19 in the image (azure-core-http-netty 1.17.0); the pom/KB claim "Boot manages Netty" is wrong: CARDED NIS-52 (medium, blocks NIS-29). Reproduced from the test log: "azure-netty-version":"4.2.19.Final" vs "netty-common":"4.1.135.Final", netty-codec-compression missing.
+- F2 a re-drop over an unfinished blob overwrites the only copy of its bytes, and the run stays RUNNING: CARDED NIS-53 (low). Not never-exempt: visible as RUNNING; the sender holds the file; Azure soft delete (NIS-25 (e)) recovers it; the same as with atmoz.
+- i1 drop-file.sh can report an older same-name blob's outcome: GAP — if we do nothing: a same-name re-drop while the old one retries prints the old outcome (the README steers to fresh dates).
+- i2 PAYMENT_WATCH values other than true/false switch every runner off: DROPPED (the reviewer's reason: never set in Azure, no loss, TRUE fails loudly).
+- i3 baseName strips container/folder: DROPPED (the contract requires stripping; NIS-29's filter documented).
+- i4 endless 2 s retries of never-clearing files: CARDED NIS-53.
+- i5 watcher profile [all] vs the plan's all/data: GAP — recorded on the card at 22:40 (posting needs keycloak and mock-cis). If we do nothing: drop files on the main or platform stack; the data stack gives NO OUTCOME.
+- i6 watcher depends_on lacks kafka/keycloak/mock-cis: GAP — if we do nothing: one LEFT IN INBOX right after , which heals on the next poll.
+- i7 drop-file.sh path quoting, and a stray .part after a failed rename: GAP — if we do nothing: an odd path fails the put, or a .part blob the watcher ignores (README: how to rm).
+- i8 blob failures logged by exception class only: CARDED NIS-52 (item 2).
+- i9 profile summary comments stale: DROPPED (the reviewer's reason: a slight, comment-only mislead).
+- CodeQL: 0 open alerts on refs/pull/25/merge (after analyze java-kotlin passed). Dependabot: 0.
+- examined: range origin/main...88ba8f0, 29 files (+1502/−59). Read in full: every Java main/test file in the diff, pom.xml, application.yml, docker-compose.yml, .env.example, tools/dev/drop-file.sh, both READMEs, knowledge-base, journal, evidence (driven.md, guards-proven.txt, prove-guards.py, rclone-spike.md). Also: RunResult, PaymentRunService, FlywaySeedConfig, PaymentProcessorApplication, lane-stack.sh, payment-file.md. Ran: mvn -pl payment-processor -am test (62/0/0), /code-review high, gh pr checks 25, the CodeQL and Dependabot APIs, and a throwaway docker run listing the Netty jars in app.jar. Not done: drove the stack; checked rclone's rename overwrite.
 <!-- SECTION:NOTES:END -->
