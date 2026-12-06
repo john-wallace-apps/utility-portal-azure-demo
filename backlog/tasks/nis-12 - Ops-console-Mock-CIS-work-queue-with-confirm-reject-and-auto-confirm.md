@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - ui
 created_date: '2026-12-05T05:34:52Z'
-updated_date: '2026-12-06 02:05'
+updated_date: '2026-12-06 02:11'
 labels:
   - sun
 dependencies:
@@ -204,4 +204,14 @@ counsel paid: <written at Done>
 - F8 no limit sent (default 20): DROPPED (on NOT DOING).
 - CodeQL: configured but not run on round 1's head (F1); to be read at e19d9c2.
 - examined: range ea0ca91..1b0fe81, 21 files +944/-22. Read in full: gen-api.mjs and its test, display.ts, ops/queries.ts, WorkQueuePage, RejectDialog, AutoConfirmPanel and their test, RequestStatusPage.tsx, guard.test.tsx, routes.tsx, journal, knowledge base, both PNGs. Context: the contract's ops paths and schemas, client.ts, the card, reviewer.md, code-review.md, card-review.md, nis-implement §3, codeql.yml. Commands: npm test (215), typecheck, two deletion proofs, the settle-window probe, /code-review high, the CodeQL and actions API, git merge-tree.
+
+## Review dispositions — round 2 (1b0fe81..e19d9c2, a rebase; the card commit's code is byte-identical)
+- R2-1 Cancel and Escape stay live while a reject is in flight, so the dialog closes while the reject still lands: GAP. If we do nothing: a clerk who cancels within one round trip after clicking Reject sees the dialog close while the reject goes through. About 3 lines; goes into the follow-up card put to John.
+- R2-2 editing during an in-flight settings save re-enables Save (save.reset): GAP. If we do nothing: two racing PUTs can briefly show a stale demo setting; a reload fixes it. Goes into the same follow-up card.
+- R2-3 "Refreshes every 3 seconds" hard-coded rather than built from POLL_MS: DROPPED (the reviewer's reason: misleads no one today).
+- R2-4 the table-driven ops positive test accepts any h1: ROUTED UI, NIS-13 (it replaces that route and its test); note on NIS-13.
+- Inner findings 3, 4 and 5 repeat round 1's F4, F3 and F8: dispositions stand.
+- CodeQL: analysed on merge commit 08fe504 (parents a97bc03, e19d9c2). javascript-typescript and java-kotlin both 0 results; 0 open alerts.
+- Checks: CI and CodeQL green at e19d9c2 (portal, services, stack, tools, analyze ×2).
+- examined: reviewer.md, code-review.md, card-review.md, the card, package.json, RejectDialog in full, WorkQueuePage, AutoConfirmPanel, routes (relevant parts), the journal diff, main's ci.yml and .env.example diffs. Commands: gh pr view, range diffstat, git range-diff of the card commits, the guard deletion proof in a clone (3 failed / 30 passed), npm test 215, typecheck, build, the CodeQL alerts and analyses API, /code-review high on the card commit.
 <!-- SECTION:NOTES:END -->
