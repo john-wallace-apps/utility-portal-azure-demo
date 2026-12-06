@@ -219,6 +219,20 @@ during implementation; group by topic.
 - **Tests build on the production client** (`renderApp` calls `createQueryClient()` and turns retries
   off), so every other default is the one production runs.
 
+## Portal: request status page (NIS-11)
+
+- **Polling is `refetchInterval` as a function** (`pollInterval` in `apps/portal/src/requests/queries.ts`):
+  it stops at a final status and on an error with nothing shown, and keeps going while a request
+  is on screen, so a failed poll heals itself under QueryPanel's refresh notice.
+- **Testing a poll on real timers:** an MSW handler that answers with the next body on each call,
+  `findByText(..., { timeout: 5000 })` for the step, then wait one more interval and assert that the
+  call count did not move. No fake timers (TanStack, MSW and fake timers fight).
+- **Driving the timeline live on MSW:** patch `window.fetch` in the page to serve the next status for
+  the request's URL; the page's own poll picks it up within 3 s. `history.pushState` plus a
+  `popstate` event changes route without a reload, so the patch survives.
+- **The generated contract examples are `as const`** (read-only tuples), so typing one as
+  `ServiceRequest` needs `as unknown as ServiceRequest`.
+
 ## Services: JWT guards and their proofs (NIS-16)
 
 - **A deletion proof can pass with the guard deleted.** Each guard's test must use a token that passes EVERY other guard: aud `account-api` + role `cis.internal` proves the /internal audience check; aud `cis-internal` with no role proves the role check. A user token fails both, so it proves neither.

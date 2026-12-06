@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  amountDueText, fileLabel, formatDay, formatInstant, formatInstantDay, formatMoney, formatMonth, formatPeriod, greeting, isOpen,
-  nothingOwed, openRequestsLine, paymentMethodPhrase, REQUEST_STATUS_TEXT, requestChip,
+  amountDueText, fileLabel, formatDay, formatInstant, formatInstantDay, formatInstantLong, formatMoney, formatMonth, formatPeriod, greeting, isOpen,
+  nothingOwed, openRequestsLine, paymentMethodPhrase, REQUEST_STATUS_TEXT, requestChip, TIMELINE_STEP_TEXT,
 } from './display';
 
 describe('money (the contract decimal string, never a float)', () => {
@@ -46,6 +46,7 @@ describe('days and times', () => {
     expect(formatInstant('2026-12-04T14:15:02Z')).toBe('Dec 4, 9:15 AM');
     // 02:00 UTC on Dec 3 is still Dec 2 in New York.
     expect(formatInstantDay('2026-12-03T02:00:00Z')).toBe('Dec 2');
+    expect(formatInstantLong('2026-12-04T14:14:05Z')).toBe('December 4 at 9:14 AM');
   });
 
   it('greets by the Eastern clock', () => {
@@ -70,6 +71,12 @@ describe('labels', () => {
     expect(requestChip('SENT_TO_BILLING')).toEqual({ label: 'In progress', tone: 'pending' });
     expect(requestChip('CONFIRMED')).toEqual({ label: 'Completed', tone: 'success' });
     expect(requestChip('REJECTED')).toEqual({ label: 'Rejected', tone: 'error' });
+  });
+
+  it('words the timeline steps from the status text, overriding only CHECKED and CONFIRMED', () => {
+    expect(TIMELINE_STEP_TEXT).toEqual({
+      ...REQUEST_STATUS_TEXT, CHECKED: 'Address and dates checked', CONFIRMED: 'Confirmed',
+    });
   });
 
   it('counts open requests from the count, naming the newest', () => {
