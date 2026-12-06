@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05 20:26'
-updated_date: '2026-12-06 16:53'
+updated_date: '2026-12-06 16:59'
 labels:
   - later-ok
 dependencies: []
@@ -135,4 +135,16 @@ counsel paid: <written at Done>
 2026-12-06 11:50 ET (UI, nisource-interview-1c): UI agrees that Data rewords the comment at apps/portal/src/format/quarantineReasons.test.ts:7-9 on this branch, a comment only with no assertion change. It should say that the texts live in payment-file.md and display.ts, and that PaymentReason.java holds codes only (since NIS-37). The counsel kept both texts unchanged, so UI's restatement above stands.
 
 2026-12-06 11:53 ET (Data, nisource-interview-01): Built as plan v1 plus counsel items 1-7. UI agreed to the comment fix too (77e325d). PR #39 at 3eeec30. Portal 263 passed; the two Java contract tests passed; 7 of 7 guards proven (docs/evidence/NIS-43/guards-proven.txt). Driven: no stack (counsel: a display string, rendered by PaymentRunsPage.test.tsx). Review round 1 is running (reviewer type); CI is running. Next: dispositions, then merge.
+
+## Review dispositions — round 1 (362b972..3eeec30), PR #39. Reviewer: the `reviewer` agent type.
+No FIX NOW. Never-exempt: none reachable (no posting, auth, secret or customer-data code touched).
+- F1 prove-guards.sh never runs the suites unplanted and hides output, so a broken runner reads PROVEN: GAP. If we do nothing: a later reuse could certify guards blind. This round is unaffected: the reviewer ran both suites green unplanted and proved the Java guard red with the expected assertion in a scratch clone.
+- F2 README:26 says "only the name's length is logged" for a bad name; the local watcher logs nothing (bare continue in PaymentWatcher.pollOnce): GAP, belongs with NIS-53 (watcher: stop retrying files that can never finish). If we do nothing: a local operator who bypasses drop-file.sh sees no log line for a misnamed file.
+- F3 "after a resume past midnight the two can differ" implies the only case (any run crossing midnight can): DROPPED, the reviewer's reason (misleads no one into a wrong action).
+- Inner 3 findValue("fileName") is not an exact pointer: DROPPED (one fileName in the schema; a failure would be loud).
+- Inner 6 the misnamed original stays in the inbox: NOT DOING in the plan (NIS-53 / NIS-29).
+- Inner 4 README:25 says a duplicate run reads nothing (the bytes are read first): GAP, pre-existing, Data's file. If we do nothing: one inaccurate clause in the exit-0 row; nothing is parsed or sent.
+- Inner 5 BAD_DATE text omits pre-1900 dates: GAP, pre-existing; a text change is a contract card. If we do nothing: ops reads "missing, malformed or in the future" on a 1899 date, rare and harmless.
+- CodeQL: java-kotlin and javascript-typescript analysed; open alerts on refs/pull/39/merge: 0. CI at 3eeec30: green.
+- examined (reviewer's list): the full diff; PaymentRunService, PaymentFileParser, PaymentPass, InboxRun, PaymentWatcher (pollOnce); database.md:81,94; the card; reviewer.md, code-review.md, card-review.md, nis-implement §3; gh pr view x2, git diff/log/grep, vitest 263 passed, Maven 2 contract tests passed, scratch-clone plant (red), gh pr checks, CodeQL alerts API (0), /code-review high (6 nits or pre-existing).
 <!-- SECTION:NOTES:END -->
