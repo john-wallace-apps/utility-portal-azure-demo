@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-06 02:45'
-updated_date: '2026-12-06 02:57'
+updated_date: '2026-12-06 03:02'
 labels:
   - sat
 dependencies: []
@@ -68,4 +68,13 @@ Reviewer: `reviewer` agent type. One FIX NOW.
 - CodeQL: 0 open alerts on refs/pull/24/merge. CI at d0b0daf: java-kotlin and services pending at review time; read again at the merged head.
 - examined: card (worktree and main copies); code-review.md; card-review.md; reviewer.md; nis-implement §3; full diff ex-evidence; risk.md and pragmatist.md; nis-pickup §2b; lane-stack.sh head; bootstrap-worktree.sh; NIS-17, NIS-23, NIS-29 cards; grep for lane lists and "Lane:" lines; gh pr view/checks 24; git diff --stat/--numstat; ready.sh Deploy and Platform; tools/board unittest (6 OK); claude-lane --holder/--history Deploy; CodeQL API; /code-review high.
 Merge of main at 16d0793 resolved a docs/journal.md conflict (both sides appends; kept both, NIS-13's entry first).
+
+## Review dispositions — round 2 (d0b0daf..16d0793) — written 2026-12-05 22:02 ET
+Reviewer: `reviewer` agent type. One FIX NOW, converging (it sat inside round 1's fix).
+- F1 the new-lane path started a card before John's answer (contradicts lanes.md "Taking work" 2, nis-implement line 13, messages-to-john rule 5): CONFIRMED by reading. FIXED — step 4 now follows lanes.md "Taking work": recommend the ready.sh top to John in §6, take it only on his answer unless he named it (c023843 branch head, fix commit before the merge).
+- F2 "skip steps 3 and 4" ambiguous: FIXED in the same edit ("Skip §3 and §4 and item 3 above").
+- Inner nits DROPPED: empty ready.sh before merge (path reached only after merge; F1 fix covers it); updated_date not bumped on five branch copies (misleads no one); NIS-28 note on the branch (merge-tree clean; merged main again before round 3); journal order (append order); handoff/prd "four lanes" (Saturday milestones, settled in round 1).
+- CodeQL: 0 open alerts on refs/pull/24/merge; CI read again at the merged head.
+- examined: card; code-review.md; card-review.md; reviewer.md; nis-implement §3 and line 13; nis-pickup in full; lanes.md Deploy row and Taking work; ready.sh; six cards' frontmatter and NIS-28 notes; config.yml; implementation-handoff.md:56; prd.md:102; gh pr view 24; git log --graph, diff --stat, show 1498813, show --cc 16d0793, merge-base, merge-tree; tools/board unittest (6 OK); ready.sh Deploy/Platform on root and branch boards; claude-lane --history Deploy; grep for Lane:/lane counts/ask-John rule; CodeQL APIs; /code-review high.
+Round 3 covers 16d0793..c023843.
 <!-- SECTION:NOTES:END -->
