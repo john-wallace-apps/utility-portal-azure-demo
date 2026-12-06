@@ -5,7 +5,7 @@ status: UI
 assignee:
   - ui
 created_date: '2026-12-06 02:33'
-updated_date: '2026-12-06 02:56'
+updated_date: '2026-12-06 05:33'
 labels:
   - sun
 dependencies:
@@ -55,4 +55,8 @@ Added from NIS-13 (ops payment file runs) review round 1, all GAPs:
 - F7: fix the knowledge-base code span for the row pattern (double backticks).
 
 2026-12-05 21:56 ET (UI / nisource-interview-e2): John, "1. yes": the live ops landing check moves here from NIS-13, with a dependency on NIS-14 (/me). Carried from NIS-9 (John "2. yes"): Avery signs in through Keycloak and lands on the ops console. NIS-13 evidence so far: the unit redirect test, and a Keycloak sign-in with only /me patched that landed on /ops/payment-files.
+
+2026-12-06 00:33 ET (UI / nisource-interview-59): Added from NIS-38 (portal auth hardening) review round 2, both GAPs:
+- A1: `renewUser()` in oidcClient.ts calls `signinSilent()` with no timeout, so the fetch is unbounded, and `signOut()` (which awaits a renewal in flight) can hang on a stalled IdP. Fix: `signinSilent({ silentRequestTimeoutInSeconds: 10 })` plus a test. If we do nothing: rarely, Sign out does nothing until the browser gives up.
+- A2: `renew()` with no stored user falls back to the iframe silent sign-in on /auth/callback (silent_redirect_uri defaults to redirect_uri), with prompt=none. Fix: return false at once when no user with a refresh token is stored, plus a test. If we do nothing: a hidden callback iframe loads before the redirect to sign-in.
 <!-- SECTION:NOTES:END -->
