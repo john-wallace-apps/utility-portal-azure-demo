@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05 18:40'
-updated_date: '2026-12-06 06:30'
+updated_date: '2026-12-06 06:41'
 labels: []
 dependencies:
   - NIS-16
@@ -75,4 +75,13 @@ Built and checked locally on branch NIS-40-db-tests-service-database:
 - Next: the account-service, mock-cis and payment-processor suites (running), then the PR.
 
 2026-12-06 01:31 ET (Data, nisource-interview-10): correction to two times I guessed instead of reading the clock. The note above stamped "01:41" was written at 01:30. Plan v1's "01:35" was committed at 01:26 (commit 6adc76b).
+
+## Review dispositions — round 1 (1e8f221..42ab0ee), PR #34. Reviewer: the `reviewer` agent type.
+- F1 The PR conflicted with main in docs/journal.md (NIS-38's entry), so CI and CodeQL never ran: FIXED. Rebased on origin/main bc09cc0 and kept both journal entries. New head 3a2a2d9. `git range-diff 42ab0ee~1..42ab0ee bc09cc0..3a2a2d9` differs only in docs/journal.md context. The reviewer: "After a rebase that touches only the journal, I don't need another round; just read CI and CodeQL green before merging." CI and CodeQL are to be read at 3a2a2d9 before merge.
+- F2 No test covers ServiceDatabase's rethrow (a) and its uncreated-login check (c): GAP. If we do nothing, a regression in (c) turns a clear message into an authentication error in a test harness. (a) was driven by hand (4 of 4 classes show the real error).
+- F3 The cached exception is the same instance on every later call (addSuppressed noise): GAP. If we do nothing, failure reports are noisier when the bootstrap is already broken. A 1-line fix whenever someone next touches ServiceDatabase.
+- Dropped by the reviewer: catching Error; runBootstrap unsynchronized; PASSWORD set before CREATE ROLE (not reachable); SchemaFixture not caching its failure; idempotency checks exit code only (pre-existing; NOT DOING); extra logins not checked against ADMIN or SERVICE_LOGINS (pre-existing, Services').
+- CodeQL: not run on 42ab0ee (the PR was not mergeable); to be read at 3a2a2d9.
+- Reviewer reproduced it at 42ab0ee: the 4 suites green (99/40/66/73), and the REVOKE plant fails GrantsTest.anyOtherLoginCannotConnect:152.
+- Examined (reviewer's list): all 9 files in the range; bootstrap.sql:40; GrantsTest:140-160; the card and plan; reviewer.md, code-review.md, card-review.md, nis-implement §3; gh pr view, git diff, grep of SchemaDatabase and ensurePrepared callers, git merge-tree, gh api pulls/check-runs/code-scanning, gh pr checks; a full suite run and the plant in a scratch clone; /code-review high.
 <!-- SECTION:NOTES:END -->
