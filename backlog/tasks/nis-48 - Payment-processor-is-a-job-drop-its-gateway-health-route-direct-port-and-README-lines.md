@@ -7,7 +7,7 @@ status: Platform
 assignee:
   - platform
 created_date: '2026-12-05 22:09'
-updated_date: '2026-12-05 22:09'
+updated_date: '2026-12-06 05:06'
 labels:
   - sat
 dependencies:
@@ -27,3 +27,9 @@ Stale after PR #17 merges:
 - docker-compose.yml's `ports:` line on payment-processor, if PR #17 has not already removed it.
 If we do nothing: the gateway health route and README point at a service that never listens; a stack check or the demo script probing it gets a 502.
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-06 00:06 ET (Platform, 7a, at hand-off): sequencing with Data's NIS-20 (local payment-file ingress), which edits docker-compose.yml with Platform's agreement: a payment-watcher service (payment-processor image, PAYMENT_WATCH=true, off the gateway, no health route), and the sftp service becomes rclone serve sftp onto Azurite (John: "ok", 2026-12-05). Whichever lands second rebases; the existing payment-processor job service is the overlap. Also Services' NIS-14 adds KAFKA_BOOTSTRAP_SERVERS and SEED=true to the account-service block (agreed, on NIS-14).
+<!-- SECTION:NOTES:END -->
