@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@data'
 created_date: '2026-12-06 03:43'
-updated_date: '2026-12-06 05:33'
+updated_date: '2026-12-06 05:38'
 labels:
   - mon
 dependencies:
@@ -59,4 +59,14 @@ If we do nothing: the first HTTPS or managed-identity run on Monday is also the 
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-06 00:33 (Data): built, PR #29 at 757435a, review round 1 next. 63 tests green after clean; new log test proven by planting; no Netty in the tree, app.jar or running image; drop ARCHIVED on the rebuilt stack (docs/evidence/NIS-52/driven.md). Size S: 32 code. upd-data stack stopped (Coordinator's ask: Docker near its limit).
+
+## Review dispositions — round 1 (01e5a51..757435a)
+Reviewer: the reviewer agent type (Read, Bash, Skill, SendMessage). No FIX NOW; never-exempt classes 1–4: nothing found.
+- F1 the test's no-URL/no-key half may have no positive control, and the stated reason (URL/SAS in the message) is probably wrong (it is the error body): CARDED NIS-61 (item 3). GAP until then: if we do nothing, the exact-format assertion still guards it, and this system uses no SAS.
+- F2 non-BlobStorageException fetch failures (transport, identity) skip the second drain and the summary line, and log only the class (pre-existing): CARDED NIS-61 (medium, before NIS-29).
+- F3 describe gives no status for other HttpResponseException types (an identity 400/401): CARDED NIS-61.
+- F4 the KB keeps the wrong NIS-20 line with an italic correction under it: DROPPED (the reviewer's reason: it reads correctly; the KB is append-only).
+- inner 2 createContainers runs outside the poll try at startup: DROPPED (the reviewer's reason: pre-existing, a local-only startup race).
+- CodeQL: 0 open on refs/pull/29/merge after analyze java-kotlin. Dependabot: 0. CI all green.
+- examined: range origin/main...757435a, 8 files (+109/−5). Read in full: BlobInbox, InboxRun, PaymentPass.run, PaymentWatcher, pom.xml, services/Dockerfile. Diffs of InboxRunTest, knowledge-base, journal, driven.md. Ran: mvn -pl payment-processor -am clean package (63/0/0; 0 netty warnings); unzip -l app.jar (0 netty jars; azure-core 1.61.0 with jdk-httpclient 1.3.0); javap on the jdk-httpclient timeouts; the CodeQL and Dependabot APIs; /code-review high.
 <!-- SECTION:NOTES:END -->
