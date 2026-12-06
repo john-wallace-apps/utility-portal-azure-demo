@@ -3,7 +3,7 @@ id: NIS-51
 title: >-
   Split a Deploy lane off Platform: board status, lanes.md row, CLAUDE.md, move
   the Azure chain
-status: In Progress
+status: Done
 assignee:
   - platform
 created_date: '2026-12-06 02:45'
@@ -85,4 +85,10 @@ Reviewer: `reviewer` agent type. No FIX NOW; converged. Round-2 F1/F2 fixes veri
 - DROPPED: §5's "message the holder" with no holder (obvious); "Taking work" pointer wording (style); §N vs step N (asked for by round 2); skill description omits the new-lane path (still triggers).
 - CodeQL: 0 open alerts on refs/pull/24/merge. CI green at c023843.
 - examined: reviewer.md; code-review.md; card-review.md; the card; nis-pickup in full; lanes.md Taking work; nis-implement 1-20; full range diff incl. merged NIS-13/NIS-49 cards and HANDOFF-2026-12-05-ui-e2.md; gh pr view 24; git rev-parse, diff, log --graph, show --cc c023843, ls-remote, merge-tree; grep "new lane"; tools/board unittest (6 OK); ready.sh Deploy/Deploy 1/Platform; CodeQL APIs; /code-review high (6 nits).
+
+## Closing note (2026-12-05 22:05 ET, 7a)
+Shipped (PR #24, squash 0bbef4c): board status Deploy after Platform; lanes.md Deploy row (deploy: infra/, azure.yaml, the NIS-28 deploy workflow), Platform row trimmed, "until Monday" line replaced; CLAUDE.md five lanes (+ Playwright card is NIS-23 in UI); nis-pickup accepts Deploy and has a new-lane path (§2b item 4: claim, recommend the ready.sh top to John, take on his answer); ready.sh usage; architecture.md Gateway "Platform (nginx), Deploy (APIM)" and infra/ -> Deploy; implementation-handoff lane list; NIS-25, 26, 28, 34, 27, 30 moved to Deploy (order kept, Lane: lines updated); NIS-28 carries Platform's agreement for codeql.yml and the ruleset check name. Post-merge check (Risk): the six cards in the squash changed only status, assignee, updated_date, the Lane: line, and NIS-28's two notes.
+Size: planned S -> actual 2 code / 2 comment / 0 test (ready.sh usage lines); prose ~20 lines; evidence: 5 counsel reports.
+Review: 3 rounds. R1 FIX NOW (nis-pickup had no new-lane path) fixed; R2 FIX NOW (that path started a card before John's answer) fixed; R3 clean, two gaps. CI and CodeQL green.
+Root refreshed to 0bbef4c; lane holders told.
 <!-- SECTION:NOTES:END -->
