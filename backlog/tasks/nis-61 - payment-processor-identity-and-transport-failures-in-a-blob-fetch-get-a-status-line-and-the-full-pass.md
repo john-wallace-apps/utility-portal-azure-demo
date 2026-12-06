@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@data'
 created_date: '2026-12-06 05:38'
-updated_date: '2026-12-06 06:00'
+updated_date: '2026-12-06 06:04'
 labels:
   - mon
 dependencies:
@@ -63,4 +63,11 @@ Reviewer: the reviewer agent type (Read, Bash, Skill, SendMessage). Never-exempt
 - CodeQL: 0 open on refs/pull/30/merge after analyze java-kotlin. CI green.
 - examined: the card; reviewer.md; code-review.md; card-review.md; nis-implement §3; the full diff; BlobInbox, InboxRun, PaymentPass, PaymentWatcher's catch, InboxRunTest, Harness fields; the PR body. Ran: the suite (66/0), /code-review high, the CodeQL API, gh pr checks. In a scratch clone: the guard-1 revert, the planted-message control, the top-level-only mutation, and an end-to-end InboxRun → PaymentPass with a failing credential.
 Round 2 next: the delta edc3a57 plus BlobInbox.java and BlobInboxFailureTest.java.
+
+## Review dispositions — round 2 (454de4d..edc3a57)
+Reviewer: the reviewer agent type. No FIX NOW; never-exempt: nothing in the delta. F1 and F2 confirmed fixed (the F1 mutation now fails BlobInboxFailureTest:96).
+- R2-1 the new test comment could read as "a real identity failure logs a status": DROPPED (the reviewer's reason: the neighbouring test documents the no-response form; misleads no one who reads the file).
+- R2-2 the 200-char cap ends the status search in a very long chain: DROPPED (the reviewer's reason: pre-existing, round 1 already dropped it as F6; real chains are 2–3 deep).
+- CodeQL: 0 open (analysis on a merge whose parents include edc3a57). CI all green. Suite 66/0.
+- examined: the card, reviewer.md, code-review.md, card-review.md §1 and §3, BlobInbox.java and BlobInboxFailureTest.java in full, describe( callers, UncheckedIOException grep. Ran: the suite, /code-review high, the CodeQL API, gh pr checks, and the F1 mutation in a scratch clone.
 <!-- SECTION:NOTES:END -->
