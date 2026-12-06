@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - deploy
 created_date: '2026-12-05T05:34:59Z'
-updated_date: '2026-12-06 17:13'
+updated_date: '2026-12-06 17:22'
 labels:
   - mon
 dependencies:
@@ -367,4 +367,8 @@ Reviewer: reviewer type. Verdict: one FIX NOW. Fixing it needs a round 4, a gate
 - P1 the round 2 and 3 dispositions on the card: done here. P2 stale PR body: to fix before merge. P3 PR conflicts with main (journal and knowledge base): merge main in, no force push, before merge.
 - CodeQL: no analysis at b1eac4a yet (conflict); to read after the merge-in.
 - examined (reviewer's list, verbatim): the card, the PR body, azure.yaml, modules/postgres.bicep, modules/apps.bicep (secrets and the job section), main.bicep, main.parameters.json, resources.bicep, test-arm.sh lines 1-55, guard-proofs.sh and .out, code-review.md, card-review.md, reviewer.md; gh pr view; git diff --stat and diff; test-arm, test-servicebus, guard-proofs; two mutations in a scratch clone; az bicep build plus jq; az account show with a bogus AZURE_SUBSCRIPTION_ID; az containerapp job show (GET); CodeQL alerts and analyses; check-runs for b1eac4a; mergeable state; git merge-tree against main; /code-review high.
+
+2026-12-06 12:22 ET (Deploy, a4). John's words, to 'a fourth review round on the deletion that replaces the hook?' and 'rehearse azd down --purge on the Free Trial and provision again?': "1. yes 2. yes".
+Round 3 F1: FIXED in ee? (see PR). The job image is now the param paymentProcessorImage, from azd env PAYMENT_PROCESSOR_IMAGE (written by NIS-28; empty means the placeholder). paymentProcessorExists, the existing lookup and the preprovision hook are removed (net -13 lines). test-arm and its guard proof are updated; 31/31 PROVEN. Main merged in at 2788521 (no force push). Round 4 is running. Next: the azd down --purge rehearsal, then re-provision.
+For NIS-28: write PAYMENT_PROCESSOR_IMAGE (azd env, or the pipeline's parameter) when it pushes the processor image.
 <!-- SECTION:NOTES:END -->
