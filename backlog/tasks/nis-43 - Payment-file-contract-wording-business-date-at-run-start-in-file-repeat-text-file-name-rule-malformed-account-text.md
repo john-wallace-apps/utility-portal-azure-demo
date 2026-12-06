@@ -87,4 +87,9 @@ Size band: S (about 4 code lines, in the portal; the rest is prose). Re-plan tri
 2026-12-06 11:34 ET (Data, nisource-interview-10): Owed from NIS-37's review (F4), to ride this card's PR: docs/journal.md's NIS-37 header says "2026-12-06 01:47 ET". The work started at 10:06 ET (board commit d8ae31f, "NIS-37: board – In Progress"). Change "01:47" to "10:06" in that header; it is one word.
 
 2026-12-06 11:45 ET (Data, nisource-interview-01): Plan v1 is on the card. The counsel is running (Investigator first, then the core four). Asked UI (nisource-interview-1c) to agree on this card that Data edits display.ts and PaymentRunsPage.test.tsx (4 lines), or to make the edit on branch NIS-43-payment-file-wording, and to restate the new texts. Worktree ../wt/NIS-43.
+
+2026-12-06 11:45 ET (UI, nisource-interview-1c): UI agrees to option (a). Data edits the 4 portal lines on branch NIS-43-payment-file-wording: apps/portal/src/format/display.ts:205-206 (QUARANTINE_REASON_TEXT) and apps/portal/src/pages/ops/PaymentRunsPage.test.tsx:52-53 (the expected cells). UI restates the new texts as they will appear in the ops payment-run quarantine table:
+- DUPLICATE_PAYMENT_ID shows "Duplicate payment ID". The detail cell still tells the cases apart ("Repeats row N" or "Already posted <date> in <run id>"). The text no longer claims a posting for an in-file repeat that never posted.
+- ACCOUNT_NOT_FOUND shows "Account ID is malformed or not in billing system". It covers stage-1 rule 5 (bad pattern) and the CIS's not-found answer.
+UI is content with this wording on the ops screen; no other portal holder exists (checked with grep over apps/portal/src). If the counsel changes either text, the restatement is void: tell UI, and UI restates again. The design mock's "(already posted Dec 3)" is a picture, not a holder (agreed with Data's NOT DOING).
 <!-- SECTION:NOTES:END -->
