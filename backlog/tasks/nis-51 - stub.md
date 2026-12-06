@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - platform
 created_date: '2026-12-06 02:45'
-updated_date: '2026-12-06 03:02'
+updated_date: '2026-12-06 03:05'
 labels:
   - sat
 dependencies: []
@@ -77,4 +77,12 @@ Reviewer: `reviewer` agent type. One FIX NOW, converging (it sat inside round 1'
 - CodeQL: 0 open alerts on refs/pull/24/merge; CI read again at the merged head.
 - examined: card; code-review.md; card-review.md; reviewer.md; nis-implement §3 and line 13; nis-pickup in full; lanes.md Deploy row and Taking work; ready.sh; six cards' frontmatter and NIS-28 notes; config.yml; implementation-handoff.md:56; prd.md:102; gh pr view 24; git log --graph, diff --stat, show 1498813, show --cc 16d0793, merge-base, merge-tree; tools/board unittest (6 OK); ready.sh Deploy/Platform on root and branch boards; claude-lane --history Deploy; grep for Lane:/lane counts/ask-John rule; CodeQL APIs; /code-review high.
 Round 3 covers 16d0793..c023843.
+
+## Review dispositions — round 3 (16d0793..c023843) — written 2026-12-05 22:05 ET
+Reviewer: `reviewer` agent type. No FIX NOW; converged. Round-2 F1/F2 fixes verified.
+- Gap: history but no doc (a holder crashed before /nis-wrapup) falls through §2b: GAP — existed for every lane before this card; if we do nothing, that pickup asks John.
+- Gap: §6 template says "what you will take first" while new-lane item 4 says recommend and wait: GAP — item 4 is the specific instruction and governs; if we do nothing, an agent may word it "will take" but still waits.
+- DROPPED: §5's "message the holder" with no holder (obvious); "Taking work" pointer wording (style); §N vs step N (asked for by round 2); skill description omits the new-lane path (still triggers).
+- CodeQL: 0 open alerts on refs/pull/24/merge. CI green at c023843.
+- examined: reviewer.md; code-review.md; card-review.md; the card; nis-pickup in full; lanes.md Taking work; nis-implement 1-20; full range diff incl. merged NIS-13/NIS-49 cards and HANDOFF-2026-12-05-ui-e2.md; gh pr view 24; git rev-parse, diff, log --graph, show --cc c023843, ls-remote, merge-tree; grep "new lane"; tools/board unittest (6 OK); ready.sh Deploy/Deploy 1/Platform; CodeQL APIs; /code-review high (6 nits).
 <!-- SECTION:NOTES:END -->
