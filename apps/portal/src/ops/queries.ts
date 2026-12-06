@@ -57,3 +57,30 @@ export function useSaveOpsSettings() {
     onSuccess: (stored) => queryClient.setQueryData(SETTINGS_KEY, stored),
   });
 }
+
+// ---- Payment file runs (NIS-13): read-only, no polling. A nightly file; TanStack's focus refetch
+// (queryClient defaults) refreshes the page when the clerk comes back to the tab. ----
+
+export type PaymentRun = components['schemas']['PaymentRun'];
+export type QuarantinedRow = components['schemas']['QuarantinedRow'];
+export type DeadLetterSummary = components['schemas']['DeadLetterSummary'];
+
+export function usePaymentRuns() {
+  const api = useApi();
+  return useQuery({ queryKey: ['ops', 'payment-runs'], queryFn: () => api.request<PaymentRun[]>('GET', '/ops/payment-runs') });
+}
+
+/** One run's quarantined rows; off until a run is chosen. */
+export function useQuarantinedRows(runId: string | undefined) {
+  const api = useApi();
+  return useQuery({
+    queryKey: ['ops', 'quarantine', runId],
+    queryFn: () => api.request<QuarantinedRow[]>('GET', `/ops/payment-runs/${encodeURIComponent(runId!)}/quarantine`),
+    enabled: runId !== undefined,
+  });
+}
+
+export function useDeadLetterSummary() {
+  const api = useApi();
+  return useQuery({ queryKey: ['ops', 'dead-letters'], queryFn: () => api.request<DeadLetterSummary>('GET', '/ops/dead-letters/summary') });
+}

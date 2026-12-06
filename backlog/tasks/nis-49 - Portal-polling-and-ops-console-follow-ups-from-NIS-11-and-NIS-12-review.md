@@ -5,7 +5,7 @@ status: UI
 assignee:
   - ui
 created_date: '2026-12-06 02:33'
-updated_date: '2026-12-06 02:33'
+updated_date: '2026-12-06 02:55'
 labels:
   - sun
 dependencies: []
@@ -39,3 +39,16 @@ Wording:
 - [ ] #1 Each item above is fixed or explicitly dropped with a reason on the card
 - [ ] #2 Tests cover the polling stops and the in-flight dialog guard
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Added from NIS-13 (ops payment file runs) review round 1, all GAPs:
+- F1: the tiles and the quarantine panel can name different files; add a tile note such as "older file below".
+- F2: a REJECTED newest run should show dashes in LAST RUN and ROWS POSTED (the NIS-13 plan said so). Add a test.
+- F3: change `quarantined === null` to `== null` in the QUARANTINED tile.
+- F4: add a trailing settle to the pinned ops-admin control (moot once settle() is replaced).
+- F5: display.ts's comment should point at quarantineReasons.test.ts.
+- F6: click Download in the snackbar test.
+- F7: fix the knowledge-base code span for the row pattern (double backticks).
+<!-- SECTION:NOTES:END -->
