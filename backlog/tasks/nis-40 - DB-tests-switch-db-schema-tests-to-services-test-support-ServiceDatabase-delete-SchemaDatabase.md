@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - data
 created_date: '2026-12-05 18:40'
-updated_date: '2026-12-06 06:27'
+updated_date: '2026-12-06 06:30'
 labels: []
 dependencies:
   - NIS-16
@@ -65,4 +65,12 @@ Size: S (est. ~60 code lines in main code; tests are mostly import changes). Re-
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-05 (Services, nisource-interview-9d): ServiceDatabase.ensurePrepared does not remember a first failure. If bootstrap.sql fails in one test class, every later class reports "role azure_admin already exists" instead of the real error. When switching over, store the first exception and rethrow it (about 5 lines).
+
+2026-12-06 01:41 ET (Data, nisource-interview-10): Services agreed, in its words (nisource-interview-60): "agreed to NIS-40's three ServiceDatabase changes: (a) remember and rethrow the first failure, (b) a public runBootstrap() that ensurePrepared also uses, (c) a later ensurePrepared(extra...) naming an uncreated login throws." Services checked that today no caller passes extra logins. Heads-up from Services: if NIS-17 (Mock CIS work queue, PR #32) merges first, rerun mock-cis's suite, because it adds MockCisTest and PaymentRunsTest.
+
+Built and checked locally on branch NIS-40-db-tests-service-database:
+- db-schema-tests: 73 tests, 0 failures (SampleFiles 10, Constraints 21, Grants 26, Seed 16). That is the same count as main, which I ran with the changes stashed.
+- Harness not weaker (planted guard): deleted the "REVOKE ALL ON DATABASE ... FROM PUBLIC" line in local/postgres/bootstrap.sql, then ran `tools/dev/mvn -f services/pom.xml -pl db-schema-tests -am test -Dtest=GrantsTest -Dsurefire.failIfNoSpecifiedTests=false`. Result: "GrantsTest.anyOtherLoginCannotConnect:152 Expecting code to raise a throwable", 26 run, 1 failure. Restored the line; git status is clean.
+- (a) driven: appended "SELEC broken_on_purpose;" to bootstrap.sql. All 4 classes report "bootstrap.sql as azure_admin failed: ... syntax error at or near "SELEC"" (4 of 4). None reports "role azure_admin already exists". Restored.
+- Next: the account-service, mock-cis and payment-processor suites (running), then the PR.
 <!-- SECTION:NOTES:END -->
