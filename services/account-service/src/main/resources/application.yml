@@ -10,6 +10,10 @@ spring:
     password: ${ACCOUNT_DB_PASSWORD}
     hikari:
       maximum-pool-size: 5
+      data-source-properties:
+        # Class 4 (NIS-58): the driver otherwise puts the server's Detail ("Failing row contains (...)",
+        # which can hold customer data) in every SQLException message.
+        logServerErrorDetail: false
   flyway:
     # Flyway runs as the owning login. db/seed is added only when SEED=true (FlywaySeedConfig).
     schemas: account

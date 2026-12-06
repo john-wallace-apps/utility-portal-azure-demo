@@ -256,6 +256,9 @@ services:
       SEED: ${SEED:-true}
       # NIS-17 (agreed with Platform on the card): the work-queue consumer, the results outbox and the
       # Account Service lookup with the mock-cis client's token (audience account-internal).
+      # On the data profile account-service does not run, so the lookup has no target there: a requested
+      # event on that stack retries until the stack comes down (NIS-58; harmless, account-service is the
+      # only producer of requested events).
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       ACCOUNT_SERVICE_INTERNAL_URL: http://account-service:8080
       ACCOUNT_INTERNAL_TOKEN_URI: http://keycloak:8080/realms/demo-utility/protocol/openid-connect/token
