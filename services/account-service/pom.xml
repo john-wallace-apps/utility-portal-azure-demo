@@ -13,6 +13,11 @@
   <name>Account Service</name>
 
   <dependencies>
+    <!-- NIS-22: Trace reads the OTel agent's current span. A no-op without the agent. -->
+    <dependency>
+      <groupId>io.opentelemetry</groupId>
+      <artifactId>opentelemetry-api</artifactId>
+    </dependency>
     <dependency>
       <groupId>com.demoutility</groupId>
       <artifactId>service-security</artifactId>
