@@ -5,13 +5,14 @@ import { safeReturnTo } from './returnTo';
 
 // Authorization Code + PKCE with oidc-client-ts (both are the library's defaults). Tokens live in
 // sessionStorage (the default; counsel 2026-12-05): a reload keeps the session for a live demo.
-// Renewal relies on refresh tokens (automaticSilentRenew is the default), so there is no
-// silent-renew page. Library logging stays off: at debug level it can print profile claims.
+// Renewal uses refresh tokens, so there is no silent-renew page. Library logging stays off: at
+// debug level it can print profile claims.
 //
-// On-demand renewal (NIS-38) is single-flight: a reload with an expired access token and parallel
-// 401s all share one refresh-token request, so a provider that rotates refresh tokens never sees
-// the same one spent twice. (The library's own automaticSilentRenew timer, about 60 s before
-// expiry, runs outside this; see the card's NOT DOING.)
+// Renewal is on demand only, and single-flight (NIS-38): an expired user read by currentUser()
+// (every API call reads it first) and a 401 share one refresh-token request, so a provider that
+// rotates refresh tokens never sees the same one spent twice. The library's automaticSilentRenew
+// timer is OFF: it renewed outside this path, so sign-out could not wait for it, and a renewal
+// landing after removeUser left a live token stored (NIS-38 review round 2, F1).
 
 export function createOidcClient(config: PortalConfig, origin: string = window.location.origin): AuthClient {
   const manager = new UserManager({
@@ -21,6 +22,7 @@ export function createOidcClient(config: PortalConfig, origin: string = window.l
     redirect_uri: `${origin}/auth/callback`,
     post_logout_redirect_uri: `${origin}/`,
     userStore: new WebStorageStateStore({ store: window.sessionStorage }),
+    automaticSilentRenew: false,
   });
 
   let inFlight: Promise<User | null> | null = null;

@@ -42,6 +42,11 @@ describe('createOidcClient', () => {
     expect(manager.settings).not.toHaveProperty('client_secret');
   });
 
+  it('turns off the library renewal timer, so every renewal is one sign-out waits for (review round 2, F1)', () => {
+    createOidcClient(testConfig, origin);
+    expect(manager.settings).toMatchObject({ automaticSilentRenew: false });
+  });
+
   it('carries a checked return path in the OIDC state, never an off-site one', async () => {
     const client = createOidcClient(testConfig, origin);
     await client.signIn('https://evil.example/');
